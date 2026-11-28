@@ -34,6 +34,7 @@ UI in Norwegian. The home page (`#/`) shows the project in progress, the latest 
 | `#/plan`, `#/plan/inspirasjon`, `#/plan/ferdige`, `#/plan/ferdige/samling` | Prosjekter: Pågår / Inspirasjon / Ferdige (plansjer or the flower collection) |
 | `#/plan/inspirasjon/<id>` | One inspiration entry |
 | `#/recipes/ny-teknikk` | New page in Teknikkheftet |
+| `#/recipes/sok/<ord>` | Recipe and notes search, pre-filled (from the diary search) |
 | `#/herbarium` | Printable herbarium (A4) / self-contained HTML file |
 | `#/exlibris` | The dedication (bookplate) |
 | `#/recipes/<id>`, `#/plan/<id>`, `#/journal/<id>` | Open a single recipe / project / post |

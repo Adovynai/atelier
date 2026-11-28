@@ -631,3 +631,4 @@ a.card.note-hit { display: grid; }
 .choose-list.stack { grid-template-columns: 1fr; }
 label.choose-option, a.choose-option { display: grid; gap: 2px; text-align: left; color: var(--ink); text-decoration: none; cursor: pointer; }
 label.choose-option > span { text-transform: none; letter-spacing: normal; font-size: .85rem; }
+p.muted a:not(.button) { color: var(--accent); }

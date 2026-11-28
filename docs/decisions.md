@@ -22,6 +22,8 @@
   - **Arbeidsmodus «+ Bilde i dagboken»** (linked to the project) without leaving the work view.
   - **«Angre»** only after a typed number or a tap that completes a part (not after every tap).
   - **Preset bead colours** (21 swatches) in the bead form; tapping one also fills an empty colour name.
+  - **Diary search** (search field on Dagbok: title, notes, date, project name), with «Søk også i oppskrifter og notater» opening the recipe search with the same words (`#/recipes/sok/<ord>`). Messages (toasts) disappear when she changes page.
+  - **Teknikkheftet filled** (recipe pack version 4): Grunnramme and Løkker med runder written from her patterns (Anemone, Tistel, Krysantemum; Forglemmegei, Smørblomst, Eukalyptus) with page references; Forsterkning written from general guides (Bead & Blossom «Lesson Six: Lacing», beadflora.com «5 ways to lace») and labelled «Generell beskrivelse – ikke fra mønstrene dine». Parts now also link to Grunnramme / Løkker med runder (keyword-based). After import no technique page is empty; she can edit all of them.
   - Not code: set up her phone before Christmas (install, import recipes, register beads while filling the tubes, set tube capacity).
 
 ## Proposed (iteration 2 – implemented, confirm with Bia)

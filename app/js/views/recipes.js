@@ -25,6 +25,7 @@ export async function render(root, arg, rest = []) {
   if (arg === 'new' || arg === 'ny') return renderEditor(root, null);
   if (arg === 'ny-teknikk') return renderEditor(root, null, { technique: true });
   if (arg && rest[0] === 'rediger') return renderEditor(root, arg);
+  if (arg === 'sok') return renderList(root, decodeURIComponent(rest[0] || ''));
   if (arg) return renderRecipe(root, arg);
   return renderList(root);
 }
@@ -108,12 +109,12 @@ function snippet(text, q) {
 
 // ---------- List ----------
 
-async function renderList(root) {
+async function renderList(root, initialQuery = '') {
   const [recipes, settings, beadCount] = await Promise.all([db.all('recipes'), getSettings(), db.count('beads')]);
   recipes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
   const techniques = recipes.filter(isTechnique);
   const regular = recipes.filter((r) => !isTechnique(r));
-  let filter = '', useMine = false, personal = null, readyCache = null;
+  let filter = initialQuery, useMine = false, personal = null, readyCache = null;
   const list = h('div', {});
 
   const card = (r, extra = null) => h('a', { class: 'card recipe-row', href: recipeHref(r) },
@@ -194,7 +195,7 @@ async function renderList(root) {
 
   mount(root,
     pageHeader('Oppskrifter', h('button', { class: 'primary', onclick: () => newRecipeSheet(() => renderList(root)) }, '+ Ny')),
-    recipes.length ? h('input', { type: 'search', placeholder: 'Søk i oppskrifter og egne notater …', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
+    recipes.length ? h('input', { type: 'search', value: initialQuery, placeholder: 'Søk i oppskrifter og egne notater …', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
     regular.length && beadCount ? h('div', { class: 'filter-row' }, useBtn) : null,
     list,
   );

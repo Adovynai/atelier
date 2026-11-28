@@ -9,6 +9,7 @@ import * as work from './views/work.js';
 import * as exlibris from './views/exlibris.js';
 import * as herbarium from './views/herbarium.js';
 import { getSettings, applyLook } from './store.js';
+import { clearToast } from './ui.js';
 import { ensureTechniques } from './techniques.js';
 
 // Routes: #/ (home), #/journal, #/recipes, #/plan, #/beads, #/arbeid, #/settings.
@@ -16,6 +17,7 @@ import { ensureTechniques } from './techniques.js';
 const routes = { home, beads, journal, recipes, plan, settings, arbeid: work, exlibris, herbarium };
 
 async function route() {
+  clearToast(); // a message belongs to the page it was shown on
   const [name, arg, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
   const view = routes[name] || home;
   const root = document.getElementById('view');

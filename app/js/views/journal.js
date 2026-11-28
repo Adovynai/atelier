@@ -1,4 +1,4 @@
-import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast } from '../ui.js';
+import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold } from '../ui.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 
@@ -77,19 +77,34 @@ export async function render(root, arg) {
 
   const entries = await sortedEntries();
   const create = async () => { if (await editEntry()) render(root); };
+  // Search: title, notes, date and the project's name; the plate numbers stay those of the whole diary.
+  const projects = new Map((await db.all('projects')).map((p) => [p.id, p.name]));
+  const hay = entries.map((e) => fold([e.title, e.text, e.date, shortDate(e.date), projects.get(e.projectId)].filter(Boolean).join(' ')));
+  let q = '';
+  const list = h('div', {});
+  const plate = (e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e) },
+    mountedPhoto(e),
+    h('div', { class: 'label' },
+      h('div', { class: 'label-head' }, h('span', {}, `Pl. ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
+      h('span', { class: 'label-title' }, e.title || 'Uten tittel'),
+      e.text ? h('p', { class: 'clamp' }, e.text) : null));
+  function draw() {
+    if (!entries.length) { mount(list, h('p', { class: 'empty' }, 'Ingen innlegg ennå. Skriv et etter en perleøkt, gjerne med bilde av resultatet.')); return; }
+    const f = fold(q.trim());
+    const hits = entries.map((e, i) => [e, i]).filter(([, i]) => !f || hay[i].includes(f));
+    mount(list,
+      f ? h('p', { class: 'muted small' }, `${hits.length} treff i dagboken. `, h('a', { href: `#/recipes/sok/${encodeURIComponent(q.trim())}` }, 'Søk også i oppskrifter og notater ›')) : null,
+      hits.map(([e, i]) => plate(e, i)));
+  }
+  const search = h('input', { type: 'search', placeholder: 'Søk i dagboken …', oninput: (e) => { q = e.target.value; draw(); } });
 
   mount(root,
     pageHeader('Dagbok', h('button', { class: 'primary', onclick: create }, '+ Nytt')),
     entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, 'Herbarium – skriv ut eller lagre dagboken ›')) : null,
-    entries.length
-      ? entries.map((e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e) },
-          mountedPhoto(e),
-          h('div', { class: 'label' },
-            h('div', { class: 'label-head' }, h('span', {}, `Pl. ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
-            h('span', { class: 'label-title' }, e.title || 'Uten tittel'),
-            e.text ? h('p', { class: 'clamp' }, e.text) : null)))
-      : h('p', { class: 'empty' }, 'Ingen innlegg ennå. Skriv et etter en perleøkt, gjerne med bilde av resultatet.'),
+    entries.length ? search : null,
+    list,
   );
+  draw();
 
   if (arg === 'new') { consumeNew('journal'); create(); }
 }
