@@ -6,19 +6,23 @@ import { exportBackup, readImportFile, downloadAppCopy } from '../backup.js';
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? Math.round(n) : lo));
 
+/** Recipe file: say what will be added, ask before writing. Resolves true to go ahead. */
+export function confirmBundle(plan) {
+  const s = plan.summary;
+  const lines = [
+    s.added.length ? `Nye: ${s.added.join(', ')}` : null,
+    s.updated.length ? `Oppdateres: ${s.updated.join(', ')}` : null,
+    s.unchanged ? `${s.unchanged} er uendret` : null,
+    s.skipped.length ? `Hoppes over fordi du har endret dem: ${s.skipped.join(', ')}` : null,
+  ].filter(Boolean);
+  if (!s.added.length && !s.updated.length) { alert(`«${s.name}»: ingenting nytt å legge til.\n\n${lines.join('\n')}`); return false; }
+  return confirm(`Legge til fra «${s.name}»?\n\n${lines.join('\n')}\n\nDine notater, prosjekter og alt annet beholdes.`);
+}
+
 /** Show what a file contains and ask before writing anything. */
 async function confirmImport(plan) {
   const s = plan.summary;
-  if (plan.kind === 'bundle') {
-    const lines = [
-      s.added.length ? `Nye: ${s.added.join(', ')}` : null,
-      s.updated.length ? `Oppdateres: ${s.updated.join(', ')}` : null,
-      s.unchanged ? `${s.unchanged} er uendret` : null,
-      s.skipped.length ? `Hoppes over fordi du har endret dem: ${s.skipped.join(', ')}` : null,
-    ].filter(Boolean);
-    if (!s.added.length && !s.updated.length) { alert(`«${s.name}»: ingenting nytt å legge til.\n\n${lines.join('\n')}`); return false; }
-    return confirm(`Legge til fra «${s.name}»?\n\n${lines.join('\n')}\n\nDine notater, prosjekter og alt annet beholdes.`);
-  }
+  if (plan.kind === 'bundle') return confirmBundle(plan);
   const counts = Object.entries(s.counts).map(([k, n]) => `${n} ${k}`).join(', ');
   const choice = await chooseDialog({
     title: 'Gjenopprette sikkerhetskopi?',
@@ -78,10 +82,10 @@ export async function render(root) {
       h('p', { class: 'muted small' }, 'Alt lagres bare på denne telefonen. Kopien er en ZIP-fil med alle data og bildene som vanlige bildefiler. Lagre den der den også finnes utenfor telefonen, f.eks. i iCloud Drive eller Google Disk.'),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: async () => { status.textContent = 'Lager kopi …'; try { const r = await exportBackup({ includePdfs: pdfBox.checked }); status.textContent = `Kopi laget (${r.photos} bilder${r.pdfs ? `, ${r.pdfs} PDF-er` : ''}).`; render(root); } catch (e) { status.textContent = 'Kunne ikke lage kopi: ' + e.message; } } }, 'Eksporter sikkerhetskopi'),
-        h('button', { onclick: () => fileIn.click() }, 'Importer fil …')),
+        h('button', { onclick: () => fileIn.click() }, 'Gjenopprett sikkerhetskopi …')),
       atts.length ? h('label', { class: 'check-field' }, pdfBox, h('span', {}, `Ta med mønster-PDF-ene (${mb(pdfBytes)})`)) : null,
       atts.length ? h('p', { class: 'muted small' }, 'PDF-ene kan alltid legges ved igjen fra originalfilene, så de er ikke med som standard. Bilder og dagbok er alltid med.') : null,
-      h('p', { class: 'muted small' }, '«Importer fil» gjenoppretter en sikkerhetskopi (.zip) eller legger til en oppskriftspakke (.json). Du får se hva som skjer før noe endres.'),
+      h('p', { class: 'muted small' }, 'Gjenoppretting erstatter alt i appen med innholdet i kopien. Du får se hva kopien inneholder, og kan lagre en kopi av det som er her nå, før noe endres. Nye oppskrifter fra fil legges til under Oppskrifter → «+ Ny».'),
       status, fileIn),
 
     h('section', { class: 'card' },

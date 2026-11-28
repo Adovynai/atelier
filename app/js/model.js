@@ -227,7 +227,8 @@ export function readiness(p, ctx) {
     const bead = beadFor(p, m, ctx.beads);
     return { ...m, grams, bead, ...beadStatus(grams, bead, ctx.settings) };
   });
-  const supplies = snap.supplyNeeds.map((n) => supplyStatus(n, ctx.supplies));
+  // Until she has registered any thread or tools, checking them would only be noise.
+  const supplies = ctx.supplies.length ? snap.supplyNeeds.map((n) => supplyStatus(n, ctx.supplies)) : [];
   const all = [...materials, ...supplies];
   const state = all.some((x) => x.cls === 'short') ? 'short' : all.some((x) => x.cls === 'check') ? 'check' : 'ok';
   return { state, materials, supplies };

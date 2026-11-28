@@ -15,6 +15,15 @@
 
 - **Iteration 2** (28.11, second ChatGPT review, «assess before implementing»): implemented as described under «Proposed (iteration 2)». Schema v5.
 
+- **Usability pass** (28.11, Mathieu's functional review, approved):
+  - Home tiles are now **Oppskrifter · Prosjekter · Bibliotek**, with «Inspirasjon · Handleliste» as links. «Nytt prosjekt» and «Ny oppskrift» are gone from home: starting happens from a recipe («Begynn å lage»), Prosjekter «+ Ny» or an inspiration entry; recipes mostly arrive as files.
+  - **Oppskrifter «+ Ny»** offers «Legg til oppskrifter fra fil» (default path) or «Skriv inn selv». That import accepts recipe files only and refuses backups. Innstillinger's button is now «Gjenopprett sikkerhetskopi» (still accepts recipe files, but no longer advertised for it).
+  - **Readiness is hidden until there is something to compare with**: no readiness line, inspiration hint or «Bruk det jeg har» until at least one bead is registered; thread/tools are not checked until at least one supply is registered.
+  - **Arbeidsmodus «+ Bilde i dagboken»** (linked to the project) without leaving the work view.
+  - **«Angre»** only after a typed number or a tap that completes a part (not after every tap).
+  - **Preset bead colours** (21 swatches) in the bead form; tapping one also fills an empty colour name.
+  - Not code: set up her phone before Christmas (install, import recipes, register beads while filling the tubes, set tube capacity).
+
 ## Proposed (iteration 2 – implemented, confirm with Bia)
 - **Inspiration replaces «idé» projects** (confirmed by Mathieu 28.11). «Til inspirasjon» (Prosjekter → Inspirasjon): title, photo, link, note, date, optional recipe. No needs, shopping or readiness of its own; a linked recipe shows *its* readiness as a hint. «Begynn å lage» creates an active project (`inspirationId` back-link). Old idea projects are migrated (DB upgrade and old backups). Projects now only have Pågår / Ferdig.
 - **Readiness lives on the recipe** (for one piece, using the bead choices of the latest project from that recipe). «Ikke registrert» now counts as «Bør sjekkes», not «Mangler» (unregistered ≠ missing); this also moves unassigned beads from shopping suggestions to «Bør sjekkes».

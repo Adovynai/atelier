@@ -6,6 +6,7 @@ import { getSettings, setReadPos } from '../store.js';
 import { textSizeButton } from './recipes.js';
 import { isTechnique } from '../techniques.js';
 import { attachmentFor, openPdf, firstPage } from '../attachments.js';
+import { editEntry } from './journal.js';
 
 // Counters when working straight from a recipe (no project): kept while the app is open.
 const sessionCounts = new Map(); // recipeId -> { counts, index }
@@ -87,7 +88,15 @@ export async function render(root, arg) {
     draw();
     if (undoable) toast(`${c.name}: ${next}/${total}`, 'Angre', () => { if (location.hash === here) setCount(c, prev, false); }, 4500);
   }
-  const bump = (c, delta) => setCount(c, (counts[c.id] || 0) + delta);
+  // «Angre» only where a slip matters: a typed number, or a tap that completes the part.
+  const bump = (c, delta) => {
+    const next = (counts[c.id] || 0) + delta;
+    setCount(c, next, delta > 0 && next >= totalOf(c, qty));
+  };
+  const addPhoto = async () => {
+    const r = await editEntry(project ? { projectId: project.id, title: project.name } : { title: recipe?.name || '' });
+    if (r === 'saved') toast('Lagt i dagboken.');
+  };
   const typeCount = async (c) => {
     const total = totalOf(c, qty);
     const n = await askNumber({ title: c.name, label: 'Ferdige', value: Math.min(counts[c.id] || 0, total), max: total, intro: 'Har du laget flere uten å telle? Skriv inn hvor mange som er ferdige.' });
@@ -181,7 +190,9 @@ export async function render(root, arg) {
         chips.length ? h('a', { class: 'link small', href: project ? `#/beads/finn/p-${project.id}` : `#/beads/finn/r-${recipe.id}` }, 'Finn perlene i stasjonen ›') : null,
         c.warning ? h('p', { class: 'warning' }, h('strong', {}, 'Må kontrolleres: '), c.warning) : null,
         compNotes.map((n) => h('p', { class: 'my-note' }, h('strong', {}, 'Mitt notat: '), n.text)),
-        recipeId ? h('button', { class: 'link small', onclick: () => addNote(c) }, compNotes.length ? 'Endre notat' : '+ Notat til denne delen') : null),
+        h('div', { class: 'row work-links' },
+          recipeId ? h('button', { class: 'link small', onclick: () => addNote(c) }, compNotes.length ? 'Endre notat' : '+ Notat til denne delen') : null,
+          h('button', { class: 'link small', onclick: addPhoto }, '+ Bilde i dagboken'))),
 
       c.instructions || c.techniques?.length || c.pages ? h('section', { class: 'work-instructions' },
         c.instructions ? [h('h2', {}, 'Fremgangsmåte'), richText(c.instructions)] : null,

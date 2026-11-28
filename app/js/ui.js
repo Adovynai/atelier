@@ -50,6 +50,20 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', onDelete = fa
         });
       }
       form.append(h('label', {}, h('span', {}, f.label), input));
+      // Colour fields can offer ready-made swatches; tapping one also fills an empty name field.
+      if (f.type === 'color' && f.presets) {
+        const el = input;
+        const row = h('div', { class: 'presets', role: 'group', 'aria-label': 'Vanlige farger' }, f.presets.map(([label, hex]) => h('button', {
+          type: 'button', class: 'preset', style: `--c:${hex}`, title: label, 'aria-label': label,
+          onclick: (e) => {
+            el.value = hex;
+            const nameEl = f.nameField ? form.elements[f.nameField] : null;
+            if (nameEl && !nameEl.value.trim()) nameEl.value = label;
+            row.querySelectorAll('.preset').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
+          },
+        })));
+        form.append(row, h('p', { class: 'muted small presets-hint' }, 'Trykk en farge, eller bruk fargevelgeren for en annen.'));
+      }
     }
 
     const dlg = h('dialog', { class: 'sheet' }, form);

@@ -382,7 +382,7 @@ async function renderProject(root, id) {
   const stats = collectionStats(allProjects);
 
   // Counters: +/- for ordinary use, tap the number to enter it, «Angre» right after a change.
-  async function setCount(c, value) {
+  async function setCount(c, value, undoable = true) {
     const prev = p.counts?.[c.id] || 0;
     const next = Math.max(0, Math.min(c.total, value));
     if (next === prev) return;
@@ -390,7 +390,7 @@ async function renderProject(root, id) {
     await save({ counts: { ...(p.counts || {}), [c.id]: next } });
     if (p.status === 'active' && !wasDone && progressOf(p).allDone) { if (await finishProject(p)) return; }
     rerender();
-    toast(`${c.name}: ${next}/${c.total}`, 'Angre', async () => {
+    if (undoable) toast(`${c.name}: ${next}/${c.total}`, 'Angre', async () => {
       const cur = await db.get('projects', p.id);
       if (!cur || cur.status !== 'active') return;
       await db.put('projects', { ...cur, counts: { ...(cur.counts || {}), [c.id]: prev }, updatedAt: Date.now() });
@@ -431,9 +431,9 @@ async function renderProject(root, id) {
         myUses.map((u) => h('span', { class: 'small muted use-line' }, ` ${u.n} fra samlingen`, p.status === 'active' ? h('button', { class: 'link', 'aria-label': 'Angre bruk fra samlingen', onclick: () => removeUse(u) }, '×') : null)),
         srcs.length && !c.complete ? h('button', { class: 'link small', onclick: () => useExisting(c) }, `Bruk ferdige (${srcs.reduce((a, x) => a + stats.get(x.id).available, 0)})`) : null),
       h('span', { class: 'counter' },
-        h('button', { class: 'step', 'aria-label': `Én mindre ${c.name}`, onclick: () => setCount(c, c.done - 1), disabled: c.done <= 0 }, '−'),
+        h('button', { class: 'step', 'aria-label': `Én mindre ${c.name}`, onclick: () => setCount(c, c.done - 1, false), disabled: c.done <= 0 }, '−'),
         h('button', { class: 'count', 'aria-label': `${c.done} av ${c.total} – trykk for å skrive inn`, onclick: () => typeCount(c) }, `${c.done}/${c.total}`),
-        h('button', { class: 'step', 'aria-label': `Én til ${c.name}`, onclick: () => setCount(c, c.done + 1), disabled: c.complete }, '+')));
+        h('button', { class: 'step', 'aria-label': `Én til ${c.name}`, onclick: () => setCount(c, c.done + 1, c.done + 1 >= c.total), disabled: c.complete }, '+')));
   })) : null);
 
   // Her own extra steps (and the whole checklist for projects without a recipe).

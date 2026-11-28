@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold } from '../ui.js';
+import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast } from '../ui.js';
 import { db } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
@@ -12,6 +12,8 @@ import { mountedPhoto, sortedEntries } from './journal.js';
 import { renderEditor } from './recipe-edit.js';
 import { isTechnique } from '../techniques.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb, firstPage } from '../attachments.js';
+import { readImportFile } from '../backup.js';
+import { confirmBundle } from './settings.js';
 
 export const RECIPE_LEVELS = { '': '–', beginner: 'Nybegynner', intermediate: 'Middels', advanced: 'Avansert' };
 const NO_COLLECTION = 'Egne oppskrifter';
@@ -37,6 +39,43 @@ export function textSizeButton(current) {
   });
   btn.dataset.label = TEXT_SIZES[current] || 'Normal';
   return btn;
+}
+
+// ---------- «+ Ny»: recipes from a file (usual) or typed in ----------
+
+/**
+ * Only recipe files are accepted here; a backup is refused with a pointer to
+ * Innstillinger, so adding recipes can never replace her data by mistake.
+ * The file picker is a <label>, so it opens directly from her tap (needed on iPhone).
+ */
+export function newRecipeSheet(onImported) {
+  const dlg = h('dialog', { class: 'sheet' });
+  const close = () => { dlg.close(); dlg.remove(); };
+  const fileIn = h('input', { type: 'file', accept: '.json,application/json', class: 'hidden' });
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files[0];
+    close();
+    if (!f) return;
+    try {
+      const plan = await readImportFile(f);
+      if (plan.kind !== 'bundle') { alert('Dette er en sikkerhetskopi, ikke oppskrifter. Sikkerhetskopier gjenopprettes under Innstillinger.'); return; }
+      if (!confirmBundle(plan)) return;
+      await plan.apply();
+      toast(`${plan.summary.added.length + plan.summary.updated.length} oppskrifter lagt til eller oppdatert.`);
+      onImported?.();
+    } catch (err) { alert('Oppskriftene ble ikke lagt til, og ingenting er endret.\n\n' + err.message); }
+  });
+  dlg.append(h('div', { class: 'form choose' },
+    h('h2', {}, 'Ny oppskrift'),
+    h('div', { class: 'choose-list stack' },
+      h('label', { class: 'choose-option' }, fileIn,
+        h('strong', {}, 'Legg til oppskrifter fra fil'), h('span', { class: 'muted small' }, 'Oppskrifter du har fått som fil (.json)')),
+      h('a', { class: 'choose-option', href: '#/recipes/ny', onclick: (e) => { e.preventDefault(); close(); location.hash = '#/recipes/ny'; } },
+        h('strong', {}, 'Skriv inn selv'), h('span', { class: 'muted small' }, 'Navn, bilde, farger og deler'))),
+    h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: close }, 'Avbryt'))));
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 // ---------- Personal-notes search ----------
@@ -70,7 +109,7 @@ function snippet(text, q) {
 // ---------- List ----------
 
 async function renderList(root) {
-  const [recipes, settings] = await Promise.all([db.all('recipes'), getSettings()]);
+  const [recipes, settings, beadCount] = await Promise.all([db.all('recipes'), getSettings(), db.count('beads')]);
   recipes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
   const techniques = recipes.filter(isTechnique);
   const regular = recipes.filter((r) => !isTechnique(r));
@@ -122,7 +161,6 @@ async function renderList(root) {
     const titles = { ok: 'Ingen kjente mangler', check: 'Bør sjekkes', short: 'Mangler noe' };
     mount(list,
       h('p', { class: 'muted small' }, 'Ut fra det som er registrert i biblioteket, for én stk. «Ikke registrert» betyr ikke at du ikke har det.'),
-      !readyCache.registered ? h('p', { class: 'notice small' }, 'Ingen perler er registrert ennå, så nesten alt havner under «Bør sjekkes».') : null,
       ['ok', 'check', 'short'].map((k) => (groups[k].length ? h('section', { class: `recipe-group ready-group ${k}` },
         h('h2', {}, `${titles[k]} (${groups[k].length})`), groups[k].map((x) => card(x.r, why(x)))) : null)));
   }
@@ -135,7 +173,7 @@ async function renderList(root) {
       mount(list,
         favs.length ? h('section', { class: 'recipe-group' }, h('h2', {}, '★ Favoritter'), favs.map((r) => card(r))) : null,
         recent.length ? h('p', { class: 'recent-row small' }, 'Sist åpnet: ', recent.map((r, i) => [i ? ' · ' : '', h('a', { href: recipeHref(r) }, r.name)])) : null,
-        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter ennå. Skriv inn en selv, eller importer en oppskriftspakke under Innstillinger.'),
+        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter ennå. Trykk «+ Ny» for å legge til oppskrifter fra fil eller skrive inn en selv.'),
         techniqueBook());
       return;
     }
@@ -155,9 +193,9 @@ async function renderList(root) {
   useBtn.addEventListener('click', () => { useMine = !useMine; useBtn.setAttribute('aria-pressed', String(useMine)); draw(); });
 
   mount(root,
-    pageHeader('Oppskrifter', h('a', { class: 'button primary', href: '#/recipes/ny' }, '+ Ny')),
+    pageHeader('Oppskrifter', h('button', { class: 'primary', onclick: () => newRecipeSheet(() => renderList(root)) }, '+ Ny')),
     recipes.length ? h('input', { type: 'search', placeholder: 'Søk i oppskrifter og egne notater …', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
-    regular.length ? h('div', { class: 'filter-row' }, useBtn) : null,
+    regular.length && beadCount ? h('div', { class: 'filter-row' }, useBtn) : null,
     list,
   );
   draw();
@@ -199,8 +237,9 @@ async function renderRecipe(root, id) {
 
   // Readiness for one piece (a hint, never a gate).
   let readyLine = null;
-  if (!technique && (materials.length || r.supplyNeeds?.length || r.parts?.length)) {
-    const rd = await recipeReadiness(r, await libraryContext(), await db.all('projects'));
+  const lib = technique ? null : await libraryContext();
+  if (!technique && lib.beads.length && (materials.length || r.supplyNeeds?.length || r.parts?.length)) {
+    const rd = await recipeReadiness(r, lib, await db.all('projects'));
     if (rd.state !== 'none') {
       const { short, check } = readinessLists(rd);
       readyLine = h('p', { class: `ready-line ${READY[rd.state][1]}` }, h('strong', {}, READY[rd.state][0]),

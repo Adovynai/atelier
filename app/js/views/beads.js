@@ -26,6 +26,14 @@ const positions = (rows, cols) => {
 };
 
 /** Edit or create a bead. Returns { saved, action, bead } or null. */
+/** Common seed-bead colours, so registering doesn't require the system colour wheel. */
+const BEAD_COLOURS = [
+  ['Hvit', '#F7F5EE'], ['Krem', '#EFE3C8'], ['Lys rosa', '#F2C6CF'], ['Rosa', '#E68FA6'], ['Fuksia', '#C2306E'],
+  ['Rød', '#B3242E'], ['Oransje', '#E0782A'], ['Gul', '#EFC93A'], ['Gull', '#C9A13B'], ['Lys grønn', '#A8C98A'],
+  ['Grønn', '#4F8A4A'], ['Mørk grønn', '#2F5B3A'], ['Turkis', '#3FA7A8'], ['Lys blå', '#9CC3E6'], ['Blå', '#3D63B0'],
+  ['Lavendel', '#B7A4D6'], ['Lilla', '#7E4FA0'], ['Brun', '#7A5236'], ['Grå', '#9A9A96'], ['Sølv', '#C8CBCF'], ['Svart', '#222222'],
+];
+
 export async function editBead(bead, { rows, cols, beads }) {
   const isNew = !bead.id;
   const taken = new Set(beads.filter((b) => b.location && b.id !== bead.id).map((b) => b.location));
@@ -36,7 +44,7 @@ export async function editBead(bead, { rows, cols, beads }) {
     title: isNew ? (bead.location ? `Nye perler i ${bead.location}` : 'Nye perler') : (bead.name || 'Perler'),
     fields: [
       { name: 'name', label: 'Fargenavn', value: bead.name, placeholder: 'f.eks. Støvrosa' },
-      { name: 'color', label: 'Fargeprøve', type: 'color', value: bead.color || '#d9c7b8' },
+      { name: 'color', label: 'Fargeprøve', type: 'color', value: bead.color || '#d9c7b8', presets: BEAD_COLOURS, nameField: 'name' },
       { name: 'level', label: 'Hvor mye er igjen', type: 'select', options: LEVELS, value: bead.level || 'unknown' },
       { name: 'location', label: 'Plass i stasjonen', type: 'select', options: locOptions, value: bead.location || '' },
       { name: 'size', label: 'Størrelse', value: bead.size || '11/0', placeholder: '11/0' },

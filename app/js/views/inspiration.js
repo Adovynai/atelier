@@ -91,8 +91,9 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
   const pid = photoOf(i, recipes);
 
   let ready = null;
-  if (recipe) {
-    const rd = await recipeReadiness(recipe, await libraryContext(), projects);
+  const lib = recipe ? await libraryContext() : null;
+  if (recipe && lib.beads.length) {
+    const rd = await recipeReadiness(recipe, lib, projects);
     if (rd.state !== 'none') {
       const [label, cls] = READY[rd.state];
       const { short, check } = readinessLists(rd);

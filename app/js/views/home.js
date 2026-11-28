@@ -80,16 +80,14 @@ export async function render(root) {
     ),
 
     h('nav', { class: 'actions-grid', 'aria-label': 'Hovedvalg' },
-      h('a', { class: 'tile index-card', href: '#/plan/new' }, 'Nytt prosjekt'),
-      h('a', { class: 'tile index-card', href: '#/recipes/new' }, 'Ny oppskrift'),
+      h('a', { class: 'tile index-card', href: '#/recipes' }, 'Oppskrifter'),
+      h('a', { class: 'tile index-card', href: '#/plan' }, 'Prosjekter'),
       h('a', { class: 'tile drawer', href: '#/beads' },
         h('span', { class: 'drawer-label' }, h('strong', {}, 'Bibliotek'), h('span', { class: 'small' }, 'perler · tråd · utstyr')),
         h('span', { class: 'drawer-handle', 'aria-hidden': 'true' }))),
 
     h('p', { class: 'quick-links' },
-      h('a', { href: '#/plan' }, `Prosjekter (${projects.length})`),
-      ' · ',
-      h('a', { href: '#/recipes' }, `Oppskrifter (${recipes.length})`),
+      h('a', { href: '#/plan/inspirasjon' }, 'Inspirasjon'),
       ' · ',
       h('a', { href: '#/beads/handleliste' }, 'Handleliste')),
 

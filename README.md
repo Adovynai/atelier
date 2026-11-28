@@ -18,7 +18,7 @@ beadwork-workstation/
 - Low-maintenance and not dependent on you: plain HTML/CSS/ES modules, zero npm dependencies, no backend, no accounts. Nothing to update or rot.
 - Works without AI
 
-UI in Norwegian. The home page (`#/`) shows the latest journal entries and buttons for the main actions. Sub-pages:
+UI in Norwegian. The home page (`#/`) shows the project in progress, the latest journal entries and tiles for Oppskrifter, Prosjekter and Bibliotek. Sub-pages:
 
 | Route | Page |
 |---|---|
