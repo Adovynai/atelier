@@ -1,36 +1,36 @@
-# Gjenoppretting – hvis noe går galt
+# Gjenoppretting – viss noko går gale
 
-Alt innhold (dagbok, bilder, perler, prosjekter, oppskrifter) ligger **bare på telefonen**. Nettsiden inneholder kun selve appen. Sikkerhetskopien (ZIP-filen) er derfor det eneste som redder innholdet hvis telefonen blir borte eller nettleserdata slettes.
+Alt innhaldet (dagbok, bilete, perler, prosjekt, oppskrifter) ligg **berre på telefonen**. Nettsida inneheld berre sjølve appen. Tryggleikskopien (ZIP-fila) er difor det einaste som bergar innhaldet viss telefonen blir borte eller nettlesardata blir sletta.
 
-## 1. Ta sikkerhetskopi
-Innstillinger → **Eksporter sikkerhetskopi**. Du får filen `atelier-sikkerhetskopi-ÅÅÅÅ-MM-DD.zip`. Lagre den et trygt sted (iCloud Drive / Google Disk / e-post til deg selv). Appen minner deg på det når noe er endret og det er mer enn 14 dager siden sist.
+## 1. Ta tryggleikskopi
+Innstillingar → **Eksporter tryggleikskopi**. Du får fila `atelier-sikkerhetskopi-ÅÅÅÅ-MM-DD.zip`. Lagre ho ein trygg stad (iCloud Drive / Google Disk / e-post til deg sjølv). Appen minner deg på det når noko er endra og det er meir enn 14 dagar sidan sist.
 
-ZIP-filen kan åpnes på en datamaskin: bildene ligger i mappen `bilder/`, og alt annet i `data.json`.
+ZIP-fila kan opnast på ei datamaskin: bileta ligg i mappa `bilder/`, og alt anna i `data.json`.
 
-## 2. Gjenopprette på ny telefon (eller etter at data er slettet)
-1. Åpne appens adresse og legg den til på hjemskjermen igjen.
-2. Innstillinger → **Importer fil …** → velg ZIP-filen.
-3. Appen viser hva filen inneholder. Velg «Lagre en kopi først» hvis det allerede ligger noe i appen du vil ta vare på, ellers «Gjenopprett uten kopi».
-4. Gjenopprettingen skjer i én operasjon: enten kommer alt inn, eller ingenting endres.
+## 2. Hente fram att på ny telefon (eller etter at data er sletta)
+1. Opne adressa til appen og legg henne til på heimeskjermen att.
+2. Innstillingar → **Hent fram tryggleikskopi …** → vel ZIP-fila.
+3. Appen viser kva fila inneheld. Vel «Lagre ein kopi først» viss det alt ligg noko i appen du vil ta vare på, elles «Gjenopprett utan kopi».
+4. Gjenopprettinga skjer i éin operasjon: anten kjem alt inn, eller ingenting blir endra.
 
-Eldre sikkerhetskopier (JSON-filer fra før desember 2026) kan også importeres.
+Eldre tryggleikskopiar (JSON-filer frå før desember 2026) kan òg hentast fram.
 
-## 3. Hvis appen selv er borte (nettsiden nede)
-Innstillinger → Om appen → **Last ned en kopi av appen** gir en ZIP med alle appfilene. Den kan legges ut på en hvilken som helst statisk nettside med HTTPS (GitHub Pages, Cloudflare Pages, Netlify), uten byggesteg. **Merk:** ny adresse = ny, tom app. Importer sikkerhetskopien der.
+## 3. Viss sjølve appen er borte (nettsida er nede)
+Innstillingar → Om appen → **Last ned ein kopi av appen** gjev ein ZIP med alle appfilene. Han kan leggjast ut på kva statisk nettstad som helst med HTTPS (GitHub Pages, Cloudflare Pages, Netlify), utan byggjesteg. **Merk:** ny adresse = ny, tom app. Hent fram tryggleikskopien der.
 
-## 4. Skrive NFC-brikken på nytt
-Bruk en app som «NFC Tools»: Skriv → Legg til post → URL → appens adresse (f.eks. `https://…/`). Hold telefonen mot brikken. Se `nfc-and-hosting.md` for forskjellen på iPhone og Android.
+## 4. Skrive NFC-brikka på nytt
+Bruk ein app som «NFC Tools»: Skriv → Legg til post → URL → `https://adovynai.github.io/atelier/?rom=perler` (eller den nye adressa, med `?rom=perler` til slutt). Hald telefonen mot brikka. Sjå `nfc-and-hosting.md` for skilnaden på iPhone og Android.
 
-## 5. Legge inn en oppskrift selv
-Oppskrifter → **Ny oppskrift**. Fyll inn navn, bilde, farger med omtrent hvor mange gram én blomst bruker, og delene (f.eks. kronblader × 5, blader × 2, montering) med nøkkeltall og fremgangsmåte. Da fungerer arbeidsmodus, tellere og handleliste som for de andre oppskriftene.
+## 5. Leggje inn ei oppskrift sjølv
+Oppskrifter → **+ Ny** → «Skriv inn sjølv». Fyll inn namn, bilete, fargar med omtrent kor mange gram éin blome brukar, og delane (t.d. kronblad × 5, blad × 2, montering) med nøkkeltal og framgangsmåte. Då fungerer arbeidsmodus, teljarar og handleliste som for dei andre oppskriftene.
 
-## 6. Mønster-PDF-er
-PDF-ene som er lagt ved oppskriftene ligger bare på telefonen. De er ikke med i sikkerhetskopien med mindre du krysser av for «Ta med mønster-PDF-ene» (filen blir da mye større). Uten dem husker appen likevel hvilke oppskrifter som hørte til hvilken fil: åpne en av oppskriftene og velg «Legg til PDF-en igjen» med den samme filen, så kobles alle på nytt.
+## 6. Mønster-PDF-ar
+PDF-ane som er lagde ved oppskriftene, ligg berre på telefonen. Dei er ikkje med i tryggleikskopien med mindre du kryssar av for «Ta med mønster-PDF-ane» (fila blir då mykje større). Utan dei hugsar appen likevel kva oppskrifter som høyrde til kva fil: opne ei av oppskriftene og vel «Legg til PDF-en att» med same fila, så blir alle kopla på nytt.
 
 ## 7. Herbariet
-Dagbok → «Herbarium» lager en utskriftsvennlig samling (A4). «Lagre som fil» gir én HTML-fil med bildene inni, som kan åpnes og skrives ut i hvilken som helst nettleser – også uten appen. Den er en ekstra kopi av dagboken, men kan ikke importeres tilbake.
+Dagbok → «Herbarium» lagar ei utskriftsvenleg samling (A4). «Lagre som fil» gjev éi HTML-fil med bileta inni, som kan opnast og skrivast ut i kva nettlesar som helst – òg utan appen. Ho er ein ekstra kopi av dagboka, men kan ikkje hentast inn att.
 
-## 8. Oppskriftspakker
-Oppskrifter fra kjøpte mønstre kommer som en JSON-fil («oppskriftspakke») og importeres via Innstillinger → Importer fil. Hvis en ny versjon av pakken kommer, oppdateres bare oppskrifter du **ikke** har endret selv. Dine egne notater berøres aldri.
+## 8. Oppskriftspakkar
+Oppskrifter frå kjøpte mønster kjem som ei JSON-fil («oppskriftspakke») og blir lagde til via Oppskrifter → **+ Ny** → «Legg til oppskrifter frå fil». Kjem det ein ny versjon av pakken, blir berre oppskrifter du **ikkje** har endra sjølv, oppdaterte. Dei eigne notata dine blir aldri rørte.
 
-Oppskriftspakker fra kjøpte mønstre er kun til personlig bruk – ikke del dem eller legg dem ut på nett.
+Oppskriftspakkar frå kjøpte mønster er berre til personleg bruk – ikkje del dei eller legg dei ut på nett.

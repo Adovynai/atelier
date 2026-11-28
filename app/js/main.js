@@ -8,13 +8,15 @@ import * as settings from './views/settings.js';
 import * as work from './views/work.js';
 import * as exlibris from './views/exlibris.js';
 import * as herbarium from './views/herbarium.js';
-import { getSettings, applyLook } from './store.js';
+import * as garn from './views/garn.js';
+import { getSettings, saveSettings, applyLook } from './store.js';
 import { clearToast } from './ui.js';
+import { setAtelier } from './db.js';
 import { ensureTechniques } from './techniques.js';
 
 // Routes: #/ (home), #/journal, #/recipes, #/plan, #/beads, #/arbeid, #/settings.
 // Append /new (e.g. #/plan/new) to open the "new" form straight away.
-const routes = { home, beads, journal, recipes, plan, settings, arbeid: work, exlibris, herbarium };
+const routes = { home, beads, journal, recipes, plan, settings, arbeid: work, exlibris, herbarium, garn };
 
 async function route() {
   clearToast(); // a message belongs to the page it was shown on
@@ -25,14 +27,23 @@ async function route() {
     await view.render(root, arg, rest);
   } catch (err) {
     console.error(err);
-    root.replaceChildren(h('p', { class: 'error' }, 'Noe gikk galt: ' + err.message));
+    root.replaceChildren(h('p', { class: 'error' }, 'Noko gjekk gale: ' + err.message));
   }
   window.scrollTo(0, 0);
 }
 
 addEventListener('hashchange', route);
 // Text size and season first, then the empty technique pages (once), then the page.
-getSettings().then(applyLook).catch(() => {})
+// «?rom=perler» (the NFC tag on the bead station) always opens that room.
+const askedRoom = new URLSearchParams(location.search).get('rom');
+getSettings()
+  .then(async (s) => {
+    if (askedRoom === 'perler' || askedRoom === 'strikk') {
+      s = await saveSettings({ lastAtelier: askedRoom });
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+    setAtelier(s.lastAtelier); applyLook(s);
+  }).catch(() => {})
   .then(() => ensureTechniques().catch((e) => console.warn(e)))
   .then(route);
 

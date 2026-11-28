@@ -2,9 +2,22 @@
 const DB_NAME = 'beadwork';
 // v2: supplies · v3: shopping · v4: beads separate from tube positions, photos as Blobs, personal notes
 // v5: inspiration (replaces «idé» projects), attachments (PDF Blobs, linked to recipes)
-export const DB_VERSION = 5;
-export const SCHEMA_VERSION = 5;
-export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'notes', 'projects', 'shopping', 'settings', 'inspiration', 'attachments'];
+// v6: rooms (ateliers). Shared stores carry an optional `atelier` ('perler' if missing); knitting stores added.
+export const DB_VERSION = 6;
+export const SCHEMA_VERSION = 6;
+export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'notes', 'projects', 'shopping', 'settings', 'inspiration', 'attachments',
+  'yarns', 'yarnStock', 'needles'];
+
+/**
+ * Stores shared by both rooms. Reads of these are filtered to the current room
+ * and new records are stamped with it, here and nowhere else, so a view can't
+ * show the other room's data by mistake. Backup and restore use the raw calls.
+ */
+export const SCOPED = new Set(['recipes', 'projects', 'journal', 'inspiration', 'notes', 'shopping']);
+let currentAtelier = 'perler';
+export const setAtelier = (id) => { currentAtelier = id === 'strikk' ? 'strikk' : 'perler'; };
+export const getAtelier = () => currentAtelier;
+export const atelierOf = (rec) => (rec?.atelier === 'strikk' ? 'strikk' : 'perler');
 const UNTRACKED = new Set(['settings']); // writes here don't count as "changed since last backup"
 
 /** "data:image/jpeg;base64,..." -> Blob (synchronous, usable inside an upgrade transaction). */
@@ -26,7 +39,7 @@ export const slugRole = (s = '') => s.toLowerCase().trim().replace(/[^a-z0-9æø
  * restoring older backups.
  */
 export function ideaToInspiration(p) {
-  const note = [p.notes, p.qty > 1 ? `Tenkt antall: ${p.qty}` : ''].filter(Boolean).join('\n');
+  const note = [p.notes, p.qty > 1 ? `Tenkt antal: ${p.qty}` : ''].filter(Boolean).join('\n');
   return {
     id: `i-${p.id}`, title: (p.name || '').replace(/\s+×\s+\d+$/, '') || p.snapshot?.recipeName || 'Idé', recipeId: p.recipeId || null,
     note, url: '', photoId: null, createdAt: p.createdAt || Date.now(), updatedAt: p.updatedAt || Date.now(),
@@ -122,7 +135,7 @@ function open() {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error('Appen er åpen i en annen fane. Lukk den og prøv igjen.'));
+    req.onblocked = () => reject(new Error('Appen er open i ein annan fane. Lukk den og prøv att.'));
   });
   return dbPromise;
 }
@@ -133,7 +146,7 @@ function run(store, mode, fn) {
     const request = fn(tx.objectStore(store));
     tx.oncomplete = () => resolve(request ? request.result : undefined);
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Lagringen ble avbrutt.'));
+    tx.onabort = () => reject(tx.error || new Error('Lagringa vart avbrutt.'));
   }));
 }
 
@@ -151,11 +164,21 @@ function markChanged(store) {
 }
 
 export const db = {
-  all: (store) => run(store, 'readonly', (s) => s.getAll()),
+  /** Records of the current room (shared stores) or all records (room-specific stores). */
+  all: async (store) => {
+    const rows = await run(store, 'readonly', (s) => s.getAll());
+    return SCOPED.has(store) ? rows.filter((r) => atelierOf(r) === currentAtelier) : rows;
+  },
+  /** Every record regardless of room: only for backup, restore and migrations. */
+  allRaw: (store) => run(store, 'readonly', (s) => s.getAll()),
   get: (store, id) => run(store, 'readonly', (s) => s.get(id)),
-  put: async (store, obj) => { const r = await run(store, 'readwrite', (s) => s.put(obj)); markChanged(store); return r; },
+  put: async (store, obj) => {
+    // New records in shared stores belong to the room they were made in; existing ones keep theirs.
+    if (SCOPED.has(store) && obj && !obj.atelier && currentAtelier !== 'perler') obj = { ...obj, atelier: currentAtelier };
+    const r = await run(store, 'readwrite', (s) => s.put(obj)); markChanged(store); return r;
+  },
   del: async (store, id) => { const r = await run(store, 'readwrite', (s) => s.delete(id)); markChanged(store); return r; },
-  count: (store) => run(store, 'readonly', (s) => s.count()),
+  count: async (store) => (SCOPED.has(store) ? (await db.all(store)).length : run(store, 'readonly', (s) => s.count())),
 
   /**
    * One transaction over several stores. fn(stores) queues requests; resolves when
@@ -167,7 +190,7 @@ export const db = {
     try { fn(map); } catch (err) { tx.abort(); reject(err); return; }
     tx.oncomplete = () => { stores.forEach(markChanged); resolve(); };
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Lagringen ble avbrutt – ingenting ble endret.'));
+    tx.onabort = () => reject(tx.error || new Error('Lagringa vart avbrutt – ingenting vart endra.'));
   })),
 };
 

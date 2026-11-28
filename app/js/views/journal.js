@@ -11,18 +11,18 @@ export async function editEntry(e = {}) {
   const projects = (await db.all('projects')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const choices = projects.filter((p) => p.status !== 'done' || p.id === e.projectId);
   const options = { '': 'Ingen' };
-  for (const p of choices) options[p.id] = `${p.name || 'Uten navn'}${p.status === 'done' ? ' (ferdig)' : ''}`;
+  for (const p of choices) options[p.id] = `${p.name || 'Utan namn'}${p.status === 'done' ? ' (ferdig)' : ''}`;
   // New entries default to the project in progress that was touched last.
   const preset = 'projectId' in e ? (e.projectId || '') : e.id ? '' : (projects.find((p) => p.status === 'active')?.id || '');
 
   const v = await formDialog({
     title: e.id ? 'Rediger innlegg' : 'Nytt innlegg',
     fields: [
-      { name: 'photo', label: firstPhoto(e) ? 'Bytt bilde' : 'Bilde', type: 'file', accept: 'image/*' },
+      { name: 'photo', label: firstPhoto(e) ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*' },
       { name: 'date', label: 'Dato', type: 'date', value: e.date || today() },
-      { name: 'title', label: 'Tittel', value: e.title, placeholder: 'Hva laget du?' },
-      { name: 'text', label: 'Notater', type: 'textarea', rows: 6, value: e.text, placeholder: 'Hva fungerte, hva vil du gjøre annerledes neste gang …' },
-      ...(choices.length || preset ? [{ name: 'projectId', label: 'Hører til prosjekt', type: 'select', options, value: preset }] : []),
+      { name: 'title', label: 'Tittel', value: e.title, placeholder: 'Kva laga du?' },
+      { name: 'text', label: 'Notat', type: 'textarea', rows: 6, value: e.text, placeholder: 'Kva fungerte, kva vil du gjere annerledes neste gong …' },
+      ...(choices.length || preset ? [{ name: 'projectId', label: 'Høyrer til prosjekt', type: 'select', options, value: preset }] : []),
     ],
     onDelete: !!e.id,
   });
@@ -69,7 +69,7 @@ export function mountedPhoto(e, corners = true, imgClass = '') {
     corners ? ['tl', 'tr', 'bl', 'br'].map((c) => h('span', { class: `corner ${c}`, 'aria-hidden': 'true' })) : null,
     pid
       ? photoImg(pid, { class: imgClass })
-      : h('div', { class: 'nophoto' }, h('span', {}, e.title || e.name || 'Uten tittel')));
+      : h('div', { class: 'nophoto' }, h('span', {}, e.title || e.name || 'Utan tittel')));
 }
 
 export async function render(root, arg) {
@@ -86,21 +86,21 @@ export async function render(root, arg) {
     mountedPhoto(e),
     h('div', { class: 'label' },
       h('div', { class: 'label-head' }, h('span', {}, `Pl. ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
-      h('span', { class: 'label-title' }, e.title || 'Uten tittel'),
+      h('span', { class: 'label-title' }, e.title || 'Utan tittel'),
       e.text ? h('p', { class: 'clamp' }, e.text) : null));
   function draw() {
-    if (!entries.length) { mount(list, h('p', { class: 'empty' }, 'Ingen innlegg ennå. Skriv et etter en perleøkt, gjerne med bilde av resultatet.')); return; }
+    if (!entries.length) { mount(list, h('p', { class: 'empty' }, 'Ingen innlegg enno. Skriv eit etter ei perleøkt, gjerne med bilete av resultatet.')); return; }
     const f = fold(q.trim());
     const hits = entries.map((e, i) => [e, i]).filter(([, i]) => !f || hay[i].includes(f));
     mount(list,
-      f ? h('p', { class: 'muted small' }, `${hits.length} treff i dagboken. `, h('a', { href: `#/recipes/sok/${encodeURIComponent(q.trim())}` }, 'Søk også i oppskrifter og notater ›')) : null,
+      f ? h('p', { class: 'muted small' }, `${hits.length} treff i dagboka. `, h('a', { href: `#/recipes/sok/${encodeURIComponent(q.trim())}` }, 'Søk òg i oppskrifter og notat ›')) : null,
       hits.map(([e, i]) => plate(e, i)));
   }
-  const search = h('input', { type: 'search', placeholder: 'Søk i dagboken …', oninput: (e) => { q = e.target.value; draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Søk i dagboka …', oninput: (e) => { q = e.target.value; draw(); } });
 
   mount(root,
     pageHeader('Dagbok', h('button', { class: 'primary', onclick: create }, '+ Nytt')),
-    entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, 'Herbarium – skriv ut eller lagre dagboken ›')) : null,
+    entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, 'Herbarium – skriv ut eller lagre dagboka ›')) : null,
     entries.length ? search : null,
     list,
   );
@@ -115,7 +115,7 @@ async function renderEntry(root, id) {
   const i = entries.findIndex((x) => x.id === id);
   const e = entries[i];
   if (!e) {
-    mount(root, pageHeader('Fant ikke innlegget', null, { href: '#/journal', label: 'Dagbok' }));
+    mount(root, pageHeader('Fann ikkje innlegget', null, { href: '#/journal', label: 'Dagbok' }));
     return;
   }
   const project = e.projectId ? await db.get('projects', e.projectId) : null;
@@ -133,15 +133,15 @@ async function renderEntry(root, id) {
             mountedPhoto(e, true, 'post-photo'),
             h('div', { class: 'label' },
               h('div', { class: 'label-head' }, h('span', {}, `Pl. ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
-              h('h1', { class: 'label-title' }, e.title || 'Uten tittel')))
+              h('h1', { class: 'label-title' }, e.title || 'Utan tittel')))
         : null,
       firstPhoto(e) ? null : h('time', { datetime: e.date }, `Pl. ${plateNo(i, entries.length)} · ${fmtDate(e.date)}`),
-      firstPhoto(e) ? null : h('h1', {}, e.title || 'Uten tittel'),
-      project ? h('a', { class: 'recipe-link small', href: `#/plan/${project.id}` }, `Prosjekt: ${project.name || 'uten navn'} ›`) : null,
-      e.text ? h('p', { class: 'pre' }, e.text) : h('p', { class: 'muted' }, 'Ingen notater.'),
+      firstPhoto(e) ? null : h('h1', {}, e.title || 'Utan tittel'),
+      project ? h('a', { class: 'recipe-link small', href: `#/plan/${project.id}` }, `Prosjekt: ${project.name || 'utan namn'} ›`) : null,
+      e.text ? h('p', { class: 'pre' }, e.text) : h('p', { class: 'muted' }, 'Ingen notat.'),
       h('div', { class: 'row' },
         h('button', { onclick: edit }, 'Rediger'),
-        firstPhoto(e) ? h('button', { onclick: () => sharePlate(e, plateNo(i, entries.length)) }, 'Del som bilde') : null)),
+        firstPhoto(e) ? h('button', { onclick: () => sharePlate(e, plateNo(i, entries.length)) }, 'Del som bilete') : null)),
   );
 }
 
@@ -214,7 +214,7 @@ export async function plateImage(e, no, includeNotes = false) {
   ctx.textAlign = 'right'; ctx.fillText(fmtDate(e.date), -28, 50);
   ctx.strokeStyle = '#C9B793'; ctx.beginPath(); ctx.moveTo(-lw + 28, 68); ctx.lineTo(-28, 68); ctx.stroke();
   ctx.textAlign = 'left'; ctx.font = 'italic 64px "IM Fell English"';
-  ctx.fillText(wrap(ctx, e.title || 'Uten tittel', lw - 56, 1)[0], -lw + 28, 140);
+  ctx.fillText(wrap(ctx, e.title || 'Utan tittel', lw - 56, 1)[0], -lw + 28, 140);
   ctx.restore();
 
   // Optional notes.
@@ -227,20 +227,20 @@ export async function plateImage(e, no, includeNotes = false) {
   // Discreet attribution.
   ctx.fillStyle = '#5A4C3A'; ctx.font = '24px "Courier Prime"'; ctx.textAlign = 'center';
   ctx.fillText("L'ATELIER DE BIA · FLEURS DE PERLES", W / 2, H - 50);
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Kunne ikke lage bildet.'))), 'image/jpeg', 0.9));
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Kunne ikkje lage biletet.'))), 'image/jpeg', 0.9));
 }
 
 async function sharePlate(e, no) {
   const v = await formDialog({
-    title: 'Del som bilde',
-    intro: 'Et bilde av plansjen med foto, navn, nummer og dato.',
-    fields: [{ name: 'notes', label: 'Ta med notatene', type: 'checkbox', value: false }],
-    submitLabel: 'Lag bilde',
+    title: 'Del som bilete',
+    intro: 'Eit bilete av plansjen med foto, namn, nummer og dato.',
+    fields: [{ name: 'notes', label: 'Ta med notata', type: 'checkbox', value: false }],
+    submitLabel: 'Lag bilete',
   });
   if (!v) return;
   try {
     const blob = await plateImage(e, no, v.notes);
     const r = await shareOrDownload(blob, `plansje-${no}.jpg`, e.title || 'Plansje');
-    if (r === 'downloaded') toast('Bildet er lagret.');
+    if (r === 'downloaded') toast('Biletet er lagra.');
   } catch (err) { alert(err.message); }
 }

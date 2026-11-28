@@ -2,7 +2,7 @@
 // recipe bundles). Unknown fields are dropped; links, colours, ids and photos
 // are checked. Nothing here touches the database.
 import { safeUrl, safeColor } from './ui.js';
-import { dataUrlToBlob, slugRole, ideaToInspiration } from './db.js';
+import { dataUrlToBlob, slugRole, ideaToInspiration, SCOPED } from './db.js';
 
 const str = (v, max = 20000) => (v == null ? '' : String(v)).slice(0, max);
 const opt = (v, max) => (v == null || v === '' ? undefined : str(v, max));
@@ -86,6 +86,22 @@ export const clean = {
     collection: p.collection && typeof p.collection === 'object' ? { tracked: !!p.collection.tracked, given: Math.max(0, Math.round(nr(p.collection.given))) } : undefined,
     uses: arr(p.uses).map((u) => ({ projectId: id(u.projectId), componentId: id(u.componentId), n: Math.max(1, Math.round(nr(u.n, 1))) })).filter((u) => u.projectId && u.componentId),
   }),
+  // Knitting room (Britas strikkestugu). Everything but the name is optional.
+  yarn: (y) => ({
+    id: id(y.id), brand: str(y.brand, 120), name: str(y.name, 200), fibre: str(y.fibre, 200), weightClass: str(y.weightClass, 60),
+    ballGrams: nr(y.ballGrams) || undefined, ballMetres: nr(y.ballMetres) || undefined, needleMm: str(y.needleMm, 40), gauge: str(y.gauge, 120),
+    care: str(y.care, 400), url: safeUrl(y.url) || '', photoId: id(y.photoId) || null, notes: str(y.notes, 4000), updatedAt: ts(y.updatedAt),
+  }),
+  yarnStock: (k) => ({
+    id: id(k.id), yarnId: id(k.yarnId) || null, colourCode: str(k.colourCode, 60), colourName: str(k.colourName, 120), color: safeColor(k.color) || '',
+    lot: str(k.lot, 60), grams: Math.max(0, nr(k.grams)), photoId: id(k.photoId) || null, purchased: str(k.purchased, 20), notes: str(k.notes, 4000), updatedAt: ts(k.updatedAt),
+  }),
+  needle: (n) => ({
+    id: id(n.id), kind: oneOf(n.kind, ['circular', 'dpn', 'set', 'other'], 'other'), mm: nr(n.mm) || undefined, cm: nr(n.cm) || undefined,
+    material: str(n.material, 80), brand: str(n.brand, 80), count: Math.max(0, Math.round(nr(n.count, 1))), system: str(n.system, 120),
+    tipsMm: arr(n.tipsMm).map((x) => nr(x)).filter((x) => x > 0).slice(0, 40), cablesCm: arr(n.cablesCm).map((x) => nr(x)).filter((x) => x > 0).slice(0, 40),
+    name: str(n.name, 200), notes: str(n.notes, 2000), updatedAt: ts(n.updatedAt),
+  }),
   inspiration: (i) => ({
     id: id(i.id), title: str(i.title, 200), note: str(i.note, 4000), url: safeUrl(i.url) || '',
     photoId: id(i.photoId) || null, recipeId: id(i.recipeId) || null, createdAt: ts(i.createdAt), updatedAt: ts(i.updatedAt),
@@ -104,6 +120,7 @@ export const clean = {
     readPos: Object.fromEntries(Object.entries(s.readPos && typeof s.readPos === 'object' ? s.readPos : {}).filter(([k, v]) => idOk(k) && idOk(v)).slice(-60)),
     textSize: oneOf(s.textSize, ['normal', 'stor', 'ekstra'], 'normal'), seasonal: s.seasonal !== false,
     techniquesSeeded: !!s.techniquesSeeded, backupPdfs: !!s.backupPdfs,
+    lastAtelier: s.lastAtelier === 'strikk' ? 'strikk' : 'perler', showBoth: s.showBoth === true,
   }),
 };
 
@@ -111,6 +128,7 @@ const STORE_CLEANERS = {
   beads: clean.bead, supplies: clean.supply, journal: clean.entry, recipes: clean.recipe,
   notes: clean.note, projects: clean.project, shopping: clean.shopping, settings: clean.settings,
   inspiration: clean.inspiration, attachments: clean.attachment,
+  yarns: clean.yarn, yarnStock: clean.yarnStock, needles: clean.needle,
 };
 
 /** Clean every record of every known store; records without a valid id are dropped. */
@@ -122,6 +140,7 @@ export function cleanStores(data) {
     for (const rec of arr(data?.[store])) {
       if (!rec || typeof rec !== 'object') continue;
       const c = fn(rec);
+      if (rec.atelier === 'strikk' && SCOPED.has(store)) c.atelier = 'strikk'; // the room a shared record belongs to
       if (c.id) out[store].push(c); else dropped.push(store);
     }
   }

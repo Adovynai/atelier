@@ -15,10 +15,11 @@ import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb, f
 import { readImportFile } from '../backup.js';
 import { confirmBundle } from './settings.js';
 
-export const RECIPE_LEVELS = { '': '–', beginner: 'Nybegynner', intermediate: 'Middels', advanced: 'Avansert' };
-const NO_COLLECTION = 'Egne oppskrifter';
+export const RECIPE_LEVELS = { '': '–', beginner: 'Nybyrjar', intermediate: 'Middels', advanced: 'Avansert' };
+const NO_COLLECTION = 'Eigne oppskrifter';
 const recipeHref = (r) => `#/recipes/${r.id}`;
-const SINGULAR = { blomster: 'blomst', grener: 'gren', stilker: 'stilk', buketter: 'bukett', 'stilker (liten)': 'liten stilk' };
+const SINGULAR = { blomar: 'blome', greiner: 'grein', stilkar: 'stilk', bukettar: 'bukett', 'stilkar (liten)': 'liten stilk',
+  blomster: 'blome', grener: 'grein', stilker: 'stilk', buketter: 'bukett' }; // older Bokmål packs
 const perUnit = (y) => (y ? `Perler per ${SINGULAR[y] || 'stk'}` : 'Perler');
 
 export async function render(root, arg, rest = []) {
@@ -32,10 +33,10 @@ export async function render(root, arg, rest = []) {
 
 /** Small «Aa» button that cycles instruction text size (Normal / Stor / Ekstra stor). */
 export function textSizeButton(current) {
-  const btn = h('button', { class: 'link small text-size', 'aria-label': `Tekststørrelse: ${TEXT_SIZES[current] || 'Normal'}` }, 'Aa');
+  const btn = h('button', { class: 'link small text-size', 'aria-label': `Tekststorleik: ${TEXT_SIZES[current] || 'Normal'}` }, 'Aa');
   btn.addEventListener('click', async () => {
     const label = await cycleTextSize();
-    btn.setAttribute('aria-label', `Tekststørrelse: ${label}`);
+    btn.setAttribute('aria-label', `Tekststorleik: ${label}`);
     btn.dataset.label = label;
   });
   btn.dataset.label = TEXT_SIZES[current] || 'Normal';
@@ -59,20 +60,20 @@ export function newRecipeSheet(onImported) {
     if (!f) return;
     try {
       const plan = await readImportFile(f);
-      if (plan.kind !== 'bundle') { alert('Dette er en sikkerhetskopi, ikke oppskrifter. Sikkerhetskopier gjenopprettes under Innstillinger.'); return; }
+      if (plan.kind !== 'bundle') { alert('Dette er ein tryggleikskopi, ikkje oppskrifter. Tryggleikskopiar blir henta fram under Innstillingar.'); return; }
       if (!confirmBundle(plan)) return;
       await plan.apply();
-      toast(`${plan.summary.added.length + plan.summary.updated.length} oppskrifter lagt til eller oppdatert.`);
+      toast(`${plan.summary.added.length + plan.summary.updated.length} oppskrifter lagde til eller oppdaterte.`);
       onImported?.();
-    } catch (err) { alert('Oppskriftene ble ikke lagt til, og ingenting er endret.\n\n' + err.message); }
+    } catch (err) { alert('Oppskriftene vart ikkje lagde til, og ingenting er endra.\n\n' + err.message); }
   });
   dlg.append(h('div', { class: 'form choose' },
     h('h2', {}, 'Ny oppskrift'),
     h('div', { class: 'choose-list stack' },
       h('label', { class: 'choose-option' }, fileIn,
-        h('strong', {}, 'Legg til oppskrifter fra fil'), h('span', { class: 'muted small' }, 'Oppskrifter du har fått som fil (.json)')),
+        h('strong', {}, 'Legg til oppskrifter frå fil'), h('span', { class: 'muted small' }, 'Oppskrifter du har fått som fil (.json)')),
       h('a', { class: 'choose-option', href: '#/recipes/ny', onclick: (e) => { e.preventDefault(); close(); location.hash = '#/recipes/ny'; } },
-        h('strong', {}, 'Skriv inn selv'), h('span', { class: 'muted small' }, 'Navn, bilde, farger og deler'))),
+        h('strong', {}, 'Skriv inn sjølv'), h('span', { class: 'muted small' }, 'Namn, bilete, fargar og delar'))),
     h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: close }, 'Avbryt'))));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   document.body.append(dlg);
@@ -90,7 +91,7 @@ async function personalTexts(recipes) {
     const comp = n.componentId ? recipes.find((r) => r.id === n.recipeId)?.components?.find((c) => c.id === n.componentId)?.name : null;
     rows.push({ source: `Notat · ${name(n.recipeId)}${comp ? ` – ${comp}` : ''}`, text: n.text, href: `#/recipes/${n.recipeId}` });
   }
-  for (const e of entries) rows.push({ source: `Dagbok · ${e.title || 'uten tittel'}`, text: `${e.title || ''}\n${e.text || ''}`, href: `#/journal/${e.id}` });
+  for (const e of entries) rows.push({ source: `Dagbok · ${e.title || 'utan tittel'}`, text: `${e.title || ''}\n${e.text || ''}`, href: `#/journal/${e.id}` });
   for (const p of projects) {
     const t = [p.notes, ...(p.items || []).map((i) => i.text)].filter(Boolean).join('\n');
     if (t) rows.push({ source: `Prosjekt · ${p.name}`, text: t, href: `#/plan/${p.id}` });
@@ -120,7 +121,7 @@ async function renderList(root, initialQuery = '') {
   const card = (r, extra = null) => h('a', { class: 'card recipe-row', href: recipeHref(r) },
     r.photoId ? photoImg(r.photoId) : h('div', { class: 'nophoto thumb-sm' }),
     h('span', {},
-      h('strong', {}, settings.favorites.includes(r.id) ? '★ ' : '', r.name || 'Uten navn'),
+      h('strong', {}, settings.favorites.includes(r.id) ? '★ ' : '', r.name || 'Utan namn'),
       h('span', { class: 'muted small' }, [RECIPE_LEVELS[r.level] !== '–' ? RECIPE_LEVELS[r.level] : null, r.technique].filter(Boolean).join(' · ')),
       extra));
 
@@ -137,13 +138,13 @@ async function renderList(root, initialQuery = '') {
 
   const techniqueBook = () => h('section', { class: 'technique-book card' },
     h('h2', {}, 'Teknikkheftet'),
-    h('p', { class: 'muted small' }, 'Teknikkene du bruker om og om igjen, med dine egne notater.'),
+    h('p', { class: 'muted small' }, 'Teknikkane du brukar om og om att, med dine eigne notat.'),
     techniques.length ? h('ul', { class: 'plain technique-list' }, techniques.map((t) => h('li', {},
-      h('a', { href: recipeHref(t) }, t.name), t.placeholder && !t.steps ? h('span', { class: 'muted small' }, ' – ikke skrevet ennå') : null))) : null,
+      h('a', { href: recipeHref(t) }, t.name), t.placeholder && !t.steps ? h('span', { class: 'muted small' }, ' – ikkje skriven enno') : null))) : null,
     h('a', { class: 'link', href: '#/recipes/ny-teknikk' }, '+ Ny teknikk'));
 
   async function drawUseMine() {
-    mount(list, h('p', { class: 'muted small' }, 'Sjekker mot biblioteket …'));
+    mount(list, h('p', { class: 'muted small' }, 'Sjekkar mot biblioteket …'));
     if (!readyCache) {
       const [ctx, projects] = await Promise.all([libraryContext(), db.all('projects')]);
       readyCache = [];
@@ -155,13 +156,13 @@ async function renderList(root, initialQuery = '') {
     const why = ({ rd }) => {
       const { short, check } = readinessLists(rd);
       const parts = [];
-      if (short.length) parts.push('Mangler: ' + short.map((s) => s.label).join(', '));
+      if (short.length) parts.push('Manglar: ' + short.map((s) => s.label).join(', '));
       if (check.length) parts.push('Sjekk: ' + check.slice(0, 4).map((s) => s.label + (s.hint ? ` (brukt ${s.hint.name} før)` : '')).join(', ') + (check.length > 4 ? ' …' : ''));
       return parts.length ? h('span', { class: 'small why' }, parts.join(' · ')) : null;
     };
-    const titles = { ok: 'Ingen kjente mangler', check: 'Bør sjekkes', short: 'Mangler noe' };
+    const titles = { ok: 'Ingen kjente manglar', check: 'Bør sjekkast', short: 'Manglar noko' };
     mount(list,
-      h('p', { class: 'muted small' }, 'Ut fra det som er registrert i biblioteket, for én stk. «Ikke registrert» betyr ikke at du ikke har det.'),
+      h('p', { class: 'muted small' }, 'Ut frå det som er registrert i biblioteket, for én stk. «Ikkje registrert» betyr ikkje at du ikkje har det.'),
       ['ok', 'check', 'short'].map((k) => (groups[k].length ? h('section', { class: `recipe-group ready-group ${k}` },
         h('h2', {}, `${titles[k]} (${groups[k].length})`), groups[k].map((x) => card(x.r, why(x)))) : null)));
   }
@@ -173,8 +174,8 @@ async function renderList(root, initialQuery = '') {
       const recent = settings.recent.map((id) => recipes.find((r) => r.id === id)).filter((r) => r && !settings.favorites.includes(r.id)).slice(0, 4);
       mount(list,
         favs.length ? h('section', { class: 'recipe-group' }, h('h2', {}, '★ Favoritter'), favs.map((r) => card(r))) : null,
-        recent.length ? h('p', { class: 'recent-row small' }, 'Sist åpnet: ', recent.map((r, i) => [i ? ' · ' : '', h('a', { href: recipeHref(r) }, r.name)])) : null,
-        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter ennå. Trykk «+ Ny» for å legge til oppskrifter fra fil eller skrive inn en selv.'),
+        recent.length ? h('p', { class: 'recent-row small' }, 'Sist opna: ', recent.map((r, i) => [i ? ' · ' : '', h('a', { href: recipeHref(r) }, r.name)])) : null,
+        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter enno. Trykk «+ Ny» for å legge til oppskrifter frå fil eller skrive inn ein sjølv.'),
         techniqueBook());
       return;
     }
@@ -185,17 +186,17 @@ async function renderList(root, initialQuery = '') {
     const mine = personal.filter((x) => x.folded.includes(q)).slice(0, 30);
     mount(list,
       shown.length ? grouped(shown) : null,
-      mine.length ? h('section', { class: 'recipe-group note-hits' }, h('h2', {}, 'I notatene dine'),
+      mine.length ? h('section', { class: 'recipe-group note-hits' }, h('h2', {}, 'I notata dine'),
         mine.map((x) => h('a', { class: 'card note-hit', href: x.href }, h('span', { class: 'small muted' }, x.source), h('span', {}, snippet(x.text, q))))) : null,
       !shown.length && !mine.length ? h('p', { class: 'empty' }, 'Ingen treff.') : null);
   }
 
-  const useBtn = h('button', { class: 'chip-toggle', 'aria-pressed': 'false' }, 'Bruk det jeg har');
+  const useBtn = h('button', { class: 'chip-toggle', 'aria-pressed': 'false' }, 'Bruk det eg har');
   useBtn.addEventListener('click', () => { useMine = !useMine; useBtn.setAttribute('aria-pressed', String(useMine)); draw(); });
 
   mount(root,
     pageHeader('Oppskrifter', h('button', { class: 'primary', onclick: () => newRecipeSheet(() => renderList(root)) }, '+ Ny')),
-    recipes.length ? h('input', { type: 'search', value: initialQuery, placeholder: 'Søk i oppskrifter og egne notater …', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
+    recipes.length ? h('input', { type: 'search', value: initialQuery, placeholder: 'Søk i oppskrifter og eigne notat …', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
     regular.length && beadCount ? h('div', { class: 'filter-row' }, useBtn) : null,
     list,
   );
@@ -206,7 +207,7 @@ async function renderList(root, initialQuery = '') {
 
 async function renderRecipe(root, id) {
   const r = await db.get('recipes', id);
-  if (!r) { mount(root, pageHeader('Fant ikke oppskriften', null, { href: '#/recipes', label: 'Oppskrifter' })); return; }
+  if (!r) { mount(root, pageHeader('Fann ikkje oppskrifta', null, { href: '#/recipes', label: 'Oppskrifter' })); return; }
   pushRecent(r.id);
   const [beads, cal, notes, settings, allRecipes, att] = await Promise.all([db.all('beads'), calibration(), db.all('notes'), getSettings(), db.all('recipes'), attachmentFor(r.id)]);
   const technique = isTechnique(r);
@@ -230,7 +231,7 @@ async function renderRecipe(root, id) {
     const total = snap.materials.reduce((a, m) => a + (m.gramsPerUnit || 0), 0);
     if (snap.materials.length) {
       totals = h('details', { class: 'totals' },
-        h('summary', {}, `Totalt perler (ca. ${num(total, 0)} g)`),
+        h('summary', {}, `Perler i alt (ca. ${num(total, 0)} g)`),
         h('ul', { class: 'plain' }, snap.materials.sort((a, b) => b.gramsPerUnit - a.gramsPerUnit)
           .map((m) => h('li', {}, `${m.label}: ${num(m.gramsPerUnit)} g · ≈ ${fmtLen(m.gramsPerUnit * cal.cmPerGram)}`))));
     }
@@ -244,7 +245,7 @@ async function renderRecipe(root, id) {
     if (rd.state !== 'none') {
       const { short, check } = readinessLists(rd);
       readyLine = h('p', { class: `ready-line ${READY[rd.state][1]}` }, h('strong', {}, READY[rd.state][0]),
-        short.length ? ` – mangler ${short.map((x) => x.label).join(', ')}` : check.length ? ` – sjekk ${check.slice(0, 3).map((x) => x.label).join(', ')}${check.length > 3 ? ' …' : ''}` : '',
+        short.length ? ` – manglar ${short.map((x) => x.label).join(', ')}` : check.length ? ` – sjekk ${check.slice(0, 3).map((x) => x.label).join(', ')}${check.length > 3 ? ' …' : ''}` : '',
         h('span', { class: 'muted' }, ' (for én stk)'));
     }
   }
@@ -252,21 +253,21 @@ async function renderRecipe(root, id) {
   const fact = (label, value) => (value ? h('div', { class: 'fact' }, h('dt', {}, label), h('dd', {}, value)) : null);
   const materialChips = materials.length ? h('div', { class: 'chips' }, materials.map((m) => {
     const b = beadFor(null, m, beads);
-    return h('span', { class: 'chip', title: b ? `${b.name} ${b.location || ''}` : 'ikke registrert' },
+    return h('span', { class: 'chip', title: b ? `${b.name} ${b.location || ''}` : 'ikkje registrert' },
       h('span', { class: 'swatch', style: swatchStyle(b?.color) }),
       `${m.label}${m.gramsPerUnit ? ` ${num(m.gramsPerUnit)} g` : ''}${b?.location ? ` · ${b.location}` : ''}`);
   })) : (r.beads || null);
   const supplies = r.supplyNeeds?.length ? r.supplyNeeds.map((n) => n.label).join(' · ') : r.materialsText;
 
   // Personal notes: stored apart from the recipe, so updated patterns never overwrite them.
-  const noteBox = h('textarea', { rows: 3, placeholder: technique ? 'Det du har lært: knep, feil å unngå, hva som fungerer for deg …' : 'Det du vil huske neste gang: endringer, farger som fungerte …' }, recipeNote?.text || '');
+  const noteBox = h('textarea', { rows: 3, placeholder: technique ? 'Det du har lært: knep, feil å unngå, kva som fungerer for deg …' : 'Det du vil hugse neste gong: endringar, fargar som fungerte …' }, recipeNote?.text || '');
   const noteStatus = h('span', { class: 'muted small', role: 'status' });
   const saveNote = async () => {
     const text = noteBox.value.trim();
     const nid = `n-${r.id}`;
     if (text) await db.put('notes', { id: nid, recipeId: r.id, componentId: '', text, updatedAt: Date.now() });
     else if (recipeNote) await db.del('notes', nid);
-    noteStatus.textContent = 'Lagret.';
+    noteStatus.textContent = 'Lagra.';
   };
 
   // Reading position: the component she opened last is opened again.
@@ -282,13 +283,13 @@ async function renderRecipe(root, id) {
     : h('p', { class: 'muted small' }, `Mønsteret s. ${pages}`));
   const compDetails = (c) => {
     const el = h('details', { class: 'component', open: c === resume },
-      h('summary', {}, h('strong', {}, c.name), c.qtyPerUnit > 1 ? ` × ${c.qtyPerUnit}` : '', c.warning ? h('span', { class: 'warn-dot', title: 'Må kontrolleres' }, ' !') : null),
-      c.recipeId ? h('a', { class: 'recipe-link small', href: `#/recipes/${c.recipeId}` }, 'Åpne oppskriften ›') : null,
+      h('summary', {}, h('strong', {}, c.name), c.qtyPerUnit > 1 ? ` × ${c.qtyPerUnit}` : '', c.warning ? h('span', { class: 'warn-dot', title: 'Må kontrollerast' }, ' !') : null),
+      c.recipeId ? h('a', { class: 'recipe-link small', href: `#/recipes/${c.recipeId}` }, 'Opne oppskrifta ›') : null,
       c.facts?.length ? h('ul', { class: 'facts-list' }, c.facts.map((f) => h('li', {}, f))) : null,
       c.warning ? h('p', { class: 'warning small' }, c.warning) : null,
       c.instructions ? richText(c.instructions) : null,
       techLinks(c),
-      myNotes.filter((n) => n.componentId === c.id).map((n) => h('p', { class: 'my-note small' }, h('strong', {}, 'Mitt notat: '), n.text)),
+      myNotes.filter((n) => n.componentId === c.id).map((n) => h('p', { class: 'my-note small' }, h('strong', {}, 'Notatet mitt: '), n.text)),
       c.pages ? pdfPageBtn(c.pages) : null);
     el.addEventListener('toggle', () => { if (el.open) setReadPos(r.id, c.id); });
     compEls.set(c.id, el);
@@ -312,25 +313,25 @@ async function renderRecipe(root, id) {
       const siblings = allRecipes.filter((x) => x.id !== r.id && !x.parts?.length && x.kind !== 'technique' &&
         ((r.sourceFile && x.sourceFile === r.sourceFile) || (!r.sourceFile && r.collection && x.collection === r.collection && !x.reference)));
       let ids = [r.id];
-      if (siblings.length && confirm(`Bruke samme PDF også for ${siblings.length} andre oppskrifter fra samme kilde?\n\n${siblings.map((x) => x.name).join(', ')}`)) ids = ids.concat(siblings.map((x) => x.id));
+      if (siblings.length && confirm(`Bruke same PDF òg for ${siblings.length} andre oppskrifter frå same kjelde?\n\n${siblings.map((x) => x.name).join(', ')}`)) ids = ids.concat(siblings.map((x) => x.id));
       await attachPdf(f, ids);
       rerender();
-    } catch (e) { alert('PDF-en ble ikke lagt ved: ' + e.message); }
+    } catch (e) { alert('PDF-en vart ikkje lagd ved: ' + e.message); }
   });
   const pdfSection = technique && !att ? null : h('section', { class: 'pattern-pdf' },
     h('h2', {}, 'Originalmønster'),
     att?.blob ? [
       h('p', { class: 'small' }, `${att.name} · ${mb(att.size)}`),
       h('div', { class: 'row' },
-        h('button', { onclick: () => openPdf(att) }, 'Åpne PDF'),
-        canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Åpne i annen app') : null,
-        h('button', { class: 'link', onclick: async () => { if (confirm('Fjerne PDF-en fra denne oppskriften?')) { await detach(r.id); rerender(); } } }, 'Fjern')),
-      h('p', { class: 'muted small' }, 'Ligger bare på denne telefonen. Brukes av: ', `${att.recipeIds.length} oppskrift${att.recipeIds.length > 1 ? 'er' : ''}.`),
+        h('button', { onclick: () => openPdf(att) }, 'Opne PDF'),
+        canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Opne i annan app') : null,
+        h('button', { class: 'link', onclick: async () => { if (confirm('Fjerne PDF-en frå denne oppskrifta?')) { await detach(r.id); rerender(); } } }, 'Fjern')),
+      h('p', { class: 'muted small' }, 'Ligg berre på denne telefonen. Blir brukt av: ', `${att.recipeIds.length} oppskrift${att.recipeIds.length > 1 ? 'er' : ''}.`),
     ] : att ? [
-      h('p', { class: 'small' }, `«${att.name}» er ikke på denne telefonen (sikkerhetskopien var uten PDF-er).`),
-      h('button', { onclick: () => pdfIn.click() }, 'Legg til PDF-en igjen'),
+      h('p', { class: 'small' }, `«${att.name}» er ikkje på denne telefonen (tryggleikskopien var utan PDF-ar).`),
+      h('button', { onclick: () => pdfIn.click() }, 'Legg til PDF-en att'),
     ] : [
-      h('p', { class: 'muted small' }, 'Legg ved den originale PDF-en for å ha tegninger og bilder for hånden. Den lagres bare på telefonen.'),
+      h('p', { class: 'muted small' }, 'Legg ved den originale PDF-en for å ha teikningar og bilete for handa. Den blir lagra berre på telefonen.'),
       h('button', { onclick: () => pdfIn.click() }, 'Legg ved PDF …'),
     ],
     pdfIn);
@@ -346,9 +347,9 @@ async function renderRecipe(root, id) {
     h('article', { class: 'post recipe-detail' },
       r.photoId ? h('div', { class: 'plate post-mount recipe-mount' }, mountedPhoto({ photoId: r.photoId, title: r.name }, true, 'post-photo')) : null,
       h('p', { class: 'eyebrow' }, technique ? 'Teknikkheftet' : (r.collection || '')),
-      h('h1', {}, r.name || 'Uten navn'),
-      technique && r.placeholder && !r.steps ? h('p', { class: 'notice' }, 'Ikke skrevet ennå. Skriv inn selv med «Rediger», eller importer en oppskriftspakke med teknikkene. Notatene dine under blir værende uansett.') : null,
-      (r.warnings || []).map((w) => h('p', { class: 'warning' }, h('strong', {}, 'Må kontrolleres: '), w)),
+      h('h1', {}, r.name || 'Utan namn'),
+      technique && r.placeholder && !r.steps ? h('p', { class: 'notice' }, 'Ikkje skriven enno. Skriv inn sjølv med «Rediger», eller importer ein oppskriftspakke med teknikkane. Notata dine under blir verande uansett.') : null,
+      (r.warnings || []).map((w) => h('p', { class: 'warning' }, h('strong', {}, 'Må kontrollerast: '), w)),
       technique ? null : h('dl', { class: 'facts' },
         fact('Nivå', RECIPE_LEVELS[r.level] !== '–' ? RECIPE_LEVELS[r.level] : null),
         fact('Teknikk', r.technique),
@@ -357,32 +358,32 @@ async function renderRecipe(root, id) {
       readyLine,
       totals,
       technique ? null : h('div', { class: 'recipe-actions main' },
-        h('button', { class: 'primary', onclick: start }, 'Begynn å lage')),
+        h('button', { class: 'primary', onclick: start }, 'Byrj å lage')),
       technique ? null : h('div', { class: 'recipe-actions' },
         h('button', { onclick: async () => { const iid = await inspirationFromRecipe(r); if (iid) location.hash = `#/plan/inspirasjon/${iid}`; } }, 'Lagre til inspirasjon'),
         comps.length ? h('a', { class: 'button', href: `#/arbeid/r-${r.id}` }, 'Arbeidsmodus') : null,
         materials.length ? h('a', { class: 'button', href: `#/beads/finn/r-${r.id}` }, 'Finn perlene') : null),
-      video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, 'Se videoen') : null,
+      video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, 'Sjå videoen') : null,
       resumeNote,
 
       structured
         ? h('section', { class: 'components' },
-            h('h2', {}, r.parts?.length ? 'Blomster i buketten' : 'Deler'),
+            h('h2', {}, r.parts?.length ? 'Blomar i buketten' : 'Delar'),
             comps.map(compDetails),
             r.parts?.length && r.steps ? richText(r.steps) : null)
         : (r.steps ? h('section', { class: 'components' }, richText(r.steps)) : null),
 
-      usedIn.length ? h('p', { class: 'small' }, 'Brukes i: ', usedIn.map((x, i) => [i ? ', ' : '', h('a', { href: recipeHref(x) }, x.name)])) : null,
+      usedIn.length ? h('p', { class: 'small' }, 'Blir brukt i: ', usedIn.map((x, i) => [i ? ', ' : '', h('a', { href: recipeHref(x) }, x.name)])) : null,
 
       h('section', { class: 'my-notes' },
-        h('h2', {}, 'Mine notater'),
+        h('h2', {}, 'Mine notat'),
         noteBox,
         h('div', { class: 'row' }, h('button', { onclick: saveNote }, 'Lagre notat'), noteStatus)),
 
       pdfSection,
       r.source ? h('p', { class: 'muted small source' }, 'Kilde: ', r.source) : null,
-      r.origin && r.origin.bundleId !== 'atelier' ? h('p', { class: 'muted small' }, `Fra oppskriftspakke, versjon ${r.revision || 1}${r.editedByUser ? ' – endret av deg (oppdateringer hoppes over)' : ''}.`) : null,
-      h('a', { class: 'button', href: `#/recipes/${r.id}/rediger` }, technique ? 'Rediger teknikken' : 'Rediger oppskriften')),
+      r.origin && r.origin.bundleId !== 'atelier' ? h('p', { class: 'muted small' }, `Frå oppskriftspakke, versjon ${r.revision || 1}${r.editedByUser ? ' – endra av deg (oppdateringar blir hoppa over)' : ''}.`) : null,
+      h('a', { class: 'button', href: `#/recipes/${r.id}/rediger` }, technique ? 'Rediger teknikken' : 'Rediger oppskrifta')),
   );
   if (resume) setTimeout(() => compEls.get(resume.id)?.scrollIntoView({ block: 'start' }), 60);
 }

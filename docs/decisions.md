@@ -24,7 +24,23 @@
   - **Preset bead colours** (21 swatches) in the bead form; tapping one also fills an empty colour name.
   - **Diary search** (search field on Dagbok: title, notes, date, project name), with «Søk også i oppskrifter og notater» opening the recipe search with the same words (`#/recipes/sok/<ord>`). Messages (toasts) disappear when she changes page.
   - **Teknikkheftet filled** (recipe pack version 4): Grunnramme and Løkker med runder written from her patterns (Anemone, Tistel, Krysantemum; Forglemmegei, Smørblomst, Eukalyptus) with page references; Forsterkning written from general guides (Bead & Blossom «Lesson Six: Lacing», beadflora.com «5 ways to lace») and labelled «Generell beskrivelse – ikke fra mønstrene dine». Parts now also link to Grunnramme / Løkker med runder (keyword-based). After import no technique page is empty; she can edit all of them.
+  - **Update bug fixed** (28.11): the offline cache filled new versions from the browser's HTTP cache (GitHub Pages allows 10 min), so an update could be stored with old files and the app looked reverted. Now: files are fetched fresh when a version installs (`cache: 'reload'`), network first with the stored copy as fallback (offline or > 3 s), `updateViaCache: 'none'`, and one automatic reload when a new version takes over. Reproduced and verified with a simulated 10-minute HTTP cache.
+  - **Arbeidsmodus → prosjektet**: top link «‹ Prosjektet» (or «‹ Oppskriften» when working straight from a recipe) kept on one line, plus a «Til prosjektsiden – <navn>» button at the bottom.
   - Not code: set up her phone before Christmas (install, import recipes, register beads while filling the tubes, set tube capacity).
+
+## Britas strikkestugu (the knitting room) – decided 28.11
+- **Concept:** one app, two rooms (L'atelier de Bia for beads, Britas strikkestugu for knitting), shared infrastructure, separate data. The combined book «Med hjarte og hender» is the only place they meet.
+- **Bead atelier preserved:** tag the current version before the knitting work is merged (`perler-v1`); the knitting work lives on a branch until it is ready.
+- **Language:** Nynorsk is Bia's preferred language → the knitting room is in Nynorsk. (Open: whether the bead room and shared screens should follow – see below.)
+- **No AI in the app.** Yarn and patterns arrive as import files made outside the app (as with recipes); label photos are stored with the yarn.
+- **Yarn in two levels:** product (optional, reusable) + stock record per colour and dye lot (grams primary, metres calculated). Shown as three levels.
+- **Interchangeable needles:** one set per system (tips + cables), no cross-system compatibility.
+- **NFC:** only the bead station has a tag; it opens the bead room (`?rom=perler`). The knitting room has no tag.
+- **Video:** click-to-load embeds (nothing loads from YouTube until tapped), link when offline. Both rooms.
+- **Names:** «Britas strikkestugu»; combined book «Med hjarte og hender».
+- **Dedication (kept verbatim):** «Må aldri tråden slitna som bind våre hjarto saman.»
+- **Visual direction (phase 0, for review):** Alegreya / Alegreya Sans / Alegreya SC (OFL, bundled), wool/madder/indigo/moss/walnut palette, ornaments drawn as real knitting charts (Selburose, border bands, «lus» dots), diary pages with stitched edge and a yarn tag, seasons change only the band colour.
+- **Phase 1 done (foundation):** schema v6; shared stores (recipes, projects, journal, inspiration, notes, shopping) carry `atelier` (missing = bead room). Reads are filtered by room *inside* `db.all`, new records are stamped with the room inside `db.put` – views cannot leak data between rooms. Backups export and restore both rooms (`db.allRaw`); restore reloads the app so its settings take effect. Room switch on the home page (hidden until strikkestugu is ready, except inside it). Knitting room home, ex libris and placeholder library. Recipe generator (`private/tools/`) and regression tests (`scripts/tests/`) now in the repo.
 
 ## Proposed (iteration 2 – implemented, confirm with Bia)
 - **Inspiration replaces «idé» projects** (confirmed by Mathieu 28.11). «Til inspirasjon» (Prosjekter → Inspirasjon): title, photo, link, note, date, optional recipe. No needs, shopping or readiness of its own; a linked recipe shows *its* readiness as a hint. «Begynn å lage» creates an active project (`inspirationId` back-link). Old idea projects are migrated (DB upgrade and old backups). Projects now only have Pågår / Ferdig.
@@ -95,3 +111,10 @@
 - Opening the camera directly from «+ Skriv» (`capture`): on Android it removes the option to pick an existing photo. The default chooser already offers camera or gallery.
 - Active project replacing the featured journal photo on the home page, or projects mixed into the journal list: rejected in favour of the compact card + journal link.
 - Notion: works, but felt like a spreadsheet; not phone-first.
+
+## Heile appen på nynorsk – 28.11
+- Både perlerommet og felles skjermar er på nynorsk (Bia sitt føretrekte språk). Dato i `nn-NO`, `lang="nn"`.
+- Kode-ID-ar er uendra: `tk-runder`, `tk-forsterkning`, ZIP-mappa `bilder/`, filnamnet `atelier-sikkerhetskopi-….zip`.
+- «Forsterkning» heiter «Forsterking» (nynorskforma).
+- Strikkestugu-dedikasjonen er signert «Jol 2026»; perlerommet held på «Noël 2026».
+- Oppskriftspakken er revisjon 5 (bundleVersion 5): teksten blir konvertert med `private/tools/nynorsk.py` i generatoren. Fargenamna i pakken følgjer dei nynorske førehandsfargane (kvit, grøn).

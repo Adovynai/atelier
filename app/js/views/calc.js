@@ -15,7 +15,7 @@ export async function renderCalc(root) {
   };
   const cm = field('Lengde på tråden', 'cm');
   const g = field('Vekt', 'g');
-  const n = field('Antall perler', 'stk');
+  const n = field('Antal perler', 'stk');
 
   // Convert from whichever field was edited last.
   let source = 'cm';
@@ -43,7 +43,7 @@ export async function renderCalc(root) {
     await saveSettings({ cmPerGram: c > 0 ? c : CAL_DEFAULTS.cmPerGram, beadsPerCm: b > 0 ? b : CAL_DEFAULTS.beadsPerCm });
     cal = await calibration();
     update();
-    savedNote.textContent = 'Lagret.';
+    savedNote.textContent = 'Lagra.';
     setTimeout(() => { savedNote.textContent = ''; }, 1500);
   };
   const savedNote = h('span', { class: 'muted small' });
@@ -52,13 +52,13 @@ export async function renderCalc(root) {
     libraryHeader('calc'),
     h('section', { class: 'card' },
       h('h2', {}, 'Omregning'),
-      h('p', { class: 'muted small' }, 'Mønstrene måler i cm perler på tråden, men oppgir mengder i gram. Skriv inn én verdi.'),
+      h('p', { class: 'muted small' }, 'Mønstera måler i cm perler på tråden, men oppgjev mengder i gram. Skriv inn én verdi.'),
       cm.el, g.el, n.el, meters),
     h('section', { class: 'card' },
       h('h2', {}, 'Kalibrering'),
       h('p', { class: 'muted small' },
-        `Standard for 2 mm (11/0): ${CAL_DEFAULTS.cmPerGram} cm per gram og ${CAL_DEFAULTS.beadsPerCm} perler per cm – et grovt anslag ut fra mengdene i Henri Purnell-mønstrene (tilsvarer ca. 104 perler per gram). Perler varierer mellom merker, så tallene er omtrentlige. `,
-        'Mer nøyaktig: tre 50 cm perler på tråden, vei dem og del 50 på vekten. Tell perlene på 5 cm og del på 5.'),
+        `Standard for 2 mm (11/0): ${CAL_DEFAULTS.cmPerGram} cm per gram og ${CAL_DEFAULTS.beadsPerCm} perler per cm – eit grovt overslag ut frå mengdene i Henri Purnell-mønstrene (svarar til ca. 104 perler per gram). Perler varierer mellom merke, så tala er omtrentlege. `,
+        'Meir nøyaktig: tre 50 cm perler på tråden, veg dei og del 50 på vekta. Tel perlene på 5 cm og del på 5.'),
       h('div', { class: 'row' },
         h('label', {}, h('span', {}, 'cm per gram'), cpg),
         h('label', {}, h('span', {}, 'perler per cm'), bpc)),

@@ -62,13 +62,13 @@ export function readZip(buffer) {
   for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
     if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('Filen er ikke en gyldig ZIP-fil.');
+  if (eocd < 0) throw new Error('Fila er ikkje ei gyldig ZIP-fil.');
   const count = view.getUint16(eocd + 10, true);
   let p = view.getUint32(eocd + 16, true);
   const dec = new TextDecoder();
   const out = new Map();
   for (let i = 0; i < count; i++) {
-    if (view.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP-filen er skadet.');
+    if (view.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP-fila er skadd.');
     const method = view.getUint16(p + 10, true);
     const size = view.getUint32(p + 20, true);
     const nameLen = view.getUint16(p + 28, true);
@@ -76,7 +76,7 @@ export function readZip(buffer) {
     const commentLen = view.getUint16(p + 32, true);
     const local = view.getUint32(p + 42, true);
     const name = dec.decode(new Uint8Array(buffer, p + 46, nameLen));
-    if (method !== 0) throw new Error('ZIP-filen er komprimert på nytt. Bruk den originale sikkerhetskopien.');
+    if (method !== 0) throw new Error('ZIP-fila er komprimert på nytt. Bruk den originale tryggleikskopien.');
     const lNameLen = view.getUint16(local + 26, true);
     const lExtraLen = view.getUint16(local + 28, true);
     const start = local + 30 + lNameLen + lExtraLen;

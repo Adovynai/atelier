@@ -51,7 +51,7 @@ export async function render(root, arg) {
   }
   const comps = snap?.components || [];
   if (!comps.length) {
-    mount(root, h('a', { class: 'back', href: backHref() }, '‹ Tilbake'), h('p', { class: 'empty' }, 'Denne oppskriften har ingen deler å telle.'));
+    mount(root, h('a', { class: 'back', href: backHref() }, '‹ Tilbake'), h('p', { class: 'empty' }, 'Denne oppskrifta har ingen delar å telje.'));
     return;
   }
   index = Math.min(Math.max(0, index), comps.length - 1);
@@ -95,11 +95,11 @@ export async function render(root, arg) {
   };
   const addPhoto = async () => {
     const r = await editEntry(project ? { projectId: project.id, title: project.name } : { title: recipe?.name || '' });
-    if (r === 'saved') toast('Lagt i dagboken.');
+    if (r === 'saved') toast('Lagt i dagboka.');
   };
   const typeCount = async (c) => {
     const total = totalOf(c, qty);
-    const n = await askNumber({ title: c.name, label: 'Ferdige', value: Math.min(counts[c.id] || 0, total), max: total, intro: 'Har du laget flere uten å telle? Skriv inn hvor mange som er ferdige.' });
+    const n = await askNumber({ title: c.name, label: 'Ferdige', value: Math.min(counts[c.id] || 0, total), max: total, intro: 'Har du laga fleire utan å telje? Skriv inn kor mange som er ferdige.' });
     if (n != null) setCount(c, n);
   };
   const here = location.hash;
@@ -115,8 +115,8 @@ export async function render(root, arg) {
     const cur = notes.find((n) => n.id === nid);
     const v = await formDialog({
       title: `Notat: ${c.name}`,
-      intro: 'Vises her og på oppskriften neste gang du lager den. Endrer ikke selve oppskriften.',
-      fields: [{ name: 'text', label: 'Notat', type: 'textarea', rows: 4, value: cur?.text, placeholder: 'f.eks. To rader ekstra ga rundere kronblader' }],
+      intro: 'Blir vist her og på oppskrifta neste gong du lagar den. Endrar ikkje sjølve oppskrifta.',
+      fields: [{ name: 'text', label: 'Notat', type: 'textarea', rows: 4, value: cur?.text, placeholder: 't.d. To rader ekstra gav rundare kronblad' }],
       onDelete: !!cur,
     });
     if (!v) return;
@@ -132,7 +132,7 @@ export async function render(root, arg) {
   async function toggleWake(btn) {
     wakeWanted = !wakeWanted;
     if (wakeWanted) await acquireWake(); else { await wakeLock?.release?.(); wakeLock = null; }
-    btn.textContent = wakeWanted ? (wakeLock ? 'Skjermen holdes på' : 'Skjermen kan ikke holdes på her') : 'Hold skjermen på';
+    btn.textContent = wakeWanted ? (wakeLock ? 'Skjermen blir halden på' : 'Skjermen kan ikkje haldast på her') : 'Hald skjermen på';
     btn.setAttribute('aria-pressed', String(wakeWanted && !!wakeLock));
   }
 
@@ -150,13 +150,13 @@ export async function render(root, arg) {
     const compNotes = notes.filter((n) => n.componentId === c.id);
     const allComplete = comps.every((x) => (counts[x.id] || 0) >= totalOf(x, qty));
     const wakeBtn = h('button', { class: 'link small', 'aria-pressed': String(wakeWanted && !!wakeLock), onclick: (e) => toggleWake(e.currentTarget) },
-      wakeWanted ? (wakeLock ? 'Skjermen holdes på' : 'Skjermen kan ikke holdes på her') : 'Hold skjermen på');
+      wakeWanted ? (wakeLock ? 'Skjermen blir halden på' : 'Skjermen kan ikkje haldast på her') : 'Hald skjermen på');
 
     mount(root,
       h('div', { class: 'work-top' },
-        h('a', { class: 'back', href: backHref() }, `‹ ${project?.name || recipe?.name || 'Tilbake'}`),
+        h('a', { class: 'back', href: backHref(), title: project?.name || recipe?.name || '' }, project ? '‹ Prosjektet' : '‹ Oppskrifta'),
         h('span', {}, 'wakeLock' in navigator ? wakeBtn : null, textSizeButton(settings.textSize))),
-      !project ? h('p', { class: 'notice small' }, 'Du jobber rett fra oppskriften – tellerne lagres bare mens appen er åpen. ',
+      !project ? h('p', { class: 'notice small' }, 'Du jobbar rett frå oppskrifta – teljarane blir lagra berre mens appen er open. ',
         h('button', {
           class: 'link', onclick: async () => {
             const pid = await projectFromRecipe(recipe);
@@ -169,8 +169,8 @@ export async function render(root, arg) {
           },
         }, 'Lagre som prosjekt')) : null,
 
-      h('nav', { class: 'work-nav', 'aria-label': 'Deler' },
-        h('button', { class: 'nav-btn', onclick: () => go(index - 1), disabled: index === 0, 'aria-label': 'Forrige del' }, '‹'),
+      h('nav', { class: 'work-nav', 'aria-label': 'Delar' },
+        h('button', { class: 'nav-btn', onclick: () => go(index - 1), disabled: index === 0, 'aria-label': 'Førre del' }, '‹'),
         h('span', {}, `Del ${index + 1} av ${comps.length}`),
         h('button', { class: `nav-btn ${complete && index < comps.length - 1 ? 'ready' : ''}`, onclick: () => go(index + 1), disabled: index === comps.length - 1, 'aria-label': 'Neste del' }, '›')),
 
@@ -188,14 +188,14 @@ export async function render(root, arg) {
         })) : null,
         chips.length ? h('div', { class: 'chips work-chips' }, chips) : null,
         chips.length ? h('a', { class: 'link small', href: project ? `#/beads/finn/p-${project.id}` : `#/beads/finn/r-${recipe.id}` }, 'Finn perlene i stasjonen ›') : null,
-        c.warning ? h('p', { class: 'warning' }, h('strong', {}, 'Må kontrolleres: '), c.warning) : null,
-        compNotes.map((n) => h('p', { class: 'my-note' }, h('strong', {}, 'Mitt notat: '), n.text)),
+        c.warning ? h('p', { class: 'warning' }, h('strong', {}, 'Må kontrollerast: '), c.warning) : null,
+        compNotes.map((n) => h('p', { class: 'my-note' }, h('strong', {}, 'Notatet mitt: '), n.text)),
         h('div', { class: 'row work-links' },
           recipeId ? h('button', { class: 'link small', onclick: () => addNote(c) }, compNotes.length ? 'Endre notat' : '+ Notat til denne delen') : null,
-          h('button', { class: 'link small', onclick: addPhoto }, '+ Bilde i dagboken'))),
+          h('button', { class: 'link small', onclick: addPhoto }, '+ Bilete i dagboka'))),
 
       c.instructions || c.techniques?.length || c.pages ? h('section', { class: 'work-instructions' },
-        c.instructions ? [h('h2', {}, 'Fremgangsmåte'), richText(c.instructions)] : null,
+        c.instructions ? [h('h2', {}, 'Framgangsmåte'), richText(c.instructions)] : null,
         (c.techniques || []).map((t) => techById.get(t)).filter(Boolean).length
           ? h('p', { class: 'small tech-links' }, 'Teknikk: ', (c.techniques || []).map((t) => techById.get(t)).filter(Boolean).map((t, i) => [i ? ', ' : '', h('a', { href: `#/recipes/${t.id}` }, t.name)])) : null,
         c.pages ? (att?.blob && firstPage(c.pages)
@@ -203,13 +203,14 @@ export async function render(root, arg) {
           : h('p', { class: 'muted small' }, `Mønsteret s. ${c.pages}`)) : null) : null,
 
       h('details', { class: 'work-overview' },
-        h('summary', {}, 'Alle deler'),
+        h('summary', {}, 'Alle delar'),
         h('ul', { class: 'plain' }, comps.map((x, i) => {
           const t = totalOf(x, qty), d = Math.min(counts[x.id] || 0, t);
           return h('li', {}, h('button', { class: `link-row ${i === index ? 'current' : ''}`, onclick: () => go(i) }, `${d >= t ? '✓ ' : ''}${x.name}`, h('span', { class: 'muted small' }, ` ${d}/${t}`)));
         }))),
 
-      project && project.status === 'active' && allComplete ? h('button', { class: 'primary wide', onclick: () => finishProject(project) }, 'Marker prosjektet som ferdig') : null,
+      project && project.status === 'active' && allComplete ? h('button', { class: 'primary wide', onclick: () => finishProject(project) }, 'Merk prosjektet som ferdig') : null,
+      h('a', { class: 'button wide back-to', href: backHref() }, project ? `Til prosjektsiden – ${project.name}` : 'Til oppskrifta'),
     );
   }
 
@@ -217,5 +218,5 @@ export async function render(root, arg) {
 }
 
 function notFound(root) {
-  mount(root, h('a', { class: 'back', href: '#/' }, '‹ Hjem'), h('p', { class: 'empty' }, 'Fant ikke det du ville jobbe med.'));
+  mount(root, h('a', { class: 'back', href: '#/' }, '‹ Heim'), h('p', { class: 'empty' }, 'Fann ikkje det du ville jobbe med.'));
 }

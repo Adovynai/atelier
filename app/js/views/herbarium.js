@@ -8,7 +8,7 @@ import { sortedEntries, plateNo, firstPhoto } from './journal.js';
 import { DEDICATION } from '../dedication.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const longDate = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const longDate = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('nn-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
 // A neutral sprig for the cover (fixed colours, so it also works in the saved file).
 const SPRIG = `<svg class="sprig" viewBox="0 0 120 160" aria-hidden="true"><g fill="none" stroke="#7A5C3A" stroke-width="1.3">
@@ -88,8 +88,8 @@ async function buildBook(items, opts, imgSrc, recipesById, projectsById) {
   if (opts.toc) {
     const per = 30;
     for (let i = 0; i < items.length; i += per) {
-      const rows = items.slice(i, i + per).map((x) => `<tr><td class="no">Pl. ${x.no}</td><td class="name">${esc(x.e.title || 'Uten tittel')}</td><td class="date">${esc(longDate(x.e.date))}</td></tr>`).join('');
-      pages.push(`<section class="page toc">${i === 0 ? '<h2>Innhold</h2>' : ''}<table>${rows}</table></section>`);
+      const rows = items.slice(i, i + per).map((x) => `<tr><td class="no">Pl. ${x.no}</td><td class="name">${esc(x.e.title || 'Utan tittel')}</td><td class="date">${esc(longDate(x.e.date))}</td></tr>`).join('');
+      pages.push(`<section class="page toc">${i === 0 ? '<h2>Innhald</h2>' : ''}<table>${rows}</table></section>`);
     }
   }
   for (const { e, no } of items) {
@@ -107,7 +107,7 @@ async function buildBook(items, opts, imgSrc, recipesById, projectsById) {
       ${main ? `<div class="mount"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><img src="${main}" alt=""></div>` : ''}
       ${extras.length ? `<div class="extra">${extras.map((u) => `<img src="${u}" alt="">`).join('')}</div>` : ''}
       <div class="label"><div class="head"><span>Pl. ${no}</span><span>${esc(longDate(e.date))}</span></div>
-        <div class="name">${esc(e.title || 'Uten tittel')}</div>${sub}</div>
+        <div class="name">${esc(e.title || 'Utan tittel')}</div>${sub}</div>
       ${notes ? `<div class="notes">${esc(notes)}</div>` : ''}
       <p class="foot">FLEURS DE PERLES</p></section>`);
   }
@@ -160,13 +160,13 @@ export async function render(root) {
   function drawPick() {
     mount(pickList, f.scope !== 'pick' ? null : all.map((e, i) => h('label', { class: 'check-field' },
       h('input', { type: 'checkbox', checked: f.picked.has(e.id), onchange: (ev) => { if (ev.target.checked) f.picked.add(e.id); else f.picked.delete(e.id); } }),
-      h('span', {}, `Pl. ${plateNo(i, all.length)} · ${e.title || 'Uten tittel'} · ${fmtDate(e.date)}`))));
+      h('span', {}, `Pl. ${plateNo(i, all.length)} · ${e.title || 'Utan tittel'} · ${fmtDate(e.date)}`))));
   }
 
   async function preview() {
     const items = selectEntries(all, f);
-    if (!items.length) { status.textContent = 'Ingen innlegg valgt.'; return; }
-    status.textContent = 'Lager forhåndsvisning …';
+    if (!items.length) { status.textContent = 'Ingen innlegg vald.'; return; }
+    status.textContent = 'Lagar førehandsvising …';
     const html = await buildBook(items, f, (id) => photoURL(id), recipesById, projectsById);
     status.textContent = '';
     showPreview(html, items.length);
@@ -174,34 +174,34 @@ export async function render(root) {
 
   async function saveFile() {
     const items = selectEntries(all, f);
-    if (!items.length) { status.textContent = 'Ingen innlegg valgt.'; return; }
-    status.textContent = 'Lager filen …';
+    if (!items.length) { status.textContent = 'Ingen innlegg vald.'; return; }
+    status.textContent = 'Lagar fila …';
     const photos = new Map((await db.all('photos')).map((p) => [p.id, p.blob]));
     const html = await buildBook(items, f, async (id) => (photos.get(id) ? blobToDataUrl(photos.get(id)) : null), recipesById, projectsById);
-    const doc = `<!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    const doc = `<!DOCTYPE html><html lang="nn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L'atelier de Bia – herbarium</title><style>${await fontFaces()}${BOOK_CSS}
 body{margin:0;background:#D9D0BC;} @media screen { .book .page { margin:8mm auto; box-shadow:0 1mm 4mm rgba(0,0,0,.2); } }</style></head>
 <body>${html}</body></html>`;
     download(new Blob([doc], { type: 'text/html' }), `herbarium-${new Date().toISOString().slice(0, 10)}.html`);
-    status.textContent = 'Filen er lagret. Den kan åpnes i hvilken som helst nettleser og skrives ut derfra.';
+    status.textContent = 'Fila er lagra. Den kan opnast i kva som helst nettlesar og skrivast ut derifrå.';
   }
 
   mount(root,
     h('a', { class: 'back', href: '#/journal' }, '‹ Dagbok'),
     h('h1', {}, 'Herbarium'),
-    h('p', { class: 'muted' }, 'Dagboken som en samling plansjer i A4 – til å skrive ut, lagre som PDF eller ta vare på.'),
+    h('p', { class: 'muted' }, 'Dagboka som ei samling plansjer i A4 – til å skrive ut, lagre som PDF eller ta vare på.'),
     all.length ? h('section', { class: 'card herb-form' },
-      h('h2', {}, 'Hva skal være med?'),
-      radio('all', `Hele dagboken (${all.length})`),
-      years.length ? radio('year', years.length > 1 ? 'Ett år:' : `Året ${years[0]}`, yearSel) : null,
-      radio('range', 'Fra – til:'), h('div', { class: 'row' }, from, to),
-      radio('pick', 'Velg innlegg selv'), pickList,
-      h('h2', {}, 'Innhold'),
-      check('toc', 'Innholdsliste'), check('notes', 'Notatene'), check('exlibris', 'Ex libris-side'), check('recipe', 'Oppskrift eller prosjekt under navnet'),
-      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: preview }, 'Forhåndsvis og skriv ut'), h('button', { onclick: saveFile }, 'Lagre som fil')),
+      h('h2', {}, 'Kva skal vere med?'),
+      radio('all', `Heile dagboka (${all.length})`),
+      years.length ? radio('year', years.length > 1 ? 'Eitt år:' : `Året ${years[0]}`, yearSel) : null,
+      radio('range', 'Frå – til:'), h('div', { class: 'row' }, from, to),
+      radio('pick', 'Vel innlegg sjølv'), pickList,
+      h('h2', {}, 'Innhald'),
+      check('toc', 'Innhaldsliste'), check('notes', 'Notata'), check('exlibris', 'Ex libris-side'), check('recipe', 'Oppskrift eller prosjekt under namnet'),
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: preview }, 'Førehandsvis og skriv ut'), h('button', { onclick: saveFile }, 'Lagre som fil')),
       status,
-      h('p', { class: 'muted small' }, 'Skriv ut: velg «Lagre som PDF» som skriver (Android), eller trykk del-knappen i utskriftsvinduet og «Arkiver i Filer» (iPhone). Virker ikke utskrift, bruk «Lagre som fil» – den kan åpnes i hvilken som helst nettleser.'))
-      : h('p', { class: 'empty' }, 'Dagboken er tom ennå.'),
+      h('p', { class: 'muted small' }, 'Skriv ut: vel «Lagre som PDF» som skrivar (Android), eller trykk del-knappen i utskriftsvinduet og «Arkiver i Filer» (iPhone). Verkar ikkje utskrift, bruk «Lagre som fil» – den kan opnast i kva som helst nettlesar.'))
+      : h('p', { class: 'empty' }, 'Dagboka er tom enno.'),
   );
   drawPick();
 }

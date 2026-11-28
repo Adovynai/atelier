@@ -13,7 +13,7 @@ export const STATUS = { active: 'Pågår', done: 'Ferdig' };
 const TABS = [['active', 'Pågår', ''], ['inspiration', 'Inspirasjon', 'inspirasjon'], ['done', 'Ferdige', 'ferdige']];
 const tabHref = (tab) => { const t = TABS.find((x) => x[0] === tab); return `#/plan${t?.[2] ? '/' + t[2] : ''}`; };
 export const projectHref = (p) => `#/plan/${p.id}`;
-const NO_COLLECTION = 'Egne oppskrifter';
+const NO_COLLECTION = 'Eigne oppskrifter';
 const baseName = (name = '') => name.replace(/\s+×\s+\d+$/, '');
 
 // ---------- Creating projects ----------
@@ -23,12 +23,12 @@ export async function projectFromRecipe(r, extra = {}) {
   const isBouquet = !!r.parts?.length;
   const unit = isBouquet ? 'buketter' : (r.yields || 'stk');
   const v = await formDialog({
-    title: 'Begynn å lage',
+    title: 'Byrj å lage',
     fields: [
-      { name: 'qty', label: `Hvor mange (${unit})`, type: 'number', min: 1, max: 99, value: '1', inputmode: 'numeric' },
-      { name: 'name', label: 'Navn på prosjektet', value: r.name, placeholder: r.name },
+      { name: 'qty', label: `Kor mange (${unit})`, type: 'number', min: 1, max: 99, value: '1', inputmode: 'numeric' },
+      { name: 'name', label: 'Namn på prosjektet', value: r.name, placeholder: r.name },
     ],
-    submitLabel: 'Begynn',
+    submitLabel: 'Byrj',
   });
   if (!v) return null;
   const qty = Math.max(1, Math.round(+v.qty || 1));
@@ -45,11 +45,11 @@ export async function projectFromRecipe(r, extra = {}) {
 /** Edit name/status/notes, or create a project from scratch. Resolves to id, 'deleted' or null. */
 async function editMeta(p = { items: [], status: 'active' }) {
   const v = await formDialog({
-    title: p.id ? 'Rediger prosjekt' : 'Prosjekt uten oppskrift',
+    title: p.id ? 'Rediger prosjekt' : 'Prosjekt utan oppskrift',
     fields: [
-      { name: 'name', label: 'Navn', value: p.name, placeholder: 'f.eks. Bukett til mamma' },
+      { name: 'name', label: 'Namn', value: p.name, placeholder: 't.d. Bukett til mamma' },
       { name: 'status', label: 'Status', type: 'select', options: STATUS, value: p.status === 'done' ? 'done' : 'active' },
-      { name: 'notes', label: 'Notater', type: 'textarea', rows: 3, value: p.notes },
+      { name: 'notes', label: 'Notat', type: 'textarea', rows: 3, value: p.notes },
     ],
     onDelete: !!p.id,
   });
@@ -69,17 +69,17 @@ const newScratch = (defaults) => editMeta({ items: [], status: 'active', ...defa
  */
 export async function duplicateProject(p) {
   const v = await formDialog({
-    title: p.status === 'done' ? 'Lag en til' : 'Lag en kopi',
-    intro: 'Samme oppskrift, perlevalg og egne steg. Tellere, dagbok og samling starter på nytt.',
+    title: p.status === 'done' ? 'Lag ein til' : 'Lag ein kopi',
+    intro: 'Same oppskrift, perleval og eigne steg. Teljarar, dagbok og samling startar på nytt.',
     fields: [
-      { name: 'qty', label: 'Hvor mange', type: 'number', min: 1, max: 99, value: String(p.qty || 1), inputmode: 'numeric' },
-      { name: 'name', label: 'Navn', value: baseName(p.name) },
+      { name: 'qty', label: 'Kor mange', type: 'number', min: 1, max: 99, value: String(p.qty || 1), inputmode: 'numeric' },
+      { name: 'name', label: 'Namn', value: baseName(p.name) },
     ],
     submitLabel: 'Lag',
   });
   if (!v) return null;
   const qty = Math.max(1, Math.round(+v.qty || 1));
-  const name = v.name || baseName(p.name) || 'Uten navn';
+  const name = v.name || baseName(p.name) || 'Utan namn';
   const { collection, uses, workComp, workIndex, inspirationId, ...keep } = p;
   const id = uid();
   await db.put('projects', {
@@ -99,7 +99,7 @@ function pickRecipe(recipes, favIds, recentIds) {
     const list = h('div', { class: 'picker-list' });
     const item = (r) => h('button', { type: 'button', class: 'picker-item', onclick: () => done(r) },
       r.photoId ? photoImg(r.photoId) : h('span', { class: 'nophoto thumb-sm' }),
-      h('span', {}, h('strong', {}, r.name || 'Uten navn'), h('span', { class: 'muted small' }, r.collection || NO_COLLECTION)));
+      h('span', {}, h('strong', {}, r.name || 'Utan namn'), h('span', { class: 'muted small' }, r.collection || NO_COLLECTION)));
     const byId = (ids) => ids.map((id) => recipes.find((r) => r.id === id)).filter(Boolean);
     const draw = () => {
       const match = (r) => !q || [r.name, r.collection, r.technique].join(' ').toLowerCase().includes(q);
@@ -114,17 +114,17 @@ function pickRecipe(recipes, favIds, recentIds) {
       const sorted = [...groups].sort(([a], [b]) => (a === NO_COLLECTION) - (b === NO_COLLECTION) || a.localeCompare(b, 'nb'));
       mount(list,
         favs.length ? [h('h3', {}, '★ Favoritter'), favs.map(item)] : null,
-        recent.length ? [h('h3', {}, 'Nylig'), recent.map(item)] : null,
+        recent.length ? [h('h3', {}, 'Nyleg'), recent.map(item)] : null,
         sorted.map(([c, rs]) => [h('h3', {}, c), rs.map(item)]),
-        !groups.size ? h('p', { class: 'muted' }, recipes.length ? 'Ingen treff.' : 'Ingen oppskrifter ennå.') : null);
+        !groups.size ? h('p', { class: 'muted' }, recipes.length ? 'Ingen treff.' : 'Ingen oppskrifter enno.') : null);
     };
     dlg.append(h('div', { class: 'form' },
       h('h2', {}, 'Nytt prosjekt'),
-      h('p', { class: 'muted small' }, 'Velg oppskriften du vil lage.'),
+      h('p', { class: 'muted small' }, 'Vel oppskrifta du vil lage.'),
       recipes.length > 6 ? h('input', { type: 'search', placeholder: 'Søk oppskrift …', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } }) : null,
       list,
       h('div', { class: 'actions' },
-        h('button', { type: 'button', onclick: () => done('scratch') }, 'Start uten oppskrift'),
+        h('button', { type: 'button', onclick: () => done('scratch') }, 'Start utan oppskrift'),
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', onclick: () => done(null) }, 'Avbryt'))));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
@@ -155,10 +155,10 @@ export async function finishProject(p) {
   const choice = await chooseDialog({
     title: 'Ferdig med prosjektet?',
     options: [
-      { value: 'journal', label: 'Ferdig – legg i dagboken', hint: 'Med bilde, eller bare noen ord' },
-      { value: 'later', label: 'Ferdig – ikke nå', hint: 'Du kan legge til bilde fra prosjektet senere' },
+      { value: 'journal', label: 'Ferdig – legg i dagboka', hint: 'Med bilete, eller berre nokre ord' },
+      { value: 'later', label: 'Ferdig – ikkje no', hint: 'Du kan legge til bilete frå prosjektet seinare' },
     ],
-    cancelLabel: 'Ikke ferdig ennå',
+    cancelLabel: 'Ikkje ferdig enno',
   });
   if (!choice) return false;
   Object.assign(p, { status: 'done', finishedAt: Date.now(), updatedAt: Date.now() });
@@ -203,19 +203,19 @@ async function addFlowers() {
   const options = { '': 'Ingen' };
   for (const r of recipes) options[r.id] = r.name;
   const v = await formDialog({
-    title: 'Legg til blomster',
-    intro: 'For blomster laget uten prosjekt i appen. Blir et ferdig prosjekt som telles i samlingen.',
+    title: 'Legg til blomar',
+    intro: 'For blomar laga utan prosjekt i appen. Blir eit ferdig prosjekt som blir talt i samlinga.',
     fields: [
-      { name: 'name', label: 'Blomst', placeholder: 'f.eks. Rosa roser' },
-      { name: 'recipeId', label: 'Oppskrift (valgfritt)', type: 'select', options, value: '' },
-      { name: 'qty', label: 'Antall', type: 'number', min: 1, max: 999, value: '1', inputmode: 'numeric' },
+      { name: 'name', label: 'Blome', placeholder: 't.d. Rosa roser' },
+      { name: 'recipeId', label: 'Oppskrift (valfritt)', type: 'select', options, value: '' },
+      { name: 'qty', label: 'Antal', type: 'number', min: 1, max: 999, value: '1', inputmode: 'numeric' },
     ],
   });
   if (!v) return null;
   const r = recipes.find((x) => x.id === v.recipeId);
   const id = uid();
   await db.put('projects', {
-    id, name: v.name || r?.name || 'Blomster', status: 'done', qty: Math.max(1, Math.round(+v.qty || 1)), recipeId: r?.id,
+    id, name: v.name || r?.name || 'Blomar', status: 'done', qty: Math.max(1, Math.round(+v.qty || 1)), recipeId: r?.id,
     snapshot: r ? await snapshotFor(r) : undefined, counts: {}, assignments: {}, items: [], uses: [], notes: '',
     collection: { tracked: true, given: 0 }, createdAt: Date.now(), updatedAt: Date.now(), finishedAt: Date.now(),
   });
@@ -236,13 +236,13 @@ function collectionView(projects) {
   }
   const rows = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
   return [
-    h('p', { class: 'muted small intro' }, 'Valgfritt: hvor blomstene er nå. «I bukett» regnes ut fra bukettprosjektene, så ingenting telles to ganger.'),
+    h('p', { class: 'muted small intro' }, 'Valfritt: kvar blomane er no. «I bukett» blir rekna ut frå bukettprosjekta, så ingenting blir talt to gonger.'),
     rows.length ? h('ul', { class: 'collection-list' }, rows.map((g) => h('li', {},
       h('a', { href: projectHref(g.projects[0]) }, h('strong', {}, g.name)),
       h('span', { class: 'small' }, [g.available ? `${g.available} ledige` : null, g.inBouquet ? `${g.inBouquet} i bukett` : null, g.given ? `${g.given} gitt bort` : null].filter(Boolean).join(' · ') || 'ingen ledige'))))
-      : h('p', { class: 'empty' }, 'Ingen blomster registrert ennå. Åpne et ferdig prosjekt og velg «Hold oversikt».'),
-    untracked ? h('p', { class: 'muted small' }, `${untracked} ferdige prosjekter er ikke med i oversikten.`) : null,
-    h('button', { class: 'wide', onclick: async () => { const id = await addFlowers(); if (id) location.hash = `#/plan/${id}`; } }, '+ Legg til blomster'),
+      : h('p', { class: 'empty' }, 'Ingen blomar registrert enno. Opne eit ferdig prosjekt og vel «Hald oversikt».'),
+    untracked ? h('p', { class: 'muted small' }, `${untracked} ferdige prosjekt er ikkje med i oversikten.`) : null,
+    h('button', { class: 'wide', onclick: async () => { const id = await addFlowers(); if (id) location.hash = `#/plan/${id}`; } }, '+ Legg til blomar'),
   ];
 }
 
@@ -271,19 +271,19 @@ function pickBead({ m, current, beads, projects, settings }) {
       return h('button', { type: 'button', class: `picker-item bead-option ${b.id === current?.id ? 'current' : ''}`, onclick: () => done(b.id) },
         h('span', { class: 'swatch big', style: swatchStyle(b.color) }),
         h('span', {},
-          h('strong', {}, `${b.location || '–'} ${b.name || 'uten navn'}`),
+          h('strong', {}, `${b.location || '–'} ${b.name || 'utan namn'}`),
           h('span', { class: 'muted small' }, [b.size, b.finish, LEVELS[b.level], est.grams != null ? `≈ ${num(est.grams)} g` : null].filter(Boolean).join(' · '))));
     };
     dlg.append(h('div', { class: 'form' },
       h('h2', {}, `Perler til «${m.label}»`),
-      h('p', { class: 'muted small' }, 'Velg selv – fargene på skjermen er bare omtrentlige.'),
+      h('p', { class: 'muted small' }, 'Vel sjølv – fargane på skjermen er berre omtrentlege.'),
       h('div', { class: 'picker-list' },
         history.length ? [h('h3', {}, `Brukt til «${m.label}» før`), history.map(row)] : null,
-        same.length ? [h('h3', {}, `Samme størrelse (${size})`), same.map(row)] : null,
+        same.length ? [h('h3', {}, `Same storleik (${size})`), same.map(row)] : null,
         rest.length ? [h('h3', {}, 'Andre perler'), rest.map(row)] : null,
-        !beads.length ? h('p', { class: 'muted' }, 'Ingen perler registrert i biblioteket ennå.') : null),
+        !beads.length ? h('p', { class: 'muted' }, 'Ingen perler registrert i biblioteket enno.') : null),
       h('div', { class: 'actions' },
-        h('button', { type: 'button', onclick: () => done('') }, 'Ingen valgt'),
+        h('button', { type: 'button', onclick: () => done('') }, 'Ingen vald'),
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', onclick: () => done(null) }, 'Avbryt'))));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
@@ -296,7 +296,7 @@ function pickBead({ m, current, beads, projects, settings }) {
 
 const linkedEntries = (entries, p) => entries.filter((e) => e.projectId === p.id);
 const coverOf = (entries, p) => linkedEntries(entries, p).find((e) => firstPhoto(e));
-const deler = (pr) => (pr.count ? `${pr.finished} av ${pr.count} deler ferdige` : 'Ingen deler');
+const deler = (pr) => (pr.count ? `${pr.finished} av ${pr.count} delar ferdige` : 'Ingen delar');
 
 // ---------- List page with tabs ----------
 
@@ -335,31 +335,31 @@ async function renderList(root, tab, sub) {
       return h('a', { class: 'card project-card', href: projectHref(p) },
         cover ? photoImg(firstPhoto(cover), { class: 'project-thumb' }) : null,
         h('span', { class: 'project-card-main' },
-          h('strong', {}, p.name || 'Uten navn'),
+          h('strong', {}, p.name || 'Utan namn'),
           pr.next ? h('span', { class: 'small' }, `Neste: ${pr.next.name} (${pr.next.done}/${pr.next.total})`)
             : pr.nextItem ? h('span', { class: 'small' }, `Neste: ${pr.nextItem.text}`) : null,
           h('span', { class: 'small muted' }, deler(pr))));
-    }) : h('p', { class: 'empty' }, 'Ingen prosjekter pågår. Åpne en oppskrift og trykk «Begynn å lage».');
+    }) : h('p', { class: 'empty' }, 'Ingen prosjekt pågår. Opne ei oppskrift og trykk «Byrj å lage».');
   } else {
     const shown = projects.filter((p) => p.status === 'done').sort((a, b) => (b.finishedAt || b.updatedAt || 0) - (a.finishedAt || a.updatedAt || 0));
     body = [
-      h('nav', { class: 'subtabs', 'aria-label': 'Visning' },
+      h('nav', { class: 'subtabs', 'aria-label': 'Vising' },
         h('a', { href: '#/plan/ferdige', class: sub !== 'samling' ? 'active' : '' }, 'Plansjer'),
-        h('a', { href: '#/plan/ferdige/samling', class: sub === 'samling' ? 'active' : '' }, 'Samlingen')),
+        h('a', { href: '#/plan/ferdige/samling', class: sub === 'samling' ? 'active' : '' }, 'Samlinga')),
       sub === 'samling' ? collectionView(projects)
         : shown.length ? h('div', { class: 'done-grid' }, shown.map((p) => {
             const cover = coverOf(entries, p);
             return h('a', { class: 'thumb done-plate', href: projectHref(p) },
               cover ? mountedPhoto(cover, false) : h('div', { class: 'plate-photo' }, h('div', { class: 'nophoto' }, h('span', {}, p.name || ''))),
-              h('span', { class: 'caption' }, h('strong', {}, p.name || 'Uten navn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nb-NO') : ''));
+              h('span', { class: 'caption' }, h('strong', {}, p.name || 'Utan namn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nn-NO') : ''));
           }))
-          : h('p', { class: 'empty' }, 'Ferdige prosjekter havner her, med bildet fra dagboken.'),
+          : h('p', { class: 'empty' }, 'Ferdige prosjekt hamnar her, med biletet frå dagboka.'),
     ];
   }
 
   mount(root,
-    pageHeader('Prosjekter', h('button', { class: 'primary', onclick: create }, '+ Ny')),
-    h('nav', { class: 'segmented', 'aria-label': 'Prosjekter' },
+    pageHeader('Prosjekt', h('button', { class: 'primary', onclick: create }, '+ Ny')),
+    h('nav', { class: 'segmented', 'aria-label': 'Prosjekt' },
       TABS.map(([s, label]) => h('a', { href: tabHref(s), class: s === tab ? 'active' : '' }, `${label} (${counts[s]})`))),
     body,
   );
@@ -369,7 +369,7 @@ async function renderList(root, tab, sub) {
 
 async function renderProject(root, id) {
   let p = await db.get('projects', id);
-  if (!p) { mount(root, pageHeader('Fant ikke prosjektet', null, { href: '#/plan', label: 'Prosjekter' })); return; }
+  if (!p) { mount(root, pageHeader('Fann ikkje prosjektet', null, { href: '#/plan', label: 'Prosjekt' })); return; }
   p = await ensureSnapshot(p);
   if (p.status === 'idea') p.status = 'active'; // safety net; ideas are migrated to inspiration
   const [entries, ctx, cal, allProjects] = await Promise.all([sortedEntries(), libraryContext(), calibration(), db.all('projects')]);
@@ -413,7 +413,7 @@ async function renderProject(root, id) {
       src = srcs.find((x) => x.id === pick);
     }
     const max = Math.min(stats.get(src.id).available, c.total - c.done);
-    const n = await askNumber({ title: `Bruk ferdige ${c.name.toLowerCase()}`, label: 'Antall', value: max, min: 1, max, intro: `Fra «${src.name}». De telles som ferdige her og som «i bukett» i samlingen.` });
+    const n = await askNumber({ title: `Bruk ferdige ${c.name.toLowerCase()}`, label: 'Antal', value: max, min: 1, max, intro: `Frå «${src.name}». Dei blir talt som ferdige her og som «i bukett» i samlinga.` });
     if (!n) return;
     await save({ uses: [...(p.uses || []), { projectId: src.id, componentId: c.id, n }], counts: { ...(p.counts || {}), [c.id]: Math.min(c.total, c.done + n) } });
     rerender();
@@ -428,7 +428,7 @@ async function renderProject(root, id) {
     const myUses = (p.uses || []).filter((u) => u.componentId === c.id);
     return h('li', { class: c.complete ? 'complete' : '' },
       h('span', { class: 'counter-name' }, c.name,
-        myUses.map((u) => h('span', { class: 'small muted use-line' }, ` ${u.n} fra samlingen`, p.status === 'active' ? h('button', { class: 'link', 'aria-label': 'Angre bruk fra samlingen', onclick: () => removeUse(u) }, '×') : null)),
+        myUses.map((u) => h('span', { class: 'small muted use-line' }, ` ${u.n} frå samlinga`, p.status === 'active' ? h('button', { class: 'link', 'aria-label': 'Angre bruk frå samlinga', onclick: () => removeUse(u) }, '×') : null)),
         srcs.length && !c.complete ? h('button', { class: 'link small', onclick: () => useExisting(c) }, `Bruk ferdige (${srcs.reduce((a, x) => a + stats.get(x.id).available, 0)})`) : null),
       h('span', { class: 'counter' },
         h('button', { class: 'step', 'aria-label': `Én mindre ${c.name}`, onclick: () => setCount(c, c.done - 1, false), disabled: c.done <= 0 }, '−'),
@@ -438,7 +438,7 @@ async function renderProject(root, id) {
 
   // Her own extra steps (and the whole checklist for projects without a recipe).
   const checklist = () => {
-    const input = h('input', { type: 'text', placeholder: 'Legg til et steg …', enterkeyhint: 'done' });
+    const input = h('input', { type: 'text', placeholder: 'Legg til eit steg …', enterkeyhint: 'done' });
     const add = async () => {
       const text = input.value.trim();
       if (text) { await save({ items: [...(p.items || []), { id: uid(), text, done: false }] }); rerender(); }
@@ -477,26 +477,26 @@ async function renderProject(root, id) {
       h('strong', {}, m.label),
       h('span', { class: 'muted small' }, m.grams ? ` ${num(m.grams)} g · ≈ ${fmtLen(m.grams * cal.cmPerGram)}` : '')),
     h('div', { class: 'need-sub' },
-      h('button', { class: 'bead-choice', onclick: () => choose(m), 'aria-label': `Velg perler for ${m.label}` },
+      h('button', { class: 'bead-choice', onclick: () => choose(m), 'aria-label': `Vel perler for ${m.label}` },
         h('span', { class: 'swatch', style: swatchStyle(m.bead?.color) }),
-        m.bead ? `${m.bead.location || '–'} ${m.bead.name || 'uten navn'}` : 'Velg perler', h('span', { class: 'muted' }, ' ›')),
+        m.bead ? `${m.bead.location || '–'} ${m.bead.name || 'utan namn'}` : 'Vel perler', h('span', { class: 'muted' }, ' ›')),
       h('span', { class: 'need-status' }, m.status)));
   const supplyRow = (s) => h('div', { class: `need ${s.cls}` }, h('div', { class: 'need-main' }, h('strong', {}, s.label), h('span', { class: 'need-status' }, s.status)));
   const needsBlock = () => (rd.state === 'none' ? null : h('section', { class: 'needs' },
-    rd.materials.length ? [h('p', { class: 'muted small' }, 'Perler – trykk for å velge eller bytte perler til hver farge.'), rd.materials.map(matRow)] : null,
+    rd.materials.length ? [h('p', { class: 'muted small' }, 'Perler – trykk for å velje eller bytte perler til kvar farge.'), rd.materials.map(matRow)] : null,
     rd.supplies.length ? [h('p', { class: 'muted small needs-sub' }, 'Tråd og utstyr'), rd.supplies.map(supplyRow)] : null,
     h('div', { class: 'row' },
       rd.materials.length ? h('a', { class: 'button', href: `#/beads/finn/p-${p.id}` }, 'Finn perlene') : null,
-      rd.state !== 'ok' ? h('a', { class: 'button', href: '#/beads/handleliste' }, 'Handlelisten') : null)));
+      rd.state !== 'ok' ? h('a', { class: 'button', href: '#/beads/handleliste' }, 'Handlelista') : null)));
 
   const photos = () => h('section', { class: 'project-photos' },
     h('div', { class: 'title-row' },
-      h('h3', {}, 'Bilder i dagboken'),
-      h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: p.id })) rerender(); } }, '+ Bilde')),
+      h('h3', {}, 'Bilete i dagboka'),
+      h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: p.id })) rerender(); } }, '+ Bilete')),
     linked.length
       ? h('div', { class: 'thumbs' }, linked.slice(0, 6).map((e) => h('a', { class: 'thumb', href: entryHref(e) },
           mountedPhoto(e, false), h('span', { class: 'caption' }, fmtDate(e.date)))))
-      : h('p', { class: 'muted small' }, 'Ingen bilder ennå.'));
+      : h('p', { class: 'muted small' }, 'Ingen bilete enno.'));
 
   // Where the finished flowers are now (optional).
   const whereabouts = () => {
@@ -504,37 +504,37 @@ async function renderProject(root, id) {
     if (!s) return null;
     if (!s.tracked) {
       return h('section', { class: 'whereabouts' },
-        h('h3', {}, 'Hvor er blomstene nå?'),
-        h('p', { class: 'muted small' }, 'Valgfritt. Hold oversikt hvis du vil kunne bruke dem i en bukett senere.'),
-        h('button', { onclick: async () => { await save({ collection: { tracked: true, given: 0 } }); rerender(); } }, 'Hold oversikt'));
+        h('h3', {}, 'Kvar er blomane no?'),
+        h('p', { class: 'muted small' }, 'Valfritt. Hald oversikt viss du vil kunne bruke dei i ein bukett seinare.'),
+        h('button', { onclick: async () => { await save({ collection: { tracked: true, given: 0 } }); rerender(); } }, 'Hald oversikt'));
     }
     const users = allProjects.filter((b) => (b.uses || []).some((u) => u.projectId === p.id));
     return h('section', { class: 'whereabouts' },
-      h('h3', {}, 'Hvor er blomstene nå?'),
+      h('h3', {}, 'Kvar er blomane no?'),
       h('p', {}, `${s.available} ledige · ${s.inBouquet} i bukett · ${s.given} gitt bort`),
       users.length ? h('p', { class: 'small' }, 'I: ', users.map((b, k) => [k ? ', ' : '', h('a', { href: projectHref(b) }, b.name)])) : null,
       h('div', { class: 'row' },
         h('button', {
           onclick: async () => {
-            const n = await askNumber({ title: 'Gitt bort', label: 'Antall gitt bort i alt', value: s.given, max: Math.max(0, s.qty - s.inBouquet) });
+            const n = await askNumber({ title: 'Gitt bort', label: 'Antal gitt bort i alt', value: s.given, max: Math.max(0, s.qty - s.inBouquet) });
             if (n != null) { await save({ collection: { tracked: true, given: n } }); rerender(); }
           },
         }, 'Gitt bort …'),
-        h('button', { class: 'link', onclick: async () => { await save({ collection: undefined }); rerender(); } }, 'Slutt å telle')));
+        h('button', { class: 'link', onclick: async () => { await save({ collection: undefined }); rerender(); } }, 'Slutt å telje')));
   };
 
   const inspo = p.inspirationId ? await db.get('inspiration', p.inspirationId) : null;
   const header = [
-    h('a', { class: 'back', href: p.status === 'done' ? '#/plan/ferdige' : '#/plan' }, '‹ Prosjekter'),
+    h('a', { class: 'back', href: p.status === 'done' ? '#/plan/ferdige' : '#/plan' }, '‹ Prosjekt'),
     h('p', { class: 'eyebrow' }, STATUS[p.status] + (p.qty > 1 ? ` · ${p.qty} stk` : '')),
-    h('h1', {}, p.name || 'Uten navn'),
-    p.recipeId ? h('a', { class: 'recipe-link small', href: `#/recipes/${p.recipeId}` }, `Oppskrift: ${p.snapshot?.recipeName || 'åpne'} ›`) : null,
-    inspo ? h('a', { class: 'recipe-link small', href: `#/plan/inspirasjon/${inspo.id}` }, `Fra inspirasjon: ${inspo.title} ›`) : null,
+    h('h1', {}, p.name || 'Utan namn'),
+    p.recipeId ? h('a', { class: 'recipe-link small', href: `#/recipes/${p.recipeId}` }, `Oppskrift: ${p.snapshot?.recipeName || 'opne'} ›`) : null,
+    inspo ? h('a', { class: 'recipe-link small', href: `#/plan/inspirasjon/${inspo.id}` }, `Frå inspirasjon: ${inspo.title} ›`) : null,
     p.notes ? h('p', { class: 'pre muted' }, p.notes) : null,
   ];
   const editBtn = h('button', { class: 'link', onclick: async () => { const r = await editMeta(p); if (r === 'deleted') location.replace('#/plan'); else if (r) rerender(); } }, 'Rediger prosjekt');
   const copyBtn = (label) => h('button', { onclick: async () => { const nid = await duplicateProject(p); if (nid) location.hash = `#/plan/${nid}`; } }, label);
-  const workBtn = pr.comps.length ? h('a', { class: 'button primary wide', href: `#/arbeid/${p.id}` }, p.status === 'active' ? 'Fortsett i arbeidsmodus' : 'Arbeidsmodus') : null;
+  const workBtn = pr.comps.length ? h('a', { class: 'button primary wide', href: `#/arbeid/${p.id}` }, p.status === 'active' ? 'Hald fram i arbeidsmodus' : 'Arbeidsmodus') : null;
 
   let body;
   if (p.status === 'active') {
@@ -542,29 +542,29 @@ async function renderProject(root, id) {
       workBtn,
       h('p', { class: 'muted small' }, deler(pr)),
       counterList(),
-      h('h3', { class: 'own-steps' }, pr.comps.length ? 'Egne steg' : 'Steg'),
+      h('h3', { class: 'own-steps' }, pr.comps.length ? 'Eigne steg' : 'Steg'),
       checklist(),
       photos(),
       rd.state !== 'none'
         ? h('details', { class: 'needs-details' }, h('summary', {}, `Perler og utstyr – ${READY[rd.state][0].toLowerCase()}`), needsBlock())
         : null,
-      h('div', { class: 'row' }, h('button', { onclick: () => finishProject(p) }, 'Marker som ferdig'), copyBtn('Lag en kopi'), editBtn),
+      h('div', { class: 'row' }, h('button', { onclick: () => finishProject(p) }, 'Merk som ferdig'), copyBtn('Lag ein kopi'), editBtn),
     ];
   } else {
     const cover = linked.find((e) => firstPhoto(e));
     body = [
       cover ? h('a', { class: 'plate post-mount', href: entryHref(cover) }, mountedPhoto(cover, true, 'post-photo')) : null,
-      h('p', { class: 'muted small' }, `Ferdig ${p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nb-NO') : ''}`),
+      h('p', { class: 'muted small' }, `Ferdig ${p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nn-NO') : ''}`),
       photos(),
       whereabouts(),
-      (p.uses || []).length ? h('p', { class: 'small muted' }, `Buketten brukte ${p.uses.reduce((a, u) => a + u.n, 0)} blomster fra samlingen.`) : null,
-      rd.materials.length ? h('details', { class: 'steps' }, h('summary', {}, 'Perler som ble brukt'),
+      (p.uses || []).length ? h('p', { class: 'small muted' }, `Buketten brukte ${p.uses.reduce((a, u) => a + u.n, 0)} blomar frå samlinga.`) : null,
+      rd.materials.length ? h('details', { class: 'steps' }, h('summary', {}, 'Perler som vart brukte'),
         h('ul', { class: 'plain' }, rd.materials.map((m) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(m.bead?.color) }), ` ${m.label}${m.bead ? ` → ${m.bead.name}` : ''} · ca. ${num(m.grams)} g`)))) : null,
       h('div', { class: 'row' },
-        copyBtn('Lag en til'),
-        h('button', { onclick: async () => { await save({ status: 'active', finishedAt: null }); rerender(); } }, 'Gjenåpne'),
+        copyBtn('Lag ein til'),
+        h('button', { onclick: async () => { await save({ status: 'active', finishedAt: null }); rerender(); } }, 'Opne att'),
         editBtn),
-      h('p', { class: 'muted small' }, '«Lag en til» bruker samme oppskrift, de samme perlene og dine egne steg.'),
+      h('p', { class: 'muted small' }, '«Lag ein til» brukar same oppskrift, dei same perlene og dine eigne steg.'),
     ];
   }
 

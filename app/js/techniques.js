@@ -8,8 +8,8 @@ import { getSettings, saveSettings } from './store.js';
 export const TECHNIQUE_SEEDS = [
   ['tk-grunnramme', 'Grunnramme'],
   ['tk-lokkesett', 'Løkker og løkkesett'],
-  ['tk-runder', 'Løkker med runder'],
-  ['tk-forsterkning', 'Forsterkning'],
+  ['tk-runder', 'Løkker med rundar'],
+  ['tk-forsterkning', 'Forsterking'],
   ['tk-montering', 'Montering og feste til stilken'],
   ['tk-stilk', 'Stilk: floristtape og brodergarn'],
 ];
@@ -20,7 +20,7 @@ export const isTechnique = (r) => r?.kind === 'technique' || !!r?.reference;
 export async function ensureTechniques() {
   const s = await getSettings();
   if (s.techniquesSeeded) return;
-  const existing = new Set((await db.all('recipes')).map((r) => r.id));
+  const existing = new Set((await db.allRaw('recipes')).map((r) => r.id));
   await db.tx(['recipes'], (st) => {
     for (const [id, name] of TECHNIQUE_SEEDS) {
       if (existing.has(id)) continue;

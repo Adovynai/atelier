@@ -1,7 +1,7 @@
 // App settings (one record) and small shared lookups. Personal state such as
 // favourites, recently viewed recipes, reading positions and text size lives
 // here too: recipe bundles never write to settings, so updates can't touch it.
-import { db } from './db.js';
+import { db, setAtelier } from './db.js';
 
 const DEFAULTS = {
   id: 'app', rows: 6, cols: 10,
@@ -15,6 +15,8 @@ const DEFAULTS = {
   seasonal: true,
   techniquesSeeded: false,
   backupPdfs: false,
+  lastAtelier: 'perler', // the room she was in last time
+  showBoth: false,       // show the room switch on the home page (turned on when strikkestugu is ready)
 };
 
 export async function getSettings() {
@@ -74,6 +76,8 @@ export const TEXT_SIZES = { normal: 'Normal', stor: 'Stor', ekstra: 'Ekstra stor
 /** Apply instruction text size and season to the document (called at start and after changes). */
 export function applyLook(s) {
   const root = document.documentElement;
+  root.dataset.atelier = s.lastAtelier === 'strikk' ? 'strikk' : 'perler';
+  root.lang = 'nn';
   root.dataset.text = s.textSize in TEXT_SIZES ? s.textSize : 'normal';
   if (s.seasonal) root.dataset.season = seasonOf(new Date()); else delete root.dataset.season;
 }
@@ -91,4 +95,12 @@ export async function cycleTextSize() {
   const next = order[(order.indexOf(s.textSize) + 1) % order.length];
   applyLook(await saveSettings({ textSize: next }));
   return TEXT_SIZES[next];
+}
+
+/** Switch room: remembered for next time; the page is drawn again by the caller. */
+export async function switchAtelier(id) {
+  const s = await saveSettings({ lastAtelier: id === 'strikk' ? 'strikk' : 'perler' });
+  setAtelier(s.lastAtelier);
+  applyLook(s);
+  return s.lastAtelier;
 }

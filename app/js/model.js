@@ -3,14 +3,14 @@
 import { db, slugRole } from './db.js';
 import { getSettings } from './store.js';
 
-export const LEVELS = { full: 'Full', half: 'Halv', low: 'Lite', empty: 'Tom', unknown: 'Ukjent' };
+export const LEVELS = { full: 'Full', half: 'Halv', low: 'Lite', empty: 'Tom', unknown: 'Ukjend' };
 const LEVEL_FACTOR = { full: 1, half: 0.5, low: 0.15, empty: 0 };
 export const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
 export const fmtLen = (cm) => (cm >= 100 ? `${num(cm / 100)} m` : `${Math.round(cm)} cm`);
 
 // ---------- Recipes ----------
 
-/** Fallback for recipes with only free-text amounts: "hvit 5 g · grønn 2 g". */
+/** Fallback for recipes with only free-text amounts: "kvit 5 g · grøn 2 g". */
 export function parseBeads(text = '') {
   const acc = new Map();
   const re = /([A-Za-zÆØÅæøåÉé][A-Za-zÆØÅæøåÉé \-]*?)\s+(\d+(?:[.,]\d+)?)\s*g\b/g;
@@ -37,7 +37,7 @@ function sections(steps = '') {
   for (const line of steps.split('\n')) {
     const m = line.trim().match(/^##\s+(.*)/);
     if (m) { cur = { name: m[1].trim(), body: [] }; out.push(cur); } else if (cur) cur.body.push(line); else if (line.trim()) {
-      cur = { name: 'Fremgangsmåte', body: [line] }; out.push(cur);
+      cur = { name: 'Framgangsmåte', body: [line] }; out.push(cur);
     }
   }
   return out.map((s) => ({ name: s.name, instructions: s.body.join('\n').trim() }));
@@ -102,7 +102,7 @@ export async function ensureSnapshot(p) {
   if (!r) return p;
   p.snapshot = await snapshotFor(r);
   p.counts = p.counts || {};
-  // Older projects had a checklist generated from the recipe sections ("Kronblader – 7 stk").
+  // Older projects had a checklist generated from the recipe sections ("Kronblad – 7 stk").
   // Turn those items into counts so they don't show up twice.
   const strip = (t) => t.replace(/\s+–\s+\d+\s+stk$/, '').replace(/^\d+\s+×\s+/, '').trim().toLowerCase();
   p.items = (p.items || []).filter((it) => {
@@ -170,16 +170,16 @@ export const beadFor = (p, m, beads) => {
  */
 export function beadStatus(grams, bead, settings) {
   // Not registered is not the same as missing: she may have it without having entered it.
-  if (!bead) return { cls: 'check', status: 'Ikke registrert' };
-  if (bead.level === 'empty') return { cls: 'short', status: 'Mangler (tomt)', missing: grams };
+  if (!bead) return { cls: 'check', status: 'Ikkje registrert' };
+  if (bead.level === 'empty') return { cls: 'short', status: 'Manglar (tomt)', missing: grams };
   const est = estimate(bead, settings);
   if (est.grams != null) {
-    const pre = est.kind === 'estimated' ? 'anslått ' : '';
-    if (est.grams >= grams) return { cls: 'ok', status: `Trolig nok (${pre}≈${num(est.grams)} g)`, have: est.grams };
-    return { cls: 'short', status: `Trolig for lite (${pre}≈${num(est.grams)} av ${num(grams)} g)`, have: est.grams, missing: grams - est.grams };
+    const pre = est.kind === 'estimated' ? 'rekna ' : '';
+    if (est.grams >= grams) return { cls: 'ok', status: `Truleg nok (${pre}≈${num(est.grams)} g)`, have: est.grams };
+    return { cls: 'short', status: `Truleg for lite (${pre}≈${num(est.grams)} av ${num(grams)} g)`, have: est.grams, missing: grams - est.grams };
   }
-  if (bead.level === 'low') return { cls: 'check', status: 'Bør sjekkes – lite igjen' };
-  return { cls: 'check', status: 'Finnes – mengde ukjent' };
+  if (bead.level === 'low') return { cls: 'check', status: 'Bør sjekkast – lite att' };
+  return { cls: 'check', status: 'Finst – mengde ukjend' };
 }
 
 // ---------- Supplies ----------
@@ -195,16 +195,16 @@ export function supplyStatus(need, supplies) {
   const esc = normSpec(need.spec).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`(?<![\\d.])${esc}`);
   const cands = supplies.filter((s) => s.category === need.category && (!need.spec || re.test(normSpec(s.spec))));
-  if (!cands.length) return { ...need, cls: 'check', status: 'Ikke registrert' };
+  if (!cands.length) return { ...need, cls: 'check', status: 'Ikkje registrert' };
   if (need.category === 'tool') {
     if (cands.some((s) => toolHas(s) === true)) return { ...need, cls: 'ok', status: 'Har' };
-    if (cands.every((s) => toolHas(s) === false)) return { ...need, cls: 'short', status: 'Mangler' };
-    return { ...need, cls: 'check', status: 'Ikke sjekket' };
+    if (cands.every((s) => toolHas(s) === false)) return { ...need, cls: 'short', status: 'Manglar' };
+    return { ...need, cls: 'check', status: 'Ikkje sjekka' };
   }
   const rank = { full: 0, half: 0, low: 1, unknown: 2, empty: 3 };
   const best = cands.slice().sort((a, b) => (rank[a.level] ?? 2) - (rank[b.level] ?? 2))[0];
-  const map = { full: ['ok', 'Har'], half: ['ok', 'Har'], low: ['check', 'Lite igjen'], unknown: ['check', 'Ikke sjekket'], empty: ['short', 'Tomt'] };
-  const [cls, status] = map[best.level] || ['check', 'Ikke sjekket'];
+  const map = { full: ['ok', 'Har'], half: ['ok', 'Har'], low: ['check', 'Lite att'], unknown: ['check', 'Ikkje sjekka'], empty: ['short', 'Tomt'] };
+  const [cls, status] = map[best.level] || ['check', 'Ikkje sjekka'];
   return { ...need, cls, status, item: best };
 }
 
@@ -270,9 +270,9 @@ export function readinessLists(rd) {
 }
 
 export const READY = {
-  ok: ['Ingen kjente mangler', 'ok'],
-  check: ['Bør sjekkes', 'check'],
-  short: ['Mangler noe', 'short'],
+  ok: ['Ingen kjente manglar', 'ok'],
+  check: ['Bør sjekkast', 'check'],
+  short: ['Manglar noko', 'short'],
   none: ['Ingenting å sjekke', 'none'],
 };
 
@@ -307,7 +307,7 @@ export function shoppingSuggestions(projects, ctx) {
     const st = beadStatus(x.grams, x.bead, ctx.settings);
     (st.cls === 'short' ? beads : st.cls === 'check' ? check : []).push({ ...x, ...st });
   }
-  for (const x of unassigned.values()) check.push({ ...x, cls: 'check', status: 'Ikke registrert' });
+  for (const x of unassigned.values()) check.push({ ...x, cls: 'check', status: 'Ikkje registrert' });
   const lowSupplies = ctx.supplies.filter((s) => s.category !== 'tool' && (s.level === 'low' || s.level === 'empty'));
   const missingTools = ctx.supplies.filter((s) => s.category === 'tool' && toolHas(s) === false);
   return { beads, check, supplies: [...supplies.values()], lowSupplies, missingTools };

@@ -24,7 +24,7 @@ export async function renderShopping(root) {
     renderShopping(root);
   };
 
-  const input = h('input', { type: 'text', placeholder: 'Legg til noe å kjøpe …', enterkeyhint: 'done' });
+  const input = h('input', { type: 'text', placeholder: 'Legg til noko å kjøpe …', enterkeyhint: 'done' });
   const addTyped = () => addItem(input.value.trim());
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
   const bought = own.filter((i) => i.done);
@@ -36,7 +36,7 @@ export async function renderShopping(root) {
     const listed = onList.has(text.toLowerCase());
     return h('li', { class: 'shop-auto' },
       h('span', {}, h('strong', {}, text), detail ? h('span', { class: 'muted small' }, ' ', detail) : null),
-      listed ? h('span', { class: 'muted small' }, 'På listen')
+      listed ? h('span', { class: 'muted small' }, 'På lista')
         : h('button', { class: 'link small', onclick: () => addItem(text) }, '+ Legg til'));
   };
 
@@ -44,11 +44,11 @@ export async function renderShopping(root) {
     suggestion(`${x.label} perler, ca. ${num(Math.ceil(x.missing || x.grams), 0)} g`, `${x.status.toLowerCase()} – ${forProjects(x.projects)}`));
   const supplyRows = [
     ...sug.supplies.filter((x) => x.cls !== 'check').map((x) => suggestion(x.label, `– ${x.status.toLowerCase()}, ${forProjects(x.projects)}`)),
-    ...sug.lowSupplies.map((s) => suggestion([s.name, s.spec, s.colorName].filter(Boolean).join(' '), s.level === 'empty' ? '– tomt' : '– lite igjen')),
-    ...sug.missingTools.map((s) => suggestion(s.name || 'Verktøy', '– mangler')),
+    ...sug.lowSupplies.map((s) => suggestion([s.name, s.spec, s.colorName].filter(Boolean).join(' '), s.level === 'empty' ? '– tomt' : '– lite att')),
+    ...sug.missingTools.map((s) => suggestion(s.name || 'Verktøy', '– manglar')),
   ];
   const checkRows = sug.check.map((x) => h('li', {}, h('strong', {}, `${x.label} perler`),
-    h('span', { class: 'muted small' }, ` trengs ca. ${num(Math.ceil(x.grams), 0)} g ${forProjects(x.projects)} – ${x.status.toLowerCase()}`, x.bead?.location ? ` (${x.bead.location})` : '')))
+    h('span', { class: 'muted small' }, ` treng ca. ${num(Math.ceil(x.grams), 0)} g ${forProjects(x.projects)} – ${x.status.toLowerCase()}`, x.bead?.location ? ` (${x.bead.location})` : '')))
     .concat(sug.supplies.filter((x) => x.cls === 'check').map((x) => h('li', {}, h('strong', {}, x.label),
       h('span', { class: 'muted small' }, ` ${forProjects(x.projects)} – ${x.status.toLowerCase()}`))));
 
@@ -58,49 +58,49 @@ export async function renderShopping(root) {
     const mine = own.filter((i) => !i.done).map((i) => `- ${i.text}`);
     const lines = ["Handleliste – L'atelier de Bia", ''];
     if (mine.length) lines.push(...mine);
-    else if (sugPlain.length) lines.push('Forslag (ikke bekreftet):', ...sugPlain.map((t) => `- ${t}`));
+    else if (sugPlain.length) lines.push('Forslag (ikkje stadfesta):', ...sugPlain.map((t) => `- ${t}`));
     else return null;
     return lines.join('\n');
   };
   const copyList = async () => {
     const t = listText();
-    if (!t) { toast('Listen er tom.'); return; }
-    if (await copyText(t, 'Handleliste')) toast('Handlelisten er kopiert.');
+    if (!t) { toast('Lista er tom.'); return; }
+    if (await copyText(t, 'Handleliste')) toast('Handlelista er kopiert.');
   };
   const shareList = async () => {
     const t = listText();
-    if (!t) { toast('Listen er tom.'); return; }
+    if (!t) { toast('Lista er tom.'); return; }
     try { await navigator.share({ title: 'Handleliste', text: t }); } catch (e) { if (e?.name !== 'AbortError') copyList(); }
   };
 
   mount(root,
     libraryHeader('shopping'),
     h('section', { class: 'card shop' },
-      h('h2', {}, 'Skal kjøpes'),
+      h('h2', {}, 'Skal kjøpast'),
       own.length ? h('ul', { class: 'checklist' }, own.map((it) => h('li', { class: it.done ? 'done' : '' },
         h('label', {},
           h('input', { type: 'checkbox', checked: it.done, onchange: async (e) => { await db.put('shopping', { ...it, done: e.target.checked }); renderShopping(root); } }),
           h('span', {}, it.text)),
-        h('button', { class: 'link', 'aria-label': `Fjern ${it.text}`, onclick: async () => { await db.del('shopping', it.id); renderShopping(root); } }, '×')))) : h('p', { class: 'muted small' }, 'Listen er tom.'),
+        h('button', { class: 'link', 'aria-label': `Fjern ${it.text}`, onclick: async () => { await db.del('shopping', it.id); renderShopping(root); } }, '×')))) : h('p', { class: 'muted small' }, 'Lista er tom.'),
       h('div', { class: 'row' }, input, h('button', { onclick: addTyped }, 'Legg til')),
       bought.length ? h('div', { class: 'row bought' },
-        h('a', { class: 'link small', href: '#/beads' }, 'Oppdater beholdningen'),
+        h('a', { class: 'link small', href: '#/beads' }, 'Oppdater behaldninga'),
         h('span', { class: 'spacer' }),
         h('button', { class: 'link small', onclick: async () => { for (const it of bought) await db.del('shopping', it.id); renderShopping(root); } }, `Fjern kjøpte (${bought.length})`)) : null,
       h('div', { class: 'row share-row' },
-        h('button', { class: 'link small', onclick: copyList }, 'Kopier handleliste'),
-        navigator.share ? h('button', { class: 'link small', onclick: shareList }, 'Del handleliste') : null)),
+        h('button', { class: 'link small', onclick: copyList }, 'Kopier handlelista'),
+        navigator.share ? h('button', { class: 'link small', onclick: shareList }, 'Del handlelista') : null)),
 
     h('section', { class: 'card shop' },
-      h('h2', {}, 'Forslag fra pågående prosjekter'),
-      h('p', { class: 'muted small' }, 'Regnes ut fra prosjekter som pågår og det som er registrert i biblioteket. Legg til det du faktisk vil kjøpe.'),
+      h('h2', {}, 'Forslag frå pågåande prosjekt'),
+      h('p', { class: 'muted small' }, 'Blir rekna ut frå prosjekt som pågår og det som er registrert i biblioteket. Legg til det du faktisk vil kjøpe.'),
       beadRows.length || supplyRows.length
         ? h('ul', { class: 'plain shop-list' }, beadRows, supplyRows)
-        : h('p', { class: 'muted' }, 'Ingen kjente mangler.')),
+        : h('p', { class: 'muted' }, 'Ingen kjente manglar.')),
 
     checkRows.length ? h('details', { class: 'card shop' },
-      h('summary', {}, `Bør sjekkes (${checkRows.length})`),
-      h('p', { class: 'muted small' }, 'Perler der appen ikke vet mengden. Det kan godt være nok.'),
+      h('summary', {}, `Bør sjekkast (${checkRows.length})`),
+      h('p', { class: 'muted small' }, 'Perler der appen ikkje veit mengden. Det kan godt vere nok.'),
       h('ul', { class: 'plain shop-list' }, checkRows)) : null,
   );
 }

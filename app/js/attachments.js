@@ -24,7 +24,7 @@ export async function attachmentFor(recipeId) {
  * stored (or waiting after a restore without PDFs), its links are kept and extended.
  */
 export async function attachPdf(file, recipeIds) {
-  if (!(await isPdf(file))) throw new Error('Filen er ikke en PDF.');
+  if (!(await isPdf(file))) throw new Error('Fila er ikkje ein PDF.');
   const id = `pdf-${(await sha256(file)).slice(0, 24)}`;
   const all = await db.all('attachments');
   const cur = all.find((a) => a.id === id);

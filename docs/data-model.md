@@ -1,4 +1,4 @@
-# Data model (IndexedDB `beadwork`, v5)
+# Data model (IndexedDB `beadwork`, v6)
 
 Each store uses `id` as its keyPath. All imports pass through `js/sanitize.js` (field whitelists, `#rrggbb` colours only, http(s) links only, id pattern `[\w.:-]{1,120}`).
 
@@ -15,6 +15,18 @@ Each store uses `id` as its keyPath. All imports pass through `js/sanitize.js` (
 | `settings` | `app` | rows, cols, lastExport, firstUse, lastChangeAt, cmPerGram, beadsPerCm, tubeCapacity (g in a full tube); personal: favorites `[recipeId]`, recent `[recipeId]` (max 6), readPos `{recipeId: componentId, 'w-<recipeId>': componentId}` (max 60), textSize (`normal` \| `stor` \| `ekstra`), seasonal, techniquesSeeded, backupPdfs |
 | `inspiration` | `i-<uuid>` | title, note, url (http(s) only), photoId, recipeId, createdAt, updatedAt |
 | `attachments` | `pdf-<sha256[0:24]>` | name, size, type, blob (PDF; `null` after a restore without PDFs), recipeIds `[id]`, createdAt. The link lives here, not on the recipe, so bundles can't break it. |
+
+## Rooms (v6)
+
+Shared stores – `recipes`, `projects`, `journal`, `inspiration`, `notes`, `shopping` – may carry `atelier: 'strikk'`; a record without it belongs to the bead room. `db.all()` returns only the current room's records and `db.put()` stamps new ones; `db.allRaw()` (backup, migrations) sees everything. Room-specific stores: `beads`, `supplies` (beads); `yarns`, `yarnStock`, `needles` (knitting). `photos` and `attachments` are linked by id and need no room.
+
+| Store | Fields (knitting, phase 2) |
+|---|---|
+| `yarns` | brand, name, fibre, weightClass, ballGrams, ballMetres, needleMm, gauge, care, url, photoId, notes |
+| `yarnStock` | yarnId, colourCode, colourName, color, lot (fargeparti), grams, photoId (label), purchased, notes |
+| `needles` | kind (`circular` \| `dpn` \| `set` \| `other`), mm, cm, material, brand, count, system, tipsMm[], cablesCm[], name, notes |
+
+Settings: `lastAtelier`, `showBoth`.
 
 ## Backup format (ZIP)
 
@@ -43,5 +55,6 @@ Import adds new recipes, updates recipes whose `revision` is higher, leaves equa
 - v1: tubes, journal, recipes, projects, settings
 - v2: + supplies
 - v3: + shopping
+- v6: rooms: optional `atelier` on shared stores, + yarns, yarnStock, needles (no existing record is rewritten).
 - v5: + inspiration (idea projects migrated in the upgrade transaction), + attachments; new optional fields on recipes, projects and settings (no rewrite of existing records needed).
 - v4: tubes → beads (identity separate from position), photos as Blobs in `photos`, + notes, project snapshot/counts/assignments, structured recipe components and materials. The migration runs in `onupgradeneeded` and keeps all data.

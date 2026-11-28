@@ -11,12 +11,12 @@ export function confirmBundle(plan) {
   const s = plan.summary;
   const lines = [
     s.added.length ? `Nye: ${s.added.join(', ')}` : null,
-    s.updated.length ? `Oppdateres: ${s.updated.join(', ')}` : null,
+    s.updated.length ? `Blir oppdaterte: ${s.updated.join(', ')}` : null,
     s.unchanged ? `${s.unchanged} er uendret` : null,
-    s.skipped.length ? `Hoppes over fordi du har endret dem: ${s.skipped.join(', ')}` : null,
+    s.skipped.length ? `Blir hoppa over fordi du har endra dei: ${s.skipped.join(', ')}` : null,
   ].filter(Boolean);
   if (!s.added.length && !s.updated.length) { alert(`«${s.name}»: ingenting nytt å legge til.\n\n${lines.join('\n')}`); return false; }
-  return confirm(`Legge til fra «${s.name}»?\n\n${lines.join('\n')}\n\nDine notater, prosjekter og alt annet beholdes.`);
+  return confirm(`Legge til frå «${s.name}»?\n\n${lines.join('\n')}\n\nDine notat, prosjekt og alt anna blir verande.`);
 }
 
 /** Show what a file contains and ask before writing anything. */
@@ -25,15 +25,15 @@ async function confirmImport(plan) {
   if (plan.kind === 'bundle') return confirmBundle(plan);
   const counts = Object.entries(s.counts).map(([k, n]) => `${n} ${k}`).join(', ');
   const choice = await chooseDialog({
-    title: 'Gjenopprette sikkerhetskopi?',
+    title: 'Hente fram tryggleikskopi?',
     options: [
-      { value: 'copy', label: 'Lagre en kopi først', hint: 'Anbefalt: tar vare på det som ligger i appen nå, og gjenoppretter deretter' },
-      { value: 'restore', label: 'Gjenopprett uten kopi', hint: `Erstatter alt med kopien${s.exportedAt ? ` fra ${new Date(s.exportedAt).toLocaleDateString('nb-NO')}` : ''}: ${counts}` },
+      { value: 'copy', label: 'Lagre ein kopi først', hint: 'Tilrådd: tek vare på det som ligg i appen no, og hentar fram deretter' },
+      { value: 'restore', label: 'Gjenopprett utan kopi', hint: `Erstattar alt med kopien${s.exportedAt ? ` frå ${new Date(s.exportedAt).toLocaleDateString('nn-NO')}` : ''}: ${counts}` },
     ],
   });
   if (!choice) return false;
   if (choice === 'copy') await exportBackup({ includePdfs: (await getSettings()).backupPdfs });
-  if (s.pdfsMissing) alert(`${s.pdfsMissing === 1 ? "Én PDF" : `${s.pdfsMissing} PDF-er`} var ikke med i kopien. Oppskriftene husker hvilken fil de hører til – legg PDF-en til igjen fra en av dem, så kobles alle på nytt.`);
+  if (s.pdfsMissing) alert(`${s.pdfsMissing === 1 ? "Én PDF" : `${s.pdfsMissing} PDF-er`} var ikkje med i kopien. Oppskriftene hugsar kva fil dei høyrer til – legg PDF-en til att frå ein av dei, så blir alle kopla på nytt.`);
   return true;
 }
 
@@ -47,7 +47,7 @@ export async function render(root) {
 
   const rows = h('input', { type: 'number', min: 1, max: 26, value: s.rows, inputmode: 'numeric' });
   const cols = h('input', { type: 'number', min: 1, max: 30, value: s.cols, inputmode: 'numeric' });
-  const cap = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: s.tubeCapacity, placeholder: 'f.eks. 20' });
+  const cap = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: s.tubeCapacity, placeholder: 't.d. 20' });
   const fileIn = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden' });
   const status = h('p', { class: 'muted small', role: 'status' });
 
@@ -56,46 +56,48 @@ export async function render(root) {
     fileIn.value = '';
     if (!f) return;
     try {
-      status.textContent = 'Leser filen …';
+      status.textContent = 'Les fila …';
       const plan = await readImportFile(f);
       status.textContent = '';
       if (!(await confirmImport(plan))) return;
-      status.textContent = 'Lagrer …';
+      status.textContent = 'Lagrar …';
       await plan.apply();
-      alert(plan.kind === 'bundle' ? 'Oppskriftene er lagt til.' : 'Sikkerhetskopien er gjenopprettet.');
+      alert(plan.kind === 'bundle' ? 'Oppskriftene er lagde til.' : 'Tryggleikskopien er henta fram.');
+      // A restored backup brings its own settings (room, text size …): start fresh with them.
+      if (plan.kind !== 'bundle') { location.hash = '#/'; location.reload(); return; }
       render(root);
     } catch (err) {
       status.textContent = '';
-      alert('Importen ble ikke gjennomført, og ingenting er endret.\n\n' + err.message);
+      alert('Importen vart ikkje gjennomført, og ingenting er endra.\n\n' + err.message);
     }
   });
 
-  const last = s.lastExport ? new Date(s.lastExport).toLocaleDateString('nb-NO') : 'aldri';
+  const last = s.lastExport ? new Date(s.lastExport).toLocaleDateString('nn-NO') : 'aldri';
   const changed = s.lastChangeAt && s.lastChangeAt > (s.lastExport || 0);
 
   mount(root,
-    pageHeader('Innstillinger'),
+    pageHeader('Innstillingar'),
 
     h('section', { class: 'card' },
-      h('h2', {}, 'Sikkerhetskopi'),
-      h('p', {}, `Sist eksportert: ${last}.`, changed ? ' Det er gjort endringer siden.' : ''),
-      h('p', { class: 'muted small' }, 'Alt lagres bare på denne telefonen. Kopien er en ZIP-fil med alle data og bildene som vanlige bildefiler. Lagre den der den også finnes utenfor telefonen, f.eks. i iCloud Drive eller Google Disk.'),
+      h('h2', {}, 'Tryggleikskopi'),
+      h('p', {}, `Sist eksportert: ${last}.`, changed ? ' Det er gjort endringar sidan.' : ''),
+      h('p', { class: 'muted small' }, 'Alt blir lagra berre på denne telefonen. Kopien er ei ZIP-fil med alle data og bileta som vanlege biletfiler. Lagre den der den òg finst utanfor telefonen, t.d. i iCloud Drive eller Google Disk.'),
       h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: async () => { status.textContent = 'Lager kopi …'; try { const r = await exportBackup({ includePdfs: pdfBox.checked }); status.textContent = `Kopi laget (${r.photos} bilder${r.pdfs ? `, ${r.pdfs} PDF-er` : ''}).`; render(root); } catch (e) { status.textContent = 'Kunne ikke lage kopi: ' + e.message; } } }, 'Eksporter sikkerhetskopi'),
-        h('button', { onclick: () => fileIn.click() }, 'Gjenopprett sikkerhetskopi …')),
-      atts.length ? h('label', { class: 'check-field' }, pdfBox, h('span', {}, `Ta med mønster-PDF-ene (${mb(pdfBytes)})`)) : null,
-      atts.length ? h('p', { class: 'muted small' }, 'PDF-ene kan alltid legges ved igjen fra originalfilene, så de er ikke med som standard. Bilder og dagbok er alltid med.') : null,
-      h('p', { class: 'muted small' }, 'Gjenoppretting erstatter alt i appen med innholdet i kopien. Du får se hva kopien inneholder, og kan lagre en kopi av det som er her nå, før noe endres. Nye oppskrifter fra fil legges til under Oppskrifter → «+ Ny».'),
+        h('button', { class: 'primary', onclick: async () => { status.textContent = 'Lagar kopi …'; try { const r = await exportBackup({ includePdfs: pdfBox.checked }); status.textContent = `Kopi laga (${r.photos} bilete${r.pdfs ? `, ${r.pdfs} PDF-er` : ''}).`; render(root); } catch (e) { status.textContent = 'Kunne ikkje lage kopi: ' + e.message; } } }, 'Eksporter tryggleikskopi'),
+        h('button', { onclick: () => fileIn.click() }, 'Hent fram tryggleikskopi …')),
+      atts.length ? h('label', { class: 'check-field' }, pdfBox, h('span', {}, `Ta med mønster-PDF-ane (${mb(pdfBytes)})`)) : null,
+      atts.length ? h('p', { class: 'muted small' }, 'PDF-ane kan alltid leggjast ved att frå originalfilene, så dei er ikkje med som standard. Bilete og dagbok er alltid med.') : null,
+      h('p', { class: 'muted small' }, 'Å hente fram ein kopi erstattar alt i appen med innhaldet i kopien. Du får sjå kva kopien inneheld, og kan lagre ein kopi av det som er her no, før noko blir endra. Nye oppskrifter frå fil blir lagde til under Oppskrifter → «+ Ny».'),
       status, fileIn),
 
     h('section', { class: 'card' },
       h('h2', {}, 'Perlerør'),
-      h('label', {}, h('span', {}, 'Et fullt rør rommer ca. (gram)'), cap),
-      h('p', { class: 'muted small' }, 'Valgfritt. Vei et fullt rør med 2 mm perler (trekk fra vekten av et tomt rør). Da kan appen anslå hvor mye som er igjen ut fra «Full / Halv / Lite», uten at du må veie hvert rør.'),
+      h('label', {}, h('span', {}, 'Eit fullt rør rommar ca. (gram)'), cap),
+      h('p', { class: 'muted small' }, 'Valfritt. Veg eit fullt rør med 2 mm perler (trekk frå vekta av eit tomt rør). Då kan appen rekne ut kor mykje som er att ut frå «Full / Halv / Lite», utan at du må vege kvart rør.'),
       h('details', { class: 'grid-settings' },
-        h('summary', {}, 'Rutenettets størrelse'),
-        h('p', { class: 'muted small' }, 'Tilpass til arbeidsstasjonen. Radene har bokstaver (A, B …), kolonnene tall.'),
-        h('div', { class: 'row' }, h('label', {}, h('span', {}, 'Rader'), rows), h('label', {}, h('span', {}, 'Kolonner'), cols))),
+        h('summary', {}, 'Storleiken på rutenettet'),
+        h('p', { class: 'muted small' }, 'Tilpass til arbeidsstasjonen. Radene har bokstavar (A, B …), kolonnane tal.'),
+        h('div', { class: 'row' }, h('label', {}, h('span', {}, 'Rader'), rows), h('label', {}, h('span', {}, 'Kolonnar'), cols))),
       h('button', {
         class: 'primary',
         onclick: async () => {
@@ -107,21 +109,21 @@ export async function render(root) {
       }, 'Lagre')),
 
     h('section', { class: 'card' },
-      h('h2', {}, 'Utseende'),
-      h('label', {}, h('span', {}, 'Tekststørrelse i oppskrifter og arbeidsmodus'),
+      h('h2', {}, 'Utsjånad'),
+      h('label', {}, h('span', {}, 'Tekststorleik i oppskrifter og arbeidsmodus'),
         h('select', { onchange: async (e) => applyLook(await saveSettings({ textSize: e.target.value })) },
           Object.entries(TEXT_SIZES).map(([k, l]) => h('option', { value: k, selected: k === s.textSize }, l)))),
       h('label', { class: 'check-field' },
         h('input', { type: 'checkbox', checked: s.seasonal, onchange: async (e) => applyLook(await saveSettings({ seasonal: e.target.checked })) }),
-        h('span', {}, 'Årstidspreg (en liten tegning og litt endret farge gjennom året)'))),
+        h('span', {}, 'Årstidspreg (ei lita teikning og litt endra farge gjennom året)'))),
 
     h('section', { class: 'card' },
       h('h2', {}, 'Om appen'),
       h('p', { class: 'muted small' },
-        'Appen fungerer uten nett og har ingen konto. ',
-        persisted === true ? 'Lagringen er merket som varig.'
-          : persisted === false ? 'Lagringen er ikke merket som varig – bruk appen fra hjemskjermen og ta sikkerhetskopi jevnlig.' : '',
-        est?.usage ? ` Bruker ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-er ${mb(pdfBytes)})` : ''}.` : ''),
-      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { alert(e.message); } } }, 'Last ned en kopi av appen')),
+        'Appen fungerer utan nett og har ingen konto. ',
+        persisted === true ? 'Lagringa er merkt som varig.'
+          : persisted === false ? 'Lagringa er ikkje merkt som varig – bruk appen frå heimeskjermen og ta tryggleikskopi jamleg.' : '',
+        est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-er ${mb(pdfBytes)})` : ''}.` : ''),
+      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { alert(e.message); } } }, 'Last ned ein kopi av appen')),
   );
 }

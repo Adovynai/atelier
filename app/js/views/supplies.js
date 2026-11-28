@@ -4,7 +4,7 @@ import { libraryHeader } from './beads.js';
 import { LEVELS as BASE_LEVELS, toolHas } from '../model.js';
 
 // Consumables can also be "not checked yet" (e.g. added from the starter list).
-const LEVELS = { ...BASE_LEVELS, unknown: 'Ikke sjekket' };
+const LEVELS = { ...BASE_LEVELS, unknown: 'Ikkje sjekka' };
 const NO_COLOR = '#c9b28a'; // picker default = "no colour chosen"
 
 // Display order of categories in the list.
@@ -15,15 +15,15 @@ export const CATEGORIES = {
   floss: 'Brodergarn',
   tape: 'Floristtape',
   needle: 'Nåler',
-  findings: 'Smykkedeler',
+  findings: 'Smykkedelar',
   tool: 'Verktøy',
-  other: 'Annet',
+  other: 'Anna',
 };
 
 const TYPE_HINTS = {
-  wire: 'Myrtetråd, kobbertråd …', stem: 'Tykk tråd til stilker', thread: 'Nylon, fiskesnøre …',
-  floss: 'Til å surre stilker', tape: 'Til stilker', needle: 'Perlenåler',
-  findings: 'Låser, ringer, øreheng …', tool: 'Tenger, saks, perlespinner …', other: 'Alt annet',
+  wire: 'Myrtetråd, kobbertråd …', stem: 'Tjukk tråd til stilkar', thread: 'Nylon, fiskesnøre …',
+  floss: 'Til å surre stilkar', tape: 'Til stilkar', needle: 'Perlenåler',
+  findings: 'Låsar, ringar, øyreheng …', tool: 'Tenger, saks, perlespinner …', other: 'Alt anna',
 };
 
 // Which fields each type gets, and type-specific labels and hints.
@@ -35,24 +35,24 @@ const TYPE_FIELDS = {
   tool: ['name', 'have', 'location', 'notes'],
 };
 const SPEC = {
-  wire: ['Tykkelse', 'f.eks. 0,4 mm'], stem: ['Tykkelse og lengde', 'f.eks. 1,2 mm, 50 cm'],
-  thread: ['Tykkelse / type', 'f.eks. 0,2 mm nylon'], floss: ['Type', 'f.eks. 6-trådet'],
-  tape: ['Bredde', 'f.eks. 12 mm'], needle: ['Størrelse', 'f.eks. nr. 10'],
-  findings: ['Størrelse', 'f.eks. 6 mm hoppringer'], other: ['Størrelse / type', ''],
+  wire: ['Tjukkleik', 't.d. 0,4 mm'], stem: ['Tjukkleik og lengde', 't.d. 1,2 mm, 50 cm'],
+  thread: ['Tjukkleik / type', 't.d. 0,2 mm nylon'], floss: ['Type', 't.d. 6-trådet'],
+  tape: ['Breidd', 't.d. 12 mm'], needle: ['Storleik', 't.d. nr. 10'],
+  findings: ['Storleik', 't.d. 6 mm hoppringar'], other: ['Storleik / type', ''],
 };
 
 function fieldsFor(s) {
   const cat = s.category;
   const [specLabel, specHint] = SPEC[cat] || SPEC.other;
   const all = {
-    name: { name: 'name', label: 'Navn', value: s.name, placeholder: cat === 'tool' ? 'f.eks. Avbitertang' : 'f.eks. Kobbertråd, sølvfarget' },
+    name: { name: 'name', label: 'Namn', value: s.name, placeholder: cat === 'tool' ? 't.d. Avbitertang' : 't.d. Kobbertråd, sølvfarga' },
     spec: { name: 'spec', label: specLabel, value: s.spec, placeholder: specHint },
-    colorName: { name: 'colorName', label: 'Farge', value: s.colorName, placeholder: 'f.eks. gull, grønn' },
+    colorName: { name: 'colorName', label: 'Farge', value: s.colorName, placeholder: 't.d. gull, grøn' },
     color: { name: 'color', label: 'Fargeprøve', type: 'color', value: s.color || NO_COLOR },
-    level: { name: 'level', label: 'Hvor mye er igjen', type: 'select', options: LEVELS, value: s.level || 'full' },
-    have: { name: 'have', label: 'Jeg har denne', type: 'checkbox', value: toolHas(s) === true },
-    location: { name: 'location', label: 'Oppbevaring', value: s.location, placeholder: 'f.eks. skuff 2' },
-    notes: { name: 'notes', label: 'Notater', type: 'textarea', rows: 3, value: s.notes, placeholder: 'Merke, hvor kjøpt, hva den passer til …' },
+    level: { name: 'level', label: 'Kor mykje er att', type: 'select', options: LEVELS, value: s.level || 'full' },
+    have: { name: 'have', label: 'Eg har denne', type: 'checkbox', value: toolHas(s) === true },
+    location: { name: 'location', label: 'Oppbevaring', value: s.location, placeholder: 't.d. skuff 2' },
+    notes: { name: 'notes', label: 'Notat', type: 'textarea', rows: 3, value: s.notes, placeholder: 'Merke, kvar kjøpt, kva den passar til …' },
   };
   return [
     { name: 'category', label: 'Type', type: 'select', options: CATEGORIES, value: cat },
@@ -69,7 +69,7 @@ function cleanForType(s) {
 async function editSupply(s) {
   if (!s) {
     const category = await chooseDialog({
-      title: 'Hva vil du registrere?',
+      title: 'Kva vil du registrere?',
       options: Object.entries(CATEGORIES).map(([value, label]) => ({ value, label, hint: TYPE_HINTS[value] })),
     });
     if (!category) return false;
@@ -91,18 +91,18 @@ async function editSupply(s) {
 
 // General materials from the Henri Purnell beginner guide, s. 3.
 const STARTER = [
-  { id: 'std-myrtle-04', category: 'wire', name: 'Myrtetråd, rustfri', spec: '0,4 mm', notes: 'Hovedtråden til kronblader, midter og blader.' },
-  { id: 'std-wire-02', category: 'wire', name: 'Tynn tråd', spec: '0,2 mm', notes: 'Gjør perlespisser lettere å tre tilbake.' },
+  { id: 'std-myrtle-04', category: 'wire', name: 'Myrtetråd, rustfri', spec: '0,4 mm', notes: 'Hovudtråden til kronblad, midter og blad.' },
+  { id: 'std-wire-02', category: 'wire', name: 'Tynn tråd', spec: '0,2 mm', notes: 'Gjer perlespissar lettare å tre tilbake.' },
   { id: 'std-stem-12', category: 'stem', name: 'Stilktråd', spec: '1,2 mm, 50 cm' },
   { id: 'std-stem-20', category: 'stem', name: 'Stilktråd', spec: '2 mm, 30–40 cm' },
-  { id: 'std-tape-green', category: 'tape', name: 'Floristtape', colorName: 'grønn' },
+  { id: 'std-tape-green', category: 'tape', name: 'Floristtape', colorName: 'grøn' },
   { id: 'std-tape-brown', category: 'tape', name: 'Floristtape', colorName: 'brun' },
-  { id: 'std-floss-green', category: 'floss', name: 'Brodergarn', spec: '6-trådet, deles i 3 × 2', colorName: 'grønt' },
-  { id: 'std-floss-brown', category: 'floss', name: 'Brodergarn', spec: '6-trådet, deles i 3 × 2', colorName: 'brunt' },
+  { id: 'std-floss-green', category: 'floss', name: 'Brodergarn', spec: '6-trådet, blir delt i 3 × 2', colorName: 'grønt' },
+  { id: 'std-floss-brown', category: 'floss', name: 'Brodergarn', spec: '6-trådet, blir delt i 3 × 2', colorName: 'brunt' },
   { id: 'std-cutter', category: 'tool', name: 'Avbitertang' },
   { id: 'std-scissors', category: 'tool', name: 'Saks' },
-  { id: 'std-tape-measure', category: 'tool', name: 'Målebånd', notes: 'Både langt og kort – mønstrene måler i cm perler.' },
-  { id: 'std-spinner', category: 'tool', name: 'Perlespinner', notes: 'Helst i tre. Valgfritt, men sparer mye tid.' },
+  { id: 'std-tape-measure', category: 'tool', name: 'Målebånd', notes: 'Både langt og kort – mønstera måler i cm perler.' },
+  { id: 'std-spinner', category: 'tool', name: 'Perlespinner', notes: 'Helst i tre. Valfritt, men sparar mykje tid.' },
 ];
 
 async function addStarter() {
@@ -116,7 +116,7 @@ async function addStarter() {
 export function supplyBadge(s) {
   if (s.category === 'tool') {
     const has = toolHas(s);
-    return has === true ? ['Har', 'lvl-full'] : has === false ? ['Mangler', 'lvl-empty'] : ['Ikke sjekket', 'lvl-unknown'];
+    return has === true ? ['Har', 'lvl-full'] : has === false ? ['Manglar', 'lvl-empty'] : ['Ikkje sjekka', 'lvl-unknown'];
   }
   return [LEVELS[s.level] || '', `lvl-${s.level || 'full'}`];
 }
@@ -142,7 +142,7 @@ export async function renderSupplies(root, openNew = false) {
     return h('button', { class: `supply ${badgeCls}`, onclick: () => edit(s) },
       showSwatch ? h('span', { class: 'swatch', style: `--c:${s.color}` }) : h('span', { class: 'swatch blank' }),
       h('span', { class: 'supply-main' },
-        h('strong', {}, s.name || 'Uten navn'),
+        h('strong', {}, s.name || 'Utan namn'),
         h('span', { class: 'muted small' }, meta.filter(Boolean).join(' · '))),
       h('span', { class: `badge ${badgeCls}` }, badge));
   };
@@ -154,24 +154,24 @@ export async function renderSupplies(root, openNew = false) {
     mount(list, groups.length
       ? groups.map(([cat, g]) => h('section', { class: 'card supply-group' },
           h('h2', {}, CATEGORIES[cat]), g.map(row)))
-      : h('p', { class: 'empty' }, items.length ? 'Ingen treff.' : 'Registrer smykketråd, perletråd, floristtape, verktøy og annet utstyr her.'));
+      : h('p', { class: 'empty' }, items.length ? 'Ingen treff.' : 'Registrer smykketråd, perletråd, floristtape, verktøy og anna utstyr her.'));
   }
 
   const low = items.filter((s) => s.category !== 'tool' && (s.level === 'low' || s.level === 'empty'));
   const missingStarter = STARTER.filter((st) => !items.some((s) => s.id === st.id)).length;
   const starterBtn = missingStarter
     ? h('button', { class: 'link starter', onclick: async () => { await addStarter(); renderSupplies(root); } },
-        items.length ? `Legg til vanlig utstyr fra nybegynnerguiden (${missingStarter})` : 'Start med vanlig utstyr fra nybegynnerguiden')
+        items.length ? `Legg til vanleg utstyr frå nybyrjarguiden (${missingStarter})` : 'Start med vanleg utstyr frå nybyrjarguiden')
     : null;
   const unchecked = items.filter(isUnchecked).length;
 
   mount(root,
     libraryHeader('supplies', h('button', { class: 'primary', onclick: () => edit() }, '+ Ny')),
-    items.length ? h('input', { type: 'search', placeholder: 'Søk type, tykkelse, farge …', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }) : null,
+    items.length ? h('input', { type: 'search', placeholder: 'Søk type, tjukkleik, farge …', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }) : null,
     low.length
-      ? h('a', { class: 'notice', href: '#/beads/handleliste' }, `Snart tomt: ${low.map((s) => [s.name, s.spec].filter(Boolean).join(' ')).join(', ')} – se handlelisten`)
+      ? h('a', { class: 'notice', href: '#/beads/handleliste' }, `Snart tomt: ${low.map((s) => [s.name, s.spec].filter(Boolean).join(' ')).join(', ')} – sjå handlelista`)
       : null,
-    unchecked ? h('p', { class: 'muted small' }, `${unchecked} ting er ikke sjekket ennå – trykk på dem og registrer hva du har.`) : null,
+    unchecked ? h('p', { class: 'muted small' }, `${unchecked} ting er ikkje sjekka enno – trykk på dei og registrer kva du har.`) : null,
     list,
     starterBtn,
   );

@@ -15,7 +15,7 @@ export function libraryHeader(active, action = null) {
       tab('#/beads', 'beads', 'Perler'),
       tab('#/beads/utstyr', 'supplies', 'Utstyr'),
       tab('#/beads/handleliste', 'shopping', 'Handleliste'),
-      tab('#/beads/omregning', 'calc', 'Regn om')),
+      tab('#/beads/omregning', 'calc', 'Rekn om')),
   ];
 }
 
@@ -28,31 +28,31 @@ const positions = (rows, cols) => {
 /** Edit or create a bead. Returns { saved, action, bead } or null. */
 /** Common seed-bead colours, so registering doesn't require the system colour wheel. */
 const BEAD_COLOURS = [
-  ['Hvit', '#F7F5EE'], ['Krem', '#EFE3C8'], ['Lys rosa', '#F2C6CF'], ['Rosa', '#E68FA6'], ['Fuksia', '#C2306E'],
-  ['Rød', '#B3242E'], ['Oransje', '#E0782A'], ['Gul', '#EFC93A'], ['Gull', '#C9A13B'], ['Lys grønn', '#A8C98A'],
-  ['Grønn', '#4F8A4A'], ['Mørk grønn', '#2F5B3A'], ['Turkis', '#3FA7A8'], ['Lys blå', '#9CC3E6'], ['Blå', '#3D63B0'],
+  ['Kvit', '#F7F5EE'], ['Krem', '#EFE3C8'], ['Lys rosa', '#F2C6CF'], ['Rosa', '#E68FA6'], ['Fuksia', '#C2306E'],
+  ['Rød', '#B3242E'], ['Oransje', '#E0782A'], ['Gul', '#EFC93A'], ['Gull', '#C9A13B'], ['Lys grøn', '#A8C98A'],
+  ['Grøn', '#4F8A4A'], ['Mørk grøn', '#2F5B3A'], ['Turkis', '#3FA7A8'], ['Lys blå', '#9CC3E6'], ['Blå', '#3D63B0'],
   ['Lavendel', '#B7A4D6'], ['Lilla', '#7E4FA0'], ['Brun', '#7A5236'], ['Grå', '#9A9A96'], ['Sølv', '#C8CBCF'], ['Svart', '#222222'],
 ];
 
 export async function editBead(bead, { rows, cols, beads }) {
   const isNew = !bead.id;
   const taken = new Set(beads.filter((b) => b.location && b.id !== bead.id).map((b) => b.location));
-  const locOptions = { '': 'Ikke i stasjonen' };
+  const locOptions = { '': 'Ikkje i stasjonen' };
   for (const p of positions(rows, cols)) if (!taken.has(p) || p === bead.location) locOptions[p] = p;
 
   const v = await formDialog({
     title: isNew ? (bead.location ? `Nye perler i ${bead.location}` : 'Nye perler') : (bead.name || 'Perler'),
     fields: [
-      { name: 'name', label: 'Fargenavn', value: bead.name, placeholder: 'f.eks. Støvrosa' },
+      { name: 'name', label: 'Fargenamn', value: bead.name, placeholder: 't.d. Støvrosa' },
       { name: 'color', label: 'Fargeprøve', type: 'color', value: bead.color || '#d9c7b8', presets: BEAD_COLOURS, nameField: 'name' },
-      { name: 'level', label: 'Hvor mye er igjen', type: 'select', options: LEVELS, value: bead.level || 'unknown' },
+      { name: 'level', label: 'Kor mykje er att', type: 'select', options: LEVELS, value: bead.level || 'unknown' },
       { name: 'location', label: 'Plass i stasjonen', type: 'select', options: locOptions, value: bead.location || '' },
-      { name: 'size', label: 'Størrelse', value: bead.size || '11/0', placeholder: '11/0' },
-      { name: 'finish', label: 'Overflate (valgfritt)', value: bead.finish, placeholder: 'matt, AB, sølvforet …' },
-      { name: 'maker', label: 'Merke (valgfritt)', value: bead.maker, placeholder: 'f.eks. Miyuki' },
-      { name: 'code', label: 'Produktkode (valgfritt)', value: bead.code, placeholder: 'f.eks. 11-0596' },
-      { name: 'grams', label: 'Vekt i gram (valgfritt)', type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: bead.grams ?? '' },
-      { name: 'notes', label: 'Notater', type: 'textarea', rows: 2, value: bead.notes, placeholder: 'Hvor kjøpt …' },
+      { name: 'size', label: 'Storleik', value: bead.size || '11/0', placeholder: '11/0' },
+      { name: 'finish', label: 'Overflate (valfritt)', value: bead.finish, placeholder: 'matt, AB, sølvfôra …' },
+      { name: 'maker', label: 'Merke (valfritt)', value: bead.maker, placeholder: 't.d. Miyuki' },
+      { name: 'code', label: 'Produktkode (valfritt)', value: bead.code, placeholder: 't.d. 11-0596' },
+      { name: 'grams', label: 'Vekt i gram (valfritt)', type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: bead.grams ?? '' },
+      { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: bead.notes, placeholder: 'Kvar kjøpt …' },
     ],
     onDelete: !isNew,
     extraSubmit: [{ label: 'Lagre og neste', action: 'next' }],
@@ -106,7 +106,7 @@ async function renderGrid(root) {
       const order = positions(rows, cols);
       const from = res.bead?.location ? order.indexOf(res.bead.location) : -1;
       const nextPos = order.slice(from + 1).find((p) => !used.has(p));
-      if (!nextPos) { alert('Det er ingen ledige plasser etter denne.'); break; }
+      if (!nextPos) { alert('Det er ingen ledige plassar etter denne.'); break; }
       current = { location: nextPos, size: res.bead.size, maker: res.bead.maker, finish: '' };
     }
     renderGrid(root);
@@ -119,7 +119,7 @@ async function renderGrid(root) {
       grid.append(h('button', {
         class: ['tube', b ? `lvl-${b.level || 'unknown'}` : 'vacant', matches(b) ? '' : 'dim'].join(' '),
         style: b ? swatchStyle(b.color) : null,
-        'aria-label': b ? `${pos}: ${b.name || 'uten navn'}, ${LEVELS[b.level] || ''}` : `${pos}: ledig plass`,
+        'aria-label': b ? `${pos}: ${b.name || 'utan namn'}, ${LEVELS[b.level] || ''}` : `${pos}: ledig plass`,
         onclick: () => open(b || { location: pos }),
       }, h('span', { class: 'tube-label' }, pos)));
     }
@@ -127,18 +127,18 @@ async function renderGrid(root) {
 
   const low = beads.filter((b) => b.level === 'low' || b.level === 'empty')
     .sort((a, b) => (a.location || 'ZZ').localeCompare(b.location || 'ZZ', undefined, { numeric: true }));
-  const where = (b) => b.location || 'utenfor';
+  const where = (b) => b.location || 'utanfor';
 
   mount(root,
     libraryHeader('beads', h('button', { class: 'primary', onclick: () => open({ location: '' }) }, '+ Ny')),
     h('input', { type: 'search', placeholder: 'Søk farge, merke, kode …', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }),
     grid,
-    !beads.length ? h('p', { class: 'empty' }, 'Trykk på en plass for å registrere perlene i det røret. Du trenger ikke registrere alt på én gang.') : null,
-    outside.length ? h('section', { class: 'card' }, h('h2', {}, 'Utenfor stasjonen'),
+    !beads.length ? h('p', { class: 'empty' }, 'Trykk på ein plass for å registrere perlene i det røret. Du treng ikkje registrere alt på ein gong.') : null,
+    outside.length ? h('section', { class: 'card' }, h('h2', {}, 'Utanfor stasjonen'),
       h('ul', { class: 'plain' }, outside.map((b) => h('li', {}, h('button', { class: 'link-row', onclick: () => open(b) },
-        h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${b.name || 'uten navn'} · ${LEVELS[b.level] || ''}`))))) : null,
+        h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${b.name || 'utan namn'} · ${LEVELS[b.level] || ''}`))))) : null,
     low.length ? h('section', { class: 'card' }, h('h2', {}, 'Snart tomt'),
-      h('ul', { class: 'plain' }, low.map((b) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${where(b)} · ${b.name || 'uten navn'} (${LEVELS[b.level]})`)))) : null,
+      h('ul', { class: 'plain' }, low.map((b) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${where(b)} · ${b.name || 'utan namn'} (${LEVELS[b.level]})`)))) : null,
   );
   draw();
 }
@@ -184,9 +184,9 @@ async function renderFinder(root, key) {
         h('span', { class: 'swatch', style: swatchStyle(bead?.color) }),
         h('strong', {}, ` ${bead?.location || '–'} `),
         h('span', {}, m.label, bead && bead.name && bead.name.toLowerCase() !== (m.color || '').toLowerCase() ? ` → ${bead.name}` : ''),
-        h('span', { class: 'muted small' }, grams ? ` · trengs ca. ${num(grams)} g` : '', est?.grams != null ? ` · ≈ ${num(est.grams)} g i røret` : '',
-          !bead ? ' · ikke registrert' : !bead.location ? ' · utenfor stasjonen' : ''));
+        h('span', { class: 'muted small' }, grams ? ` · treng ca. ${num(grams)} g` : '', est?.grams != null ? ` · ≈ ${num(est.grams)} g i røret` : '',
+          !bead ? ' · ikkje registrert' : !bead.location ? ' · utanfor stasjonen' : ''));
     })),
-    !mats.length ? h('p', { class: 'empty' }, 'Oppskriften har ingen perlemengder.') : null,
+    !mats.length ? h('p', { class: 'empty' }, 'Oppskrifta har ingen perlemengder.') : null,
   );
 }

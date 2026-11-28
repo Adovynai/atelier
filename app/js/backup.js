@@ -28,7 +28,7 @@ function download(blob, name) {
  */
 export async function exportBackup({ includePdfs = false } = {}) {
   const data = {};
-  for (const s of DATA_STORES) data[s] = await db.all(s);
+  for (const s of DATA_STORES) data[s] = await db.allRaw(s); // both rooms
   const photos = await db.all('photos');
   const atts = await db.all('attachments');
   const files = [];
@@ -50,7 +50,7 @@ export async function exportBackup({ includePdfs = false } = {}) {
   const exportedAt = new Date().toISOString();
   const manifest = { app: 'beadwork', kind: 'backup', schemaVersion: SCHEMA_VERSION, exportedAt, data, photos: index, pdfsIncluded: !!includePdfs };
   files.unshift({ name: 'data.json', data: JSON.stringify(manifest) });
-  files.push({ name: 'LES-MEG.txt', data: "Sikkerhetskopi fra L'atelier de Bia.\nGjenopprett i appen: Innstillinger → «Importer fil …».\nBildene ligger i mappen «bilder» og kan åpnes uten appen.\n" });
+  files.push({ name: 'LES-MEG.txt', data: "Tryggleikskopi frå L'atelier de Bia.\nHent fram i appen: Innstillingar → «Hent fram tryggleikskopi …».\nBileta ligg i mappa «bilder» og kan opnast utan appen.\n" });
   download(makeZip(files), `atelier-sikkerhetskopi-${exportedAt.slice(0, 10)}.zip`);
   await saveSettings({ lastExport: Date.now() });
   return { photos: photos.length, pdfs: includePdfs ? atts.filter((a) => a.blob).length : 0 };
@@ -68,8 +68,8 @@ export async function readImportFile(file) {
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
   if (isZip) return planBackupFromZip(buf);
   let json;
-  try { json = JSON.parse(new TextDecoder().decode(buf)); } catch { throw new Error('Filen kunne ikke leses (verken ZIP eller JSON).'); }
-  if (!json || json.app !== 'beadwork') throw new Error("Dette er ikke en fil fra L'atelier de Bia.");
+  try { json = JSON.parse(new TextDecoder().decode(buf)); } catch { throw new Error('Fila kunne ikkje lesast (verken ZIP eller JSON).'); }
+  if (!json || json.app !== 'beadwork') throw new Error("Dette er ikkje ei fil frå L'atelier de Bia.");
   if (json.kind === 'bundle') return planBundle(json);
   return planLegacyBackup(json);
 }
@@ -77,10 +77,10 @@ export async function readImportFile(file) {
 function planBackupFromZip(buf) {
   const files = readZip(buf);
   const manifestBytes = files.get('data.json');
-  if (!manifestBytes) throw new Error('Sikkerhetskopien mangler data.json.');
+  if (!manifestBytes) throw new Error('Tryggleikskopien manglar data.json.');
   const json = JSON.parse(new TextDecoder().decode(manifestBytes));
-  if (json.app !== 'beadwork' || json.kind !== 'backup') throw new Error('Filen er ikke en sikkerhetskopi fra appen.');
-  if ((json.schemaVersion || 0) > SCHEMA_VERSION) throw new Error('Sikkerhetskopien er laget av en nyere versjon av appen. Oppdater appen først.');
+  if (json.app !== 'beadwork' || json.kind !== 'backup') throw new Error('Fila er ikkje ein tryggleikskopi frå appen.');
+  if ((json.schemaVersion || 0) > SCHEMA_VERSION) throw new Error('Tryggleikskopien er laga av ein nyare versjon av appen. Oppdater appen først.');
   const photos = [];
   for (const p of json.photos || []) {
     const data = files.get(p.file);
@@ -97,7 +97,7 @@ function planBackupFromZip(buf) {
 }
 
 function planLegacyBackup(json) {
-  if (!json.data) throw new Error('Filen mangler innhold.');
+  if (!json.data) throw new Error('Fila manglar innhald.');
   const { data, photos } = upgradeLegacyBackup(json);
   return planRestore(data, photos, json.exportedAt);
 }
@@ -112,9 +112,9 @@ function planRestore(rawData, photos, exportedAt, pdfs = new Map()) {
   const summary = {
     exportedAt,
     counts: {
-      'dagbokinnlegg': data.journal.length, 'bilder': photos.length, 'oppskrifter': data.recipes.length,
-      'prosjekter': data.projects.length, 'perler': data.beads.length, 'utstyr': data.supplies.length,
-      'inspirasjoner': data.inspiration.length, 'PDF-er': pdfs.size,
+      'dagbokinnlegg': data.journal.length, 'bilete': photos.length, 'oppskrifter': data.recipes.length,
+      'prosjekt': data.projects.length, 'perler': data.beads.length, 'utstyr': data.supplies.length,
+      'inspirasjoner': data.inspiration.length, 'PDF-ar': pdfs.size,
     },
     pdfsMissing: data.attachments.filter((a) => !pdfs.has(a.id)).length,
     dropped,
@@ -125,7 +125,7 @@ function planRestore(rawData, photos, exportedAt, pdfs = new Map()) {
     // Everything in one transaction: either the whole backup is restored, or nothing changes.
     apply: () => db.tx(STORES, (st) => {
       for (const s of STORES) st[s].clear();
-      for (const s of DATA_STORES) for (const rec of data[s]) st[s].put(rec);
+      for (const s of DATA_STORES) for (const rec of data[s] || []) st[s].put(rec);
       for (const p of photos) st.photos.put({ id: p.id, blob: p.blob, createdAt: p.createdAt || Date.now() });
       for (const a of data.attachments) st.attachments.put({ ...a, blob: pdfs.get(a.id) || null });
     }),
@@ -150,7 +150,7 @@ async function planBundle(json) {
     const blob = photoBlobFromDataUrl(raw.photo);
     incoming.push({ r: { ...r, origin: { bundleId, revision: r.revision }, editedByUser: false }, blob });
   }
-  if (!incoming.length) throw new Error('Pakken inneholder ingen gyldige oppskrifter.');
+  if (!incoming.length) throw new Error('Pakken inneheld ingen gyldige oppskrifter.');
   const added = [], updated = [], unchanged = [], skipped = [];
   for (const x of incoming) {
     const cur = await db.get('recipes', x.r.id);
@@ -181,9 +181,9 @@ export async function downloadAppCopy() {
   const files = [];
   for (const path of list) {
     const res = await fetch(path, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`Kunne ikke hente ${path}`);
+    if (!res.ok) throw new Error(`Kunne ikkje hente ${path}`);
     files.push({ name: `atelier/${path}`, data: new Uint8Array(await res.arrayBuffer()) });
   }
-  files.push({ name: 'atelier/LES-MEG.txt', data: "Kopi av appen L'atelier de Bia.\nSe docs/gjenoppretting.md i prosjektmappen for hvordan den publiseres på nytt.\nFor å teste lokalt: åpne mappen i en terminal og kjør «python3 -m http.server», gå til http://localhost:8000\n" });
+  files.push({ name: 'atelier/LES-MEG.txt', data: "Kopi av appen L'atelier de Bia.\nSjå docs/gjenoppretting.md i prosjektmappa for korleis han blir publisert på nytt.\nFor å teste lokalt: opne mappa i ein terminal og kjør «python3 -m http.server», gå til http://localhost:8000\n" });
   download(makeZip(files), `atelier-app-${new Date().toISOString().slice(0, 10)}.zip`);
 }

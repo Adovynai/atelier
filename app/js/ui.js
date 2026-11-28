@@ -20,7 +20,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 export function fmtDate(iso) {
   if (!iso) return '';
   const d = new Date(iso + 'T12:00:00');
-  return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('nn-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /**
@@ -53,7 +53,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', onDelete = fa
       // Colour fields can offer ready-made swatches; tapping one also fills an empty name field.
       if (f.type === 'color' && f.presets) {
         const el = input;
-        const row = h('div', { class: 'presets', role: 'group', 'aria-label': 'Vanlige farger' }, f.presets.map(([label, hex]) => h('button', {
+        const row = h('div', { class: 'presets', role: 'group', 'aria-label': 'Vanlege fargar' }, f.presets.map(([label, hex]) => h('button', {
           type: 'button', class: 'preset', style: `--c:${hex}`, title: label, 'aria-label': label,
           onclick: (e) => {
             el.value = hex;
@@ -62,7 +62,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', onDelete = fa
             row.querySelectorAll('.preset').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
           },
         })));
-        form.append(row, h('p', { class: 'muted small presets-hint' }, 'Trykk en farge, eller bruk fargevelgeren for en annen.'));
+        form.append(row, h('p', { class: 'muted small presets-hint' }, 'Trykk ein farge, eller bruk fargeveljaren for ein annan.'));
       }
     }
 
@@ -110,7 +110,7 @@ export async function downscale(file, maxPx = 1280, quality = 0.82) {
   c.height = Math.round(bmp.height * s);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close?.();
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Kunne ikke lagre bildet.'))), 'image/jpeg', quality));
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Kunne ikkje lagre biletet.'))), 'image/jpeg', quality));
 }
 
 /** Only http(s) links are ever rendered as links. */
@@ -129,7 +129,7 @@ export function mount(root, ...children) {
 }
 
 /** Sub-page header: back link to home, title, optional action button. */
-export function pageHeader(title, action = null, back = { href: '#/', label: 'Hjem' }) {
+export function pageHeader(title, action = null, back = { href: '#/', label: 'Heim' }) {
   return [
     h('a', { class: 'back', href: back.href }, '‹ ' + back.label),
     h('div', { class: 'title-row' }, h('h1', {}, title), action),
@@ -214,7 +214,7 @@ export async function copyText(text, title = 'Kopier') {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
   const ta = h('textarea', { rows: 10, readonly: true }, text);
   const dlg = h('dialog', { class: 'sheet' }, h('div', { class: 'form' }, h('h2', {}, title),
-    h('p', { class: 'muted small' }, 'Marker teksten og kopier den.'), ta,
+    h('p', { class: 'muted small' }, 'Merk teksten og kopier han.'), ta,
     h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: () => { dlg.close(); dlg.remove(); } }, 'Lukk'))));
   document.body.append(dlg);
   dlg.showModal();
