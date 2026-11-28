@@ -18,15 +18,17 @@ Each store uses `id` as its keyPath. All imports pass through `js/sanitize.js` (
 
 ## Rooms (v6)
 
-Shared stores – `recipes`, `projects`, `journal`, `inspiration`, `notes`, `shopping` – may carry `atelier: 'strikk'`; a record without it belongs to the bead room. `db.all()` returns only the current room's records and `db.put()` stamps new ones; `db.allRaw()` (backup, migrations) sees everything. Room-specific stores: `beads`, `supplies` (beads); `yarns`, `yarnStock`, `needles` (knitting). `photos` and `attachments` are linked by id and need no room.
+Shared stores – `recipes`, `projects`, `journal`, `inspiration`, `notes`, `shopping`, `supplies` – may carry `atelier: 'strikk'`; a record without it belongs to the bead room. `db.all()` returns only the current room's records and `db.put()` stamps new ones; `db.allRaw()` (backup, migrations) sees everything. Room-specific stores: `beads` (beads); `yarns`, `yarnStock`, `needles` (knitting). `photos` and `attachments` are linked by id and need no room.
 
 | Store | Fields (knitting, phase 2) |
 |---|---|
 | `yarns` | brand, name, fibre, weightClass, ballGrams, ballMetres, needleMm, gauge, care, url, photoId, notes |
 | `yarnStock` | yarnId, colourCode, colourName, color, lot (fargeparti), grams, photoId (label), purchased, notes |
-| `needles` | kind (`circular` \| `dpn` \| `set` \| `other`), mm, cm, material, brand, count, system, tipsMm[], cablesCm[], name, notes |
+| `needles` | kind (`set` \| `circular` \| `dpn` \| `straight` \| `crochet` \| `other`), mm, cm, material, brand, count, system, tipsMm[], cablesCm[], name, notes |
 
-Settings: `lastAtelier`, `showBoth`.
+| `supplies` (strikk) | category (`marker` \| `tool` \| `notion` \| `blocking` \| `other`), name, spec, have, location, notes |
+
+Settings: `lastAtelier`, `showBoth` (no longer used; the room switch is always shown).
 
 ## Backup format (ZIP)
 

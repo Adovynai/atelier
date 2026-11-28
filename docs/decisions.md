@@ -118,3 +118,8 @@
 - «Forsterkning» heiter «Forsterking» (nynorskforma).
 - Strikkestugu-dedikasjonen er signert «Jol 2026»; perlerommet held på «Noël 2026».
 - Oppskriftspakken er revisjon 5 (bundleVersion 5): teksten blir konvertert med `private/tools/nynorsk.py` i generatoren. Fargenamna i pakken følgjer dei nynorske førehandsfargane (kvit, grøn).
+
+## Garn og pinnar – 28.11
+- Biblioteket i strikkestugu har tre faner: Garn (garntype → fargar med fargeparti og mengd i nøste/gram/meter, ± eitt nøste), Pinnar (sett med utskiftbare tuppar som eitt sett med tuppar og kablar; faste rundpinnar, strømpepinnar, rette pinnar, heklenåler; visning «Etter storleik») og Utstyr.
+- `supplies` er no delt mellom romma (som oppskrifter og dagbok): perleutstyr utan `atelier`, strikkeutstyr med `atelier: 'strikk'`.
+- Romvelgjaren (HERBARIUM · STRIKKESTUGU) visest no alltid, òg i perlerommet.

@@ -13,7 +13,7 @@ export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'not
  * and new records are stamped with it, here and nowhere else, so a view can't
  * show the other room's data by mistake. Backup and restore use the raw calls.
  */
-export const SCOPED = new Set(['recipes', 'projects', 'journal', 'inspiration', 'notes', 'shopping']);
+export const SCOPED = new Set(['recipes', 'projects', 'journal', 'inspiration', 'notes', 'shopping', 'supplies']);
 let currentAtelier = 'perler';
 export const setAtelier = (id) => { currentAtelier = id === 'strikk' ? 'strikk' : 'perler'; };
 export const getAtelier = () => currentAtelier;

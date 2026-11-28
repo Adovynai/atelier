@@ -12,7 +12,7 @@ async def main():
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(U+'#/recipes'); await pg.click('button:has-text("+ Ny")'); await pg.set_input_files('dialog input[type=file]', BUNDLE); await pg.wait_for_timeout(1500)
         await pg.goto(U+'#/journal'); await pg.click('text=+ Nytt'); await pg.set_input_files('dialog input[name=photo]','/tmp/p0.jpg'); await pg.fill('dialog input[name=title]','Prestekrage'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(600)
-        await pg.goto(U); await pg.wait_for_selector('.hero'); print('switch hidden in bead room:', await pg.locator('.room-switch').count() == 0)
+        await pg.goto(U); await pg.wait_for_selector('.hero'); print('switch shown in bead room:', await pg.locator('.room-switch').count() == 1)
         await pg.screenshot(path='/tmp/hd/r-perler-home.png', full_page=True)
         await pg.goto(U+'?rom=strikk'); await pg.wait_for_selector('.room-switch'); await pg.wait_for_timeout(600)
         print('room:', await pg.evaluate('document.documentElement.dataset.atelier'), await pg.inner_text('h1'))

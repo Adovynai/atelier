@@ -83,11 +83,9 @@ export async function render(root) {
   const go = async (id) => { if (id !== room) { await switchAtelier(id); render(root); window.scrollTo(0, 0); } };
   // The room switch sits where the catalogue line is: quiet, but always there.
   // Hidden until strikkestugu is ready, except inside it (so there is always a way back).
-  const catalogue = settings.showBoth || room === 'strikk'
-    ? h('nav', { class: 'room-switch catalogue', 'aria-label': 'Rom' },
+  const catalogue = h('nav', { class: 'room-switch catalogue', 'aria-label': 'Rom' },
         Object.values(ATELIERS).map((x, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true' }, ' · ') : null,
-          h('button', { type: 'button', class: x.id === room ? 'on' : '', 'aria-current': x.id === room ? 'page' : null, onclick: () => go(x.id) }, x.short.toUpperCase())]))
-    : h('p', { class: 'catalogue' }, A.catalogue);
+          h('button', { type: 'button', class: x.id === room ? 'on' : '', 'aria-current': x.id === room ? 'page' : null, onclick: () => go(x.id) }, x.short.toUpperCase())]));
 
   const tiles = room === 'strikk'
     ? h('nav', { class: 'actions-grid', 'aria-label': 'Hovudval' },

@@ -18,7 +18,7 @@ const ids = (v) => arr(v).filter(idOk);
 const strs = (v, max = 400) => arr(v).map((x) => str(x, max)).filter(Boolean);
 
 const LEVELS = ['full', 'half', 'low', 'empty', 'unknown'];
-const SUPPLY_CATS = ['wire', 'stem', 'thread', 'floss', 'tape', 'needle', 'findings', 'tool', 'other'];
+const SUPPLY_CATS = ['wire', 'stem', 'thread', 'floss', 'tape', 'needle', 'findings', 'tool', 'other', 'marker', 'notion', 'blocking'];
 const RECIPE_LEVELS = ['', 'beginner', 'intermediate', 'advanced'];
 const STATUS = ['idea', 'active', 'done'];
 
@@ -97,7 +97,7 @@ export const clean = {
     lot: str(k.lot, 60), grams: Math.max(0, nr(k.grams)), photoId: id(k.photoId) || null, purchased: str(k.purchased, 20), notes: str(k.notes, 4000), updatedAt: ts(k.updatedAt),
   }),
   needle: (n) => ({
-    id: id(n.id), kind: oneOf(n.kind, ['circular', 'dpn', 'set', 'other'], 'other'), mm: nr(n.mm) || undefined, cm: nr(n.cm) || undefined,
+    id: id(n.id), kind: oneOf(n.kind, ['circular', 'dpn', 'set', 'straight', 'crochet', 'other'], 'other'), mm: nr(n.mm) || undefined, cm: nr(n.cm) || undefined,
     material: str(n.material, 80), brand: str(n.brand, 80), count: Math.max(0, Math.round(nr(n.count, 1))), system: str(n.system, 120),
     tipsMm: arr(n.tipsMm).map((x) => nr(x)).filter((x) => x > 0).slice(0, 40), cablesCm: arr(n.cablesCm).map((x) => nr(x)).filter((x) => x > 0).slice(0, 40),
     name: str(n.name, 200), notes: str(n.notes, 2000), updatedAt: ts(n.updatedAt),

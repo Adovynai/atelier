@@ -16,7 +16,7 @@ const DEFAULTS = {
   techniquesSeeded: false,
   backupPdfs: false,
   lastAtelier: 'perler', // the room she was in last time
-  showBoth: false,       // show the room switch on the home page (turned on when strikkestugu is ready)
+  showBoth: false,       // no longer used: the room switch is always shown (kept so old backups stay valid)
 };
 
 export async function getSettings() {
