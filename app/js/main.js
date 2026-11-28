@@ -41,4 +41,13 @@ navigator.storage?.persist?.();
 
 // Offline support. Skipped on localhost so caching doesn't interfere with development.
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
-if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && !isLocal) {
+  // updateViaCache 'none': always check the server for a new sw.js and assets.js.
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  // When a new version takes over, reload once so old and new files are never mixed.
+  let reloaded = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+}
