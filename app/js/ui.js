@@ -168,3 +168,74 @@ export function chooseDialog({ title, options, cancelLabel = 'Avbryt' }) {
     dlg.showModal();
   });
 }
+
+/** Save a Blob as a file (works without the share sheet). */
+export function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+/**
+ * Share a file through the phone's share sheet where supported (photos, messages,
+ * Files, Books …); otherwise download it. Resolves to 'shared' | 'downloaded' | 'cancelled'.
+ */
+export async function shareOrDownload(blob, name, title = '') {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return 'shared'; } catch (e) {
+      if (e?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  download(blob, name);
+  return 'downloaded';
+}
+
+/** Copy text; falls back to a dialog with the text selected. Resolves true if copied. */
+export async function copyText(text, title = 'Kopier') {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+  const ta = h('textarea', { rows: 10, readonly: true }, text);
+  const dlg = h('dialog', { class: 'sheet' }, h('div', { class: 'form' }, h('h2', {}, title),
+    h('p', { class: 'muted small' }, 'Marker teksten og kopier den.'), ta,
+    h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: () => { dlg.close(); dlg.remove(); } }, 'Lukk'))));
+  document.body.append(dlg);
+  dlg.showModal();
+  ta.select();
+  return false;
+}
+
+/** Short message at the bottom of the screen, optionally with one action («Angre»). */
+let toastTimer;
+export function toast(message, actionLabel = null, onAction = null, ms = 6000) {
+  document.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  const el = h('div', { class: 'toast', role: 'status' }, h('span', {}, message),
+    actionLabel ? h('button', { type: 'button', class: 'link', onclick: () => { el.remove(); onAction?.(); } }, actionLabel) : null);
+  document.body.append(el);
+  toastTimer = setTimeout(() => el.remove(), ms);
+}
+export const clearToast = () => document.querySelector('.toast')?.remove();
+
+/** Ask for a whole number between min and max. Resolves to the number or null. */
+export async function askNumber({ title, label, value = 0, min = 0, max = 999, intro = null }) {
+  const v = await formDialog({
+    title, intro, submitLabel: 'OK',
+    fields: [{ name: 'n', label: `${label} (${min}–${max})`, type: 'number', min, max, value: String(value), inputmode: 'numeric' }],
+  });
+  if (!v) return null;
+  const n = Math.round(+v.n);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
+}
+
+/** Case- and accent-tolerant text for searching («Ø» and «ø» match; «é» matches «e»). */
+export const fold = (s = '') => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('nb');
+
+/** Navigate to a route; re-renders even when it is the page already shown. */
+export function go(hash) {
+  if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash = hash;
+}

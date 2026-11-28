@@ -5,7 +5,7 @@ import { makeZip, readZip } from './zip.js';
 import { cleanStores, clean, photoBlobFromDataUrl, upgradeLegacyBackup } from './sanitize.js';
 import { saveSettings } from './store.js';
 
-const DATA_STORES = STORES.filter((s) => s !== 'photos');
+const DATA_STORES = STORES.filter((s) => s !== 'photos' && s !== 'attachments');
 const ext = (type) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 
 function download(blob, name) {
@@ -20,10 +20,17 @@ function download(blob, name) {
 
 // ---------- Export ----------
 
-export async function exportBackup() {
+/**
+ * includePdfs: PDF attachments are large (often 15–20 MB each) and can always be
+ * attached again from the original files, so they are left out unless asked for.
+ * Their metadata and recipe links are always kept; re-attaching the same file
+ * restores every link.
+ */
+export async function exportBackup({ includePdfs = false } = {}) {
   const data = {};
   for (const s of DATA_STORES) data[s] = await db.all(s);
   const photos = await db.all('photos');
+  const atts = await db.all('attachments');
   const files = [];
   const index = [];
   for (const p of photos) {
@@ -31,13 +38,22 @@ export async function exportBackup() {
     files.push({ name, data: new Uint8Array(await p.blob.arrayBuffer()) });
     index.push({ id: p.id, file: name, type: p.blob.type || 'image/jpeg', createdAt: p.createdAt });
   }
+  data.attachments = [];
+  for (const a of atts) {
+    const { blob, ...meta } = a;
+    if (includePdfs && blob) {
+      meta.file = `vedlegg/${a.id}.pdf`;
+      files.push({ name: meta.file, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    data.attachments.push(meta);
+  }
   const exportedAt = new Date().toISOString();
-  const manifest = { app: 'beadwork', kind: 'backup', schemaVersion: SCHEMA_VERSION, exportedAt, data, photos: index };
+  const manifest = { app: 'beadwork', kind: 'backup', schemaVersion: SCHEMA_VERSION, exportedAt, data, photos: index, pdfsIncluded: !!includePdfs };
   files.unshift({ name: 'data.json', data: JSON.stringify(manifest) });
   files.push({ name: 'LES-MEG.txt', data: "Sikkerhetskopi fra L'atelier de Bia.\nGjenopprett i appen: Innstillinger → «Importer fil …».\nBildene ligger i mappen «bilder» og kan åpnes uten appen.\n" });
   download(makeZip(files), `atelier-sikkerhetskopi-${exportedAt.slice(0, 10)}.zip`);
   await saveSettings({ lastExport: Date.now() });
-  return { photos: photos.length };
+  return { photos: photos.length, pdfs: includePdfs ? atts.filter((a) => a.blob).length : 0 };
 }
 
 // ---------- Reading a file ----------
@@ -71,7 +87,13 @@ function planBackupFromZip(buf) {
     if (!data || !/^image\/(jpeg|png|webp)$/.test(p.type || 'image/jpeg') || !/^[\w.:\-]{1,120}$/.test(p.id)) continue;
     photos.push({ id: p.id, blob: new Blob([data.slice()], { type: p.type || 'image/jpeg' }), createdAt: p.createdAt });
   }
-  return planRestore(json.data, photos, json.exportedAt);
+  // PDFs included in the ZIP (optional); entries without a file are restored as links waiting for the PDF.
+  const pdfs = new Map();
+  for (const a of json.data?.attachments || []) {
+    const bytes = typeof a.file === 'string' ? files.get(a.file) : null;
+    if (bytes && bytes[0] === 0x25 && bytes[1] === 0x50) pdfs.set(a.id, new Blob([bytes.slice()], { type: 'application/pdf' })); // "%P"
+  }
+  return planRestore(json.data, photos, json.exportedAt, pdfs);
 }
 
 function planLegacyBackup(json) {
@@ -80,18 +102,21 @@ function planLegacyBackup(json) {
   return planRestore(data, photos, json.exportedAt);
 }
 
-function planRestore(rawData, photos, exportedAt) {
+function planRestore(rawData, photos, exportedAt, pdfs = new Map()) {
   const { data, dropped } = cleanStores(rawData);
   // Drop photo references that point nowhere.
   const photoIds = new Set(photos.map((p) => p.id));
   for (const j of data.journal) j.photoIds = j.photoIds.filter((id) => photoIds.has(id));
   for (const r of data.recipes) if (r.photoId && !photoIds.has(r.photoId)) delete r.photoId;
+  for (const i of data.inspiration) if (i.photoId && !photoIds.has(i.photoId)) i.photoId = null;
   const summary = {
     exportedAt,
     counts: {
       'dagbokinnlegg': data.journal.length, 'bilder': photos.length, 'oppskrifter': data.recipes.length,
       'prosjekter': data.projects.length, 'perler': data.beads.length, 'utstyr': data.supplies.length,
+      'inspirasjoner': data.inspiration.length, 'PDF-er': pdfs.size,
     },
+    pdfsMissing: data.attachments.filter((a) => !pdfs.has(a.id)).length,
     dropped,
   };
   return {
@@ -102,6 +127,7 @@ function planRestore(rawData, photos, exportedAt) {
       for (const s of STORES) st[s].clear();
       for (const s of DATA_STORES) for (const rec of data[s]) st[s].put(rec);
       for (const p of photos) st.photos.put({ id: p.id, blob: p.blob, createdAt: p.createdAt || Date.now() });
+      for (const a of data.attachments) st.attachments.put({ ...a, blob: pdfs.get(a.id) || null });
     }),
   };
 }

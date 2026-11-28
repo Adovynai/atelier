@@ -2,7 +2,7 @@
 // recipe bundles). Unknown fields are dropped; links, colours, ids and photos
 // are checked. Nothing here touches the database.
 import { safeUrl, safeColor } from './ui.js';
-import { dataUrlToBlob, slugRole } from './db.js';
+import { dataUrlToBlob, slugRole, ideaToInspiration } from './db.js';
 
 const str = (v, max = 20000) => (v == null ? '' : String(v)).slice(0, max);
 const opt = (v, max) => (v == null || v === '' ? undefined : str(v, max));
@@ -45,6 +45,7 @@ export const clean = {
     id: id(c.id) || slugRole(str(c.name, 80)) || 'del', name: str(c.name, 200), qtyPerUnit: Math.max(1, Math.round(nr(c.qtyPerUnit, 1))),
     facts: strs(c.facts), roles: ids(c.roles), instructions: str(c.instructions, 20000),
     pages: str(c.pages, 60), warning: str(c.warning, 1000), recipeId: id(c.recipeId) || undefined,
+    techniques: ids(c.techniques).slice(0, 6),
   }),
   material: (m) => ({
     role: id(m.role) || slugRole(str(m.label || m.color, 80)), label: str(m.label || m.color, 200),
@@ -64,10 +65,12 @@ export const clean = {
     revision: Math.max(1, Math.round(nr(r.revision, 1))),
     origin: r.origin && id(r.origin.bundleId) ? { bundleId: r.origin.bundleId, revision: Math.max(1, Math.round(nr(r.origin.revision, 1))) } : undefined,
     editedByUser: bool(r.editedByUser), reference: bool(r.reference), updatedAt: ts(r.updatedAt),
+    kind: r.kind === 'technique' ? 'technique' : undefined, placeholder: bool(r.placeholder),
+    sourceFile: opt(r.sourceFile, 300),
   }),
   note: (n) => ({ id: id(n.id), recipeId: id(n.recipeId), componentId: id(n.componentId) || '', text: str(n.text, 10000), updatedAt: ts(n.updatedAt) }),
   project: (p) => ({
-    id: id(p.id), name: str(p.name, 200), status: oneOf(p.status, STATUS, 'idea'), notes: str(p.notes, 10000),
+    id: id(p.id), name: str(p.name, 200), status: oneOf(p.status, STATUS, 'active'), notes: str(p.notes, 10000),
     items: arr(p.items).map((i) => ({ id: id(i.id) || `i-${Math.random().toString(36).slice(2)}`, text: str(i.text, 400), done: !!i.done, recipeId: id(i.recipeId) || undefined })),
     recipeId: id(p.recipeId) || undefined, qty: Math.max(1, Math.round(nr(p.qty, 1))),
     assignments: Object.fromEntries(Object.entries(p.assignments || {}).filter(([k, v]) => idOk(k) && idOk(v))),
@@ -78,18 +81,36 @@ export const clean = {
       supplyNeeds: arr(p.snapshot.supplyNeeds).map(clean.supplyNeed),
     } : undefined,
     createdAt: ts(p.createdAt), finishedAt: ts(p.finishedAt) || null, updatedAt: ts(p.updatedAt),
+    workIndex: Math.max(0, Math.round(nr(p.workIndex))), workComp: id(p.workComp) || undefined,
+    inspirationId: id(p.inspirationId) || undefined,
+    collection: p.collection && typeof p.collection === 'object' ? { tracked: !!p.collection.tracked, given: Math.max(0, Math.round(nr(p.collection.given))) } : undefined,
+    uses: arr(p.uses).map((u) => ({ projectId: id(u.projectId), componentId: id(u.componentId), n: Math.max(1, Math.round(nr(u.n, 1))) })).filter((u) => u.projectId && u.componentId),
+  }),
+  inspiration: (i) => ({
+    id: id(i.id), title: str(i.title, 200), note: str(i.note, 4000), url: safeUrl(i.url) || '',
+    photoId: id(i.photoId) || null, recipeId: id(i.recipeId) || null, createdAt: ts(i.createdAt), updatedAt: ts(i.updatedAt),
+  }),
+  /** Attachment metadata (the PDF itself travels as a separate file in the backup ZIP). */
+  attachment: (a) => ({
+    id: id(a.id), name: str(a.name, 300) || 'mønster.pdf', size: Math.max(0, Math.round(nr(a.size))),
+    type: 'application/pdf', recipeIds: ids(a.recipeIds), createdAt: ts(a.createdAt),
   }),
   shopping: (s) => ({ id: id(s.id), text: str(s.text, 400), done: !!s.done, createdAt: ts(s.createdAt) }),
   settings: (s) => ({
     id: 'app', rows: Math.min(26, Math.max(1, Math.round(nr(s.rows, 6)))), cols: Math.min(30, Math.max(1, Math.round(nr(s.cols, 10)))),
     lastExport: ts(s.lastExport) || null, firstUse: ts(s.firstUse) || null, lastChangeAt: ts(s.lastChangeAt) || null,
     cmPerGram: nr(s.cmPerGram, 13) || 13, beadsPerCm: nr(s.beadsPerCm, 8) || 8, tubeCapacity: s.tubeCapacity === '' ? '' : nr(s.tubeCapacity, '') || '',
+    favorites: ids(s.favorites).slice(0, 500), recent: ids(s.recent).slice(0, 6),
+    readPos: Object.fromEntries(Object.entries(s.readPos && typeof s.readPos === 'object' ? s.readPos : {}).filter(([k, v]) => idOk(k) && idOk(v)).slice(-60)),
+    textSize: oneOf(s.textSize, ['normal', 'stor', 'ekstra'], 'normal'), seasonal: s.seasonal !== false,
+    techniquesSeeded: !!s.techniquesSeeded, backupPdfs: !!s.backupPdfs,
   }),
 };
 
 const STORE_CLEANERS = {
   beads: clean.bead, supplies: clean.supply, journal: clean.entry, recipes: clean.recipe,
   notes: clean.note, projects: clean.project, shopping: clean.shopping, settings: clean.settings,
+  inspiration: clean.inspiration, attachments: clean.attachment,
 };
 
 /** Clean every record of every known store; records without a valid id are dropped. */
@@ -104,6 +125,9 @@ export function cleanStores(data) {
       if (c.id) out[store].push(c); else dropped.push(store);
     }
   }
+  // Backups from before v5 may hold «idé» projects: they become inspiration entries.
+  for (const p of out.projects.filter((x) => x.status === 'idea')) out.inspiration.push(clean.inspiration(ideaToInspiration(p)));
+  out.projects = out.projects.filter((x) => x.status !== 'idea');
   return { data: out, dropped: dropped.length };
 }
 

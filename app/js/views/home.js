@@ -4,6 +4,7 @@ import { backupOverdue } from '../store.js';
 import { editEntry, sortedEntries, entryHref, plateNo, mountedPhoto, shortDate, firstPhoto } from './journal.js';
 import { ensureSnapshot, progressOf } from '../model.js';
 import { photoImg } from '../photos.js';
+import { seasonSprig } from '../seasons.js';
 
 const THUMBS = 3; // smaller plates under the featured entry
 
@@ -53,8 +54,9 @@ export async function render(root) {
 
   mount(root,
     h('header', { class: 'hero' },
+      seasonSprig(),
       h('p', { class: 'catalogue' }, 'HERBARIUM · SAMLING I'),
-      h('h1', {}, "L'atelier de Bia"),
+      h('h1', {}, h('a', { class: 'title-link', href: '#/exlibris' }, "L'atelier de Bia")),
       h('div', { class: 'subtitle-row' }, h('p', { class: 'subtitle' }, 'Fleurs de perles'))),
 
     hasData && (await backupOverdue())
@@ -93,6 +95,8 @@ export async function render(root) {
 
     h('footer', { class: 'home-footer' },
       h('a', { href: '#/settings' }, 'Innstillinger og sikkerhetskopi'),
+      ' · ',
+      h('a', { href: '#/exlibris' }, 'Ex libris'),
       h('div', { class: 'ruler', 'aria-hidden': 'true' })),
   );
 }

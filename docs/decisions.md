@@ -10,9 +10,31 @@
 - Home page journal is photo-led; notes are shown only in the diary and on the individual post.
 - Navigation: home page instead of tab bar. It shows the latest journal entries plus a button to the full journal, and buttons for new project, new recipe and the bead library.
 
+- **Hosting** (28.11): GitHub Pages from the public repo `Adovynai/atelier`, published by `.github/workflows/pages.yml` (only `app/`, after `deploy-check.sh`). Address: **https://adovynai.github.io/atelier/**. A custom domain must be set up before Bia starts using the app, or her data stays behind on the old address.
 - **v4 plan after ChatGPT review** (28.11, «Go ahead»): phases 1–3 implemented – data safety (ZIP backup, transactional restore, photos as Blobs, sanitized import, bundle revisions that never overwrite her edits), bead identity separate from tube position, project snapshots with per-component counters, and Arbeidsmodus.
 
-## Proposed (implemented with a default, confirm with Bia)
+- **Iteration 2** (28.11, second ChatGPT review, «assess before implementing»): implemented as described under «Proposed (iteration 2)». Schema v5.
+
+## Proposed (iteration 2 – implemented, confirm with Bia)
+- **Inspiration replaces «idé» projects.** «Til inspirasjon» (Prosjekter → Inspirasjon): title, photo, link, note, date, optional recipe. No needs, shopping or readiness of its own; a linked recipe shows *its* readiness as a hint. «Begynn å lage» creates an active project (`inspirationId` back-link). Old idea projects are migrated (DB upgrade and old backups). Projects now only have Pågår / Ferdig.
+- **Readiness lives on the recipe** (for one piece, using the bead choices of the latest project from that recipe). «Ikke registrert» now counts as «Bør sjekkes», not «Mangler» (unregistered ≠ missing); this also moves unassigned beads from shopping suggestions to «Bør sjekkes».
+- **«Bruk det jeg har»**: filter on the recipe list, three groups (Ingen kjente mangler / Bør sjekkes / Mangler noe). The fourth suggested group («could be made with substitutions») was dropped: it requires ranking colours. A bead used for that colour before is shown as a hint only.
+- **Substitution picker** replaces the bead dropdown: beads used for this role before (derived from project assignments – no separate substitution store), same size, then others; never ranked by colour; choosing is the confirmation. No shape/transparency fields.
+- **Teknikkheftet**: technique pages are recipes with `kind: 'technique'` (French Beading 101 included), shown in a section of Oppskrifter. The app creates six empty pages once (Grunnramme, Løkker og løkkesett, Løkker med runder, Lacing (forsterkning), Montering og feste til stilken, Stilk: floristtape og brodergarn) marked «Ikke skrevet ennå». Verified text comes from the private Henri Purnell pack (revision 3: Løkker og løkkesett, Montering, Stilk, Perlespiss, Trådpigg, Perlespinner – condensed from the guide). Grunnramme, runder and lacing stay empty: no general description in her source. Parts link to techniques (`components[].techniques`); in the pack these links are set by keyword and may need correcting. «Lacing» kept in English: no established Norwegian term in her material.
+- **Personal state in settings** (favourites, recently viewed, reading position per recipe and per Arbeidsmodus, text size, season on/off): bundles never write settings. Reading position stores a part id, not a scroll offset. Projects remember `workComp` (part id) as well as the index.
+- **Counters**: «Angre» toast after every change (restores the exact previous value); tap the number to type how many are done (clamped 0–total). «Ikke ferdig ennå» cancels the finish dialog.
+- **«Lag en kopi»** on active projects and «Lag en til» on finished ones are the same function: keeps snapshot, bead choices, own steps (unticked) and notes; resets counters, journal links, bouquet use, collection.
+- **Blomstersamlingen**, as an extension of finished projects: optional «Hold oversikt» per project, she records only «gitt bort». «I bukett» is derived from bouquet projects' `uses` (via «Bruk ferdige» on a bouquet part), so nothing is counted twice. Ferdige → Samlingen sums per flower; «Legg til blomster» creates a finished project for flowers made outside the app.
+- **PDF attachments**: own store, one record per file (SHA-256 id, never duplicated) listing its recipes, so bundles can't break links. Attaching one guide offers to link all recipes with the same `sourceFile` (set in the pack). Opened in the browser's viewer (new tab) or handed to another app via the share sheet; download as fallback. Backups leave PDFs out by default (checkbox to include); links survive, and re-attaching the same file restores them all.
+- **Herbarium** (`#/herbarium`): whole journal / one year / date range / chosen entries; cover, optional ex libris page, contents, one A4 plate per entry (plate numbers from the whole journal), optional notes and recipe line. Browser printing with `@page A4`; plus «Lagre som fil» – one self-contained HTML (fonts and photos embedded) that opens anywhere.
+- **Plate image**: Canvas, 1500 px wide, photo aspect preserved, notes off by default; share sheet, download fallback.
+- **Seasons**: one small line drawing by the title and a slightly different accent on the home page; functional screens unchanged; switch in Innstillinger.
+- **Ex libris**: tap the title or the footer link; optional page in the herbarium. Wording in `app/js/dedication.js` (proposal – change before Christmas).
+- **Shopping list**: «Kopier handleliste» / «Del handleliste» – her unticked items; suggestions only if her list is empty, marked «Forslag (ikke bekreftet)».
+- **Search** on the recipe page also searches her notes, diary, projects and inspiration (case-, accent-tolerant; «å» kept distinct).
+- **Deferred**: physical accessories (out of scope).
+
+## Proposed (iteration 1 – implemented with a default, confirm with Bia)
 - **Backup as ZIP** (data.json + bilder/) instead of one JSON file. Reminder when something has changed and the last export is more than 14 days old (was 30 days).
 - **Arbeidsmodus** (`#/arbeid/<project>` or straight from a recipe): one component at a time, big counter, key figures with cm → g/beads, colour chips with tube positions, «Må kontrolleres» warnings, her note per component, «Hold skjermen på» (Wake Lock). Counters live only here and on the project page; no timers, no step-by-step checklist.
 - **Readiness wording** is advisory: «Ingen kjente mangler» / «Bør sjekkes» / «Mangler noe», always with «Bare et råd – du kan begynne uansett».
@@ -40,11 +62,9 @@
 - **Home: «Pågår» card** (28.11) between title and journal: project in progress touched last, next step, progress, latest linked photo; «+ N til pågår». Hidden when nothing is in progress. The photo-led journal stays.
 - **Handleliste** (28.11), a library tab: own items (checklist) + live shortages derived from ideas and active projects (beads with grams missing, supplies not registered/low/empty, tools missing) + «Bør sjekkes» for tubes without a weight. Derived items clear themselves when the library is updated (no duplicate bookkeeping).
 - **Recipes have structured supply needs** (`supplyNeeds`: type + thickness), matched against supplies so that «2 mm» never matches «1,2 mm». Added to the Henri Purnell bundle; her own recipes are checked on beads only until supplies are added.
-- **Hosting**: GitHub Pages or Cloudflare Pages (free, HTTPS, no server).
 
 ## Open
 - **Her phone (iPhone or Android)** – decides how the NFC tag should behave (see `nfc-and-hosting.md`).
-- **Hosting address** (`<user>.github.io/…` vs own domain). Changing it later loses the data on the phone unless she exports and re-imports, so pick once.
 - Confirm the defaults under «Proposed» with Bia: ZIP backup, Arbeidsmodus scope, home buttons, ideas excluded from shopping.
 - Pattern ambiguities to check against the videos: lavender bud bead count (15 strung vs 10 per bud), wild grass tip (5 spikes vs 4 measurements), Garden Bouquet poppies (4 vs 5), anemone leaves (green beads not in materials list).
 - Icon (Mathieu has his own `icons/icon.svg`; may want to match the Herbarium palette).
@@ -53,7 +73,8 @@
 
 ## Tested
 - 28.11 (headless Chrome, 390 × 844): v3 → v4 migration with data; bundle import, re-import («ingenting nytt»), higher revision skips an edited recipe; `javascript:` video link and bad colour stripped; beads via grid with «Lagre og neste», weight cleared on level change; «Begynn å lage» → Arbeidsmodus counters, conversions, notes; work from recipe → «Lagre som prosjekt»; finish → journal; Finn perlene; shopping suggestions; ZIP export → restore in a fresh browser (all store counts match, photos shown); corrupt file leaves data unchanged; legacy v3 JSON import; app-copy download.
-- Not yet tested on a real phone: install, offline, NFC, wake lock, storage persistence.
+- 28.11 iteration 2 (headless Chrome 390 × 844 / 360 × 740): v4 → v5 migration in place (idea project → inspiration, data kept, technique pages seeded); restore of a v4 ZIP and of a legacy JSON with an idea project; favourites, recently viewed, reading position + «Til start», text size persisted (no horizontal overflow at «Ekstra stor»); note search; «Bruk det jeg har»; inspiration from recipe and standalone (javascript: link dropped); counter «Angre» and typed count; substitution picker incl. history; «Lag en kopi»; collection (given away, bouquet use 3 of 4, numbers consistent in project, bouquet and Samlingen); shopping list copied to clipboard; PDF attach (7 recipes linked, non-PDF rejected), page link in Arbeidsmodus; backup with/without PDFs, restore both, re-attach restores links; herbarium preview (5 pages), printed PDF (A4) and HTML file (fonts + photos embedded); plate image 1500 × 2062; ex libris; season sprig. No JavaScript errors.
+- Not yet tested on a real phone: install, offline, NFC, wake lock, storage persistence; iteration 2: PDF opening in the home-screen app (iOS especially), printing/«Lagre som PDF» from the phone, share sheet with files, clipboard, font rendering in the plate image, backups of ~40 MB with PDFs.
 
 ## Rejected
 - Typed technique schema for recipes (loops, rows, frames as structured data): too heavy to enter by hand; components with free-text key figures cover it.

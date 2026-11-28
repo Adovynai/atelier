@@ -24,7 +24,13 @@ Bruk en app som «NFC Tools»: Skriv → Legg til post → URL → appens adress
 ## 5. Legge inn en oppskrift selv
 Oppskrifter → **Ny oppskrift**. Fyll inn navn, bilde, farger med omtrent hvor mange gram én blomst bruker, og delene (f.eks. kronblader × 5, blader × 2, montering) med nøkkeltall og fremgangsmåte. Da fungerer arbeidsmodus, tellere og handleliste som for de andre oppskriftene.
 
-## 6. Oppskriftspakker
+## 6. Mønster-PDF-er
+PDF-ene som er lagt ved oppskriftene ligger bare på telefonen. De er ikke med i sikkerhetskopien med mindre du krysser av for «Ta med mønster-PDF-ene» (filen blir da mye større). Uten dem husker appen likevel hvilke oppskrifter som hørte til hvilken fil: åpne en av oppskriftene og velg «Legg til PDF-en igjen» med den samme filen, så kobles alle på nytt.
+
+## 7. Herbariet
+Dagbok → «Herbarium» lager en utskriftsvennlig samling (A4). «Lagre som fil» gir én HTML-fil med bildene inni, som kan åpnes og skrives ut i hvilken som helst nettleser – også uten appen. Den er en ekstra kopi av dagboken, men kan ikke importeres tilbake.
+
+## 8. Oppskriftspakker
 Oppskrifter fra kjøpte mønstre kommer som en JSON-fil («oppskriftspakke») og importeres via Innstillinger → Importer fil. Hvis en ny versjon av pakken kommer, oppdateres bare oppskrifter du **ikke** har endret selv. Dine egne notater berøres aldri.
 
 Oppskriftspakker fra kjøpte mønstre er kun til personlig bruk – ikke del dem eller legg dem ut på nett.

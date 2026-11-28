@@ -1,4 +1,4 @@
-# Data model (IndexedDB `beadwork`, v4)
+# Data model (IndexedDB `beadwork`, v5)
 
 Each store uses `id` as its keyPath. All imports pass through `js/sanitize.js` (field whitelists, `#rrggbb` colours only, http(s) links only, id pattern `[\w.:-]{1,120}`).
 
@@ -8,23 +8,26 @@ Each store uses `id` as its keyPath. All imports pass through `js/sanitize.js` (
 | `photos`   | `ph-<entry>` / `rp-<recipe>` / uuid | blob (JPEG ≤ 1280 px), createdAt. Referenced by id; loaded lazily. |
 | `supplies` | uuid or `std-*` | category (`wire` \| `stem` \| `thread` \| `floss` \| `tape` \| `needle` \| `findings` \| `tool` \| `other`), name, spec, colorName, color, level, have (tools), location, notes, updatedAt |
 | `journal`  | uuid | date, title, text, photoIds `[id]`, projectId, updatedAt |
-| `recipes`  | uuid, `r-<uuid>` or `<bundle>-*` | name, collection, level, yields, technique, photoId, video, source, **materials** `[{role, label, color, gramsPerUnit}]`, **components** `[{id, name, qtyPerUnit, roles, facts[], instructions, pages, warning}]`, supplyNeeds `[{category, spec, label}]`, materialsText (free-text supplies), parts (bouquets), steps (legacy free text, only when there are no components), warnings `[text]`, reference (true = technique page, no project buttons), origin `{bundleId, revision}`, editedByUser, updatedAt |
+| `recipes`  | uuid, `r-<uuid>` or `<bundle>-*` | name, collection, level, yields, technique, photoId, video, source, **materials** `[{role, label, color, gramsPerUnit}]`, **components** `[{id, name, qtyPerUnit, roles, facts[], instructions, pages, warning}]`, supplyNeeds `[{category, spec, label}]`, materialsText (free-text supplies), parts (bouquets), steps (legacy free text, only when there are no components), warnings `[text]`, reference (old flag for the technique overview), kind (`technique` for Teknikkheftet pages), placeholder (empty technique page created by the app), sourceFile (PDF file name the recipe comes from), origin `{bundleId, revision}` (`atelier` for the app's own empty pages), editedByUser, updatedAt. Components may list `techniques: [recipeId]`. |
 | `notes`    | `n-<recipe>` or `n-<recipe>-<component>` | text, updatedAt. Her own notes, kept apart from recipes so bundle updates never touch them. |
-| `projects` | uuid | name, status (`idea` \| `active` \| `done`), qty, recipeId, **snapshot** (copy of the recipe at creation: recipeName, yields, revision, components, materials, supplyNeeds), **counts** `{componentId: n}`, workIndex, **assignments** `{role: beadId}`, items (her own extra steps), notes, createdAt, finishedAt, updatedAt |
+| `projects` | uuid | name, status (`idea` \| `active` \| `done`), qty, recipeId, **snapshot** (copy of the recipe at creation: recipeName, yields, revision, components, materials, supplyNeeds), **counts** `{componentId: n}`, workIndex, **assignments** `{role: beadId}`, items (her own extra steps), notes, workIndex + workComp (part id), inspirationId, **collection** `{tracked, given}` (finished flowers; optional), **uses** `[{projectId, componentId, n}]` (bouquets: finished flowers taken from the collection – «i bukett» is derived from these), createdAt, finishedAt, updatedAt. Status `active` \| `done` (`idea` only in old data; migrated). |
 | `shopping` | uuid | text, done, createdAt (her own list; suggestions are computed) |
-| `settings` | `app` | rows, cols, lastExport, firstUse, lastChangeAt, cmPerGram, beadsPerCm, tubeCapacity (g in a full tube) |
+| `settings` | `app` | rows, cols, lastExport, firstUse, lastChangeAt, cmPerGram, beadsPerCm, tubeCapacity (g in a full tube); personal: favorites `[recipeId]`, recent `[recipeId]` (max 6), readPos `{recipeId: componentId, 'w-<recipeId>': componentId}` (max 60), textSize (`normal` \| `stor` \| `ekstra`), seasonal, techniquesSeeded, backupPdfs |
+| `inspiration` | `i-<uuid>` | title, note, url (http(s) only), photoId, recipeId, createdAt, updatedAt |
+| `attachments` | `pdf-<sha256[0:24]>` | name, size, type, blob (PDF; `null` after a restore without PDFs), recipeIds `[id]`, createdAt. The link lives here, not on the recipe, so bundles can't break it. |
 
 ## Backup format (ZIP)
 
 `atelier-sikkerhetskopi-YYYY-MM-DD.zip`, uncompressed («stored») entries:
 
 ```
-data.json      { app:"beadwork", kind:"backup", schemaVersion:4, exportedAt, data:{<store>:[…]}, photos:[{id, file, type, createdAt}] }
+data.json      { app:"beadwork", kind:"backup", schemaVersion:5, exportedAt, data:{<store>:[…]}, photos:[{id, file, type, createdAt}], pdfsIncluded }
 bilder/*.jpg   one file per photo
+vedlegg/*.pdf  only when «Ta med mønster-PDF-ene» is ticked; data.attachments always lists every PDF and its recipes
 LES-MEG.txt    short Norwegian explanation
 ```
 
-Restore: the file is read and validated first, a summary is shown, and only then are all stores cleared and written **in one transaction** (all or nothing). Photo references pointing to missing files are dropped. Backups from a newer schema are refused. Old JSON backups (v1–v3, photos inline as data URLs) are upgraded on import.
+Restore: the file is read and validated first, a summary is shown, and only then are all stores cleared and written **in one transaction** (all or nothing). Photo references pointing to missing files are dropped. Backups from a newer schema are refused. Old JSON backups (v1–v3, photos inline as data URLs) are upgraded on import. Idea projects in any older backup become inspiration entries.
 
 ## Recipe bundle format (JSON)
 
@@ -40,4 +43,5 @@ Import adds new recipes, updates recipes whose `revision` is higher, leaves equa
 - v1: tubes, journal, recipes, projects, settings
 - v2: + supplies
 - v3: + shopping
+- v5: + inspiration (idea projects migrated in the upgrade transaction), + attachments; new optional fields on recipes, projects and settings (no rewrite of existing records needed).
 - v4: tubes → beads (identity separate from position), photos as Blobs in `photos`, + notes, project snapshot/counts/assignments, structured recipe components and materials. The migration runs in `onupgradeneeded` and keeps all data.

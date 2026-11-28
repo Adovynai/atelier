@@ -1,4 +1,4 @@
-import { h, mount } from '../ui.js';
+import { h, mount, copyText, toast } from '../ui.js';
 import { db, uid } from '../db.js';
 import { libraryContext, shoppingSuggestions, ensureSnapshot, num } from '../model.js';
 import { libraryHeader } from './beads.js';
@@ -30,7 +30,9 @@ export async function renderShopping(root) {
   const bought = own.filter((i) => i.done);
 
   const forProjects = (set) => `til ${[...set].join(', ')}`;
+  const sugPlain = [];
   const suggestion = (text, detail) => {
+    sugPlain.push(text);
     const listed = onList.has(text.toLowerCase());
     return h('li', { class: 'shop-auto' },
       h('span', {}, h('strong', {}, text), detail ? h('span', { class: 'muted small' }, ' ', detail) : null),
@@ -50,6 +52,27 @@ export async function renderShopping(root) {
     .concat(sug.supplies.filter((x) => x.cls === 'check').map((x) => h('li', {}, h('strong', {}, x.label),
       h('span', { class: 'muted small' }, ` ${forProjects(x.projects)} – ${x.status.toLowerCase()}`))));
 
+  // Plain text for messages or another list app: her own unchecked items; suggestions only
+  // when her list is empty, and then clearly marked as unconfirmed.
+  const listText = () => {
+    const mine = own.filter((i) => !i.done).map((i) => `- ${i.text}`);
+    const lines = ["Handleliste – L'atelier de Bia", ''];
+    if (mine.length) lines.push(...mine);
+    else if (sugPlain.length) lines.push('Forslag (ikke bekreftet):', ...sugPlain.map((t) => `- ${t}`));
+    else return null;
+    return lines.join('\n');
+  };
+  const copyList = async () => {
+    const t = listText();
+    if (!t) { toast('Listen er tom.'); return; }
+    if (await copyText(t, 'Handleliste')) toast('Handlelisten er kopiert.');
+  };
+  const shareList = async () => {
+    const t = listText();
+    if (!t) { toast('Listen er tom.'); return; }
+    try { await navigator.share({ title: 'Handleliste', text: t }); } catch (e) { if (e?.name !== 'AbortError') copyList(); }
+  };
+
   mount(root,
     libraryHeader('shopping'),
     h('section', { class: 'card shop' },
@@ -63,7 +86,10 @@ export async function renderShopping(root) {
       bought.length ? h('div', { class: 'row bought' },
         h('a', { class: 'link small', href: '#/beads' }, 'Oppdater beholdningen'),
         h('span', { class: 'spacer' }),
-        h('button', { class: 'link small', onclick: async () => { for (const it of bought) await db.del('shopping', it.id); renderShopping(root); } }, `Fjern kjøpte (${bought.length})`)) : null),
+        h('button', { class: 'link small', onclick: async () => { for (const it of bought) await db.del('shopping', it.id); renderShopping(root); } }, `Fjern kjøpte (${bought.length})`)) : null,
+      h('div', { class: 'row share-row' },
+        h('button', { class: 'link small', onclick: copyList }, 'Kopier handleliste'),
+        navigator.share ? h('button', { class: 'link small', onclick: shareList }, 'Del handleliste') : null)),
 
     h('section', { class: 'card shop' },
       h('h2', {}, 'Forslag fra pågående prosjekter'),

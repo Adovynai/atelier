@@ -169,7 +169,8 @@ export const beadFor = (p, m, beads) => {
  * Wording separates real shortages from missing information.
  */
 export function beadStatus(grams, bead, settings) {
-  if (!bead) return { cls: 'short', status: 'Ikke registrert', missing: grams };
+  // Not registered is not the same as missing: she may have it without having entered it.
+  if (!bead) return { cls: 'check', status: 'Ikke registrert' };
   if (bead.level === 'empty') return { cls: 'short', status: 'Mangler (tomt)', missing: grams };
   const est = estimate(bead, settings);
   if (est.grams != null) {
@@ -231,6 +232,42 @@ export function readiness(p, ctx) {
   const state = all.some((x) => x.cls === 'short') ? 'short' : all.some((x) => x.cls === 'check') ? 'check' : 'ok';
   return { state, materials, supplies };
 }
+/**
+ * Beads she has chosen for this colour role in earlier projects, newest first.
+ * This is the only "substitution memory": it is derived from project assignments.
+ */
+export function roleHistory(role, projects, beads) {
+  const seen = new Set();
+  const out = [];
+  for (const p of projects.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))) {
+    const bid = p.assignments?.[role];
+    if (!bid || seen.has(bid)) continue;
+    seen.add(bid);
+    const b = beads.find((x) => x.id === bid);
+    if (b) out.push(b);
+  }
+  return out;
+}
+
+/**
+ * Readiness of one piece of a recipe, using the bead choices from the latest
+ * project made from it. Unregistered colours get a hint when she has used a bead
+ * for that colour before; the hint never counts as covered.
+ */
+export async function recipeReadiness(r, ctx, projects) {
+  const last = projects.filter((p) => p.recipeId === r.id && p.assignments && Object.keys(p.assignments).length)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  const rd = readiness({ snapshot: await snapshotFor(r), qty: 1, assignments: last?.assignments || {} }, ctx);
+  for (const m of rd.materials) if (!m.bead) m.hint = roleHistory(m.role, projects, ctx.beads)[0] || null;
+  return rd;
+}
+
+/** Short lists for display: what is short, what should be checked. */
+export function readinessLists(rd) {
+  const all = [...rd.materials, ...rd.supplies];
+  return { short: all.filter((x) => x.cls === 'short'), check: all.filter((x) => x.cls === 'check') };
+}
+
 export const READY = {
   ok: ['Ingen kjente mangler', 'ok'],
   check: ['Bør sjekkes', 'check'],
@@ -269,7 +306,7 @@ export function shoppingSuggestions(projects, ctx) {
     const st = beadStatus(x.grams, x.bead, ctx.settings);
     (st.cls === 'short' ? beads : st.cls === 'check' ? check : []).push({ ...x, ...st });
   }
-  for (const x of unassigned.values()) beads.push({ ...x, cls: 'short', status: 'Ikke registrert', missing: x.grams });
+  for (const x of unassigned.values()) check.push({ ...x, cls: 'check', status: 'Ikke registrert' });
   const lowSupplies = ctx.supplies.filter((s) => s.category !== 'tool' && (s.level === 'low' || s.level === 'empty'));
   const missingTools = ctx.supplies.filter((s) => s.category === 'tool' && toolHas(s) === false);
   return { beads, check, supplies: [...supplies.values()], lowSupplies, missingTools };

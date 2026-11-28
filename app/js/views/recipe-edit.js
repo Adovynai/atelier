@@ -2,6 +2,8 @@ import { h, mount, pageHeader, downscale, hasFile, safeUrl } from '../ui.js';
 import { db, uid, slugRole } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { materialsOf, componentsOf } from '../model.js';
+import { isTechnique } from '../techniques.js';
+import { detach } from '../attachments.js';
 
 const LEVELS = { '': '–', beginner: 'Nybegynner', intermediate: 'Middels', advanced: 'Avansert' };
 
@@ -9,16 +11,18 @@ const LEVELS = { '': '–', beginner: 'Nybegynner', intermediate: 'Middels', adv
  * Recipe editor: ordinary fields, plus lists of materials and components that
  * can be added, removed and reordered. No JSON or Markdown needed.
  */
-export async function renderEditor(root, id) {
+export async function renderEditor(root, id, { technique: asTechnique = false } = {}) {
   const existing = id ? await db.get('recipes', id) : null;
   if (id && !existing) { mount(root, pageHeader('Fant ikke oppskriften', null, { href: '#/recipes', label: 'Oppskrifter' })); return; }
-  const r = existing || {};
+  const r = existing || (asTechnique ? { kind: 'technique', collection: 'Teknikkheftet' } : {});
+  if (isTechnique(r)) return renderTechniqueEditor(root, r, !!existing);
   const isBouquet = !!r.parts?.length;
+  const techniques = (await db.all('recipes')).filter(isTechnique).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
 
   // Working copies.
   const mats = materialsOf(r).map((m) => ({ label: m.label, grams: m.gramsPerUnit ? String(m.gramsPerUnit).replace('.', ',') : '' }));
   const comps = (r.components?.length ? r.components : (r.steps ? [] : componentsOf(r))).filter((c) => !c.recipeId)
-    .map((c) => ({ id: c.id, name: c.name, qty: String(c.qtyPerUnit || 1), facts: (c.facts || []).join('\n'), instructions: c.instructions || '', pages: c.pages || '', warning: c.warning || '' }));
+    .map((c) => ({ id: c.id, name: c.name, qty: String(c.qtyPerUnit || 1), facts: (c.facts || []).join('\n'), instructions: c.instructions || '', pages: c.pages || '', warning: c.warning || '', roles: c.roles || [], techniques: [...(c.techniques || [])] }));
 
   const field = (label, input, hint) => h('label', {}, h('span', {}, label), input, hint ? h('small', { class: 'muted' }, hint) : null);
   const inp = (value, attrs = {}) => h('input', { type: 'text', value: value ?? '', ...attrs });
@@ -57,13 +61,18 @@ export async function renderEditor(root, id) {
       h('div', { class: 'edit-row' },
         field('Sider i mønsteret', h('input', { type: 'text', value: c.pages, placeholder: 'f.eks. 12–13', oninput: (e) => { c.pages = e.target.value; } })),
         field('Må kontrolleres', h('input', { type: 'text', value: c.warning, placeholder: 'valgfritt', oninput: (e) => { c.warning = e.target.value; } }))),
+      techniques.length ? h('details', { class: 'tech-pick', open: c.techniques.length > 0 },
+        h('summary', {}, `Teknikker${c.techniques.length ? ` (${c.techniques.length})` : ''}`),
+        techniques.map((t) => h('label', { class: 'check-field' },
+          h('input', { type: 'checkbox', checked: c.techniques.includes(t.id), onchange: (e) => { c.techniques = e.target.checked ? [...c.techniques, t.id] : c.techniques.filter((x) => x !== t.id); } }),
+          h('span', {}, t.name)))) : null,
       h('div', { class: 'row' },
         i > 0 ? h('button', { type: 'button', class: 'link', onclick: () => { comps.splice(i - 1, 0, comps.splice(i, 1)[0]); drawComps(); } }, '↑ Flytt opp') : null,
         i < comps.length - 1 ? h('button', { type: 'button', class: 'link', onclick: () => { comps.splice(i + 1, 0, comps.splice(i, 1)[0]); drawComps(); } }, '↓ Flytt ned') : null,
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', class: 'link danger', onclick: () => { if (!c.name || confirm(`Fjerne «${c.name}»?`)) { comps.splice(i, 1); drawComps(); } } }, 'Fjern'))),
     ),
-    h('button', { type: 'button', onclick: () => { comps.push({ id: '', name: '', qty: '1', facts: '', instructions: '', pages: '', warning: '' }); drawComps(); } }, '+ Legg til del'));
+    h('button', { type: 'button', onclick: () => { comps.push({ id: '', name: '', qty: '1', facts: '', instructions: '', pages: '', warning: '', roles: [], techniques: [] }); drawComps(); } }, '+ Legg til del'));
   }
 
   const status = h('p', { class: 'error', role: 'alert' });
@@ -77,7 +86,7 @@ export async function renderEditor(root, id) {
       used.add(cid);
       return {
         id: cid, name: c.name.trim(), qtyPerUnit: Math.max(1, Math.round(+c.qty || 1)),
-        facts: c.facts.split('\n').map((x) => x.trim()).filter(Boolean), roles: [],
+        facts: c.facts.split('\n').map((x) => x.trim()).filter(Boolean), roles: c.roles || [], techniques: c.techniques || [],
         instructions: c.instructions.trim(), pages: c.pages.trim(), warning: c.warning.trim(),
       };
     });
@@ -108,6 +117,7 @@ export async function renderEditor(root, id) {
     if (!confirm(`Slette «${r.name}»? Prosjekter som er laget fra den beholder sin kopi.`)) return;
     await db.del('recipes', r.id);
     if (r.photoId) await deletePhotos([r.photoId]);
+    await detach(r.id);
     location.replace('#/recipes');
   }
 
@@ -147,4 +157,55 @@ export async function renderEditor(root, id) {
   );
   drawMats();
   if (!isBouquet) drawComps();
+}
+
+/** Technique pages: name, photo, explanation, video, source. Her notes stay on the page itself. */
+function renderTechniqueEditor(root, r, existing) {
+  const field = (label, input, hint) => h('label', {}, h('span', {}, label), input, hint ? h('small', { class: 'muted' }, hint) : null);
+  const name = h('input', { type: 'text', value: r.name || '', placeholder: 'f.eks. Perlespiss', required: true });
+  const photo = h('input', { type: 'file', accept: 'image/*' });
+  const text = h('textarea', { rows: 12, placeholder: '## Overskrift\n• Punkt\n1. Nummerert steg' }, r.steps || '');
+  const video = h('input', { type: 'url', value: r.video || '', placeholder: 'https://…' });
+  const source = h('input', { type: 'text', value: r.source || '', placeholder: 'bok, video, egen erfaring' });
+  const status = h('p', { class: 'error', role: 'alert' });
+  async function save() {
+    if (!name.value.trim()) { status.textContent = 'Teknikken må ha et navn.'; return; }
+    const rid = r.id || `tk-${uid()}`;
+    let photoId = r.photoId;
+    if (hasFile(photo.files[0])) {
+      const nid = await savePhoto(await downscale(photo.files[0]));
+      if (photoId) await deletePhotos([photoId]);
+      photoId = nid;
+    }
+    const steps = text.value;
+    await db.put('recipes', {
+      ...r, id: rid, kind: 'technique', name: name.value.trim(), steps, video: safeUrl(video.value) || '', source: source.value.trim(),
+      photoId, collection: 'Teknikkheftet', placeholder: r.placeholder && !steps.trim() ? true : undefined,
+      editedByUser: r.origin ? true : r.editedByUser, updatedAt: Date.now(),
+    });
+    location.hash = `#/recipes/${rid}`;
+  }
+  async function remove() {
+    if (!confirm(`Slette «${r.name}»? Notatene dine til teknikken slettes ikke.`)) return;
+    await db.del('recipes', r.id);
+    if (r.photoId) await deletePhotos([r.photoId]);
+    location.replace('#/recipes');
+  }
+  mount(root,
+    h('a', { class: 'back', href: existing ? `#/recipes/${r.id}` : '#/recipes' }, existing ? `‹ ${r.name}` : '‹ Oppskrifter'),
+    h('h1', {}, existing ? 'Rediger teknikk' : 'Ny teknikk'),
+    r.origin && r.origin.bundleId !== 'atelier' ? h('p', { class: 'notice' }, 'Denne teksten kom fra en oppskriftspakke. Når du lagrer, blir senere oppdateringer hoppet over for den.') : null,
+    h('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save(); } },
+      field('Navn', name),
+      r.photoId ? h('div', { class: 'edit-photo' }, photoImg(r.photoId)) : null,
+      field(r.photoId ? 'Bytt bilde' : 'Bilde eller tegning', photo),
+      field('Forklaring', text, 'Linjer som starter med «## » blir overskrifter, «• » punkter. Skriv bare det du vet stemmer.'),
+      field('Videolenke', video),
+      field('Kilde', source),
+      status,
+      h('div', { class: 'row editor-actions' },
+        existing ? h('button', { type: 'button', class: 'danger', onclick: remove }, 'Slett') : null,
+        h('span', { class: 'spacer' }),
+        h('a', { class: 'button', href: existing ? `#/recipes/${r.id}` : '#/recipes' }, 'Avbryt'),
+        h('button', { type: 'submit', class: 'primary' }, 'Lagre'))));
 }

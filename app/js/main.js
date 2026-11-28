@@ -6,10 +6,14 @@ import * as recipes from './views/recipes.js';
 import * as plan from './views/plan.js';
 import * as settings from './views/settings.js';
 import * as work from './views/work.js';
+import * as exlibris from './views/exlibris.js';
+import * as herbarium from './views/herbarium.js';
+import { getSettings, applyLook } from './store.js';
+import { ensureTechniques } from './techniques.js';
 
 // Routes: #/ (home), #/journal, #/recipes, #/plan, #/beads, #/arbeid, #/settings.
 // Append /new (e.g. #/plan/new) to open the "new" form straight away.
-const routes = { home, beads, journal, recipes, plan, settings, arbeid: work };
+const routes = { home, beads, journal, recipes, plan, settings, arbeid: work, exlibris, herbarium };
 
 async function route() {
   const [name, arg, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
@@ -25,7 +29,10 @@ async function route() {
 }
 
 addEventListener('hashchange', route);
-route();
+// Text size and season first, then the empty technique pages (once), then the page.
+getSettings().then(applyLook).catch(() => {})
+  .then(() => ensureTechniques().catch((e) => console.warn(e)))
+  .then(route);
 
 // Ask the browser not to evict our data under storage pressure.
 navigator.storage?.persist?.();

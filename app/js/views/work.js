@@ -1,7 +1,11 @@
-import { h, mount, richText, formDialog, swatchStyle } from '../ui.js';
+import { h, mount, richText, formDialog, swatchStyle, toast, askNumber } from '../ui.js';
 import { db } from '../db.js';
 import { snapshotFor, ensureSnapshot, progressOf, totalOf, beadFor, convertFact, calibration, materialsOf } from '../model.js';
 import { projectFromRecipe, finishProject } from './plan.js';
+import { getSettings, setReadPos } from '../store.js';
+import { textSizeButton } from './recipes.js';
+import { isTechnique } from '../techniques.js';
+import { attachmentFor, openPdf, firstPage } from '../attachments.js';
 
 // Counters when working straight from a recipe (no project): kept while the app is open.
 const sessionCounts = new Map(); // recipeId -> { counts, index }
@@ -25,9 +29,13 @@ export async function render(root, arg) {
     recipe = await db.get('recipes', arg.slice(2));
     if (!recipe) return notFound(root);
     snap = await snapshotFor(recipe);
-    const s = sessionCounts.get(recipe.id) || { counts: {}, index: 0 };
+    const s = sessionCounts.get(recipe.id) || { counts: {}, index: null };
     sessionCounts.set(recipe.id, s);
     counts = s.counts; index = s.index;
+    if (index == null) { // after a restart: the part she was reading last
+      const pos = (await getSettings()).readPos[`w-${recipe.id}`];
+      index = Math.max(0, (snap.components || []).findIndex((c) => c.id === pos));
+    }
   } else {
     project = await db.get('projects', arg);
     if (!project) return notFound(root);
@@ -35,7 +43,9 @@ export async function render(root, arg) {
     snap = project.snapshot;
     qty = project.qty || 1;
     counts = project.counts || {};
-    index = project.workIndex || 0;
+    // Stable part id first (survives reordering), the old index as fallback.
+    const byId = project.workComp ? (snap?.components || []).findIndex((c) => c.id === project.workComp) : -1;
+    index = byId >= 0 ? byId : project.workIndex || 0;
     recipe = project.recipeId ? await db.get('recipes', project.recipeId) : null;
   }
   const comps = snap?.components || [];
@@ -44,8 +54,9 @@ export async function render(root, arg) {
     return;
   }
   index = Math.min(Math.max(0, index), comps.length - 1);
-  const [beads, cal, allNotes] = await Promise.all([db.all('beads'), calibration(), db.all('notes')]);
   const recipeId = recipe?.id || project?.recipeId;
+  const [beads, cal, allNotes, settings, allRecipes, att] = await Promise.all([db.all('beads'), calibration(), db.all('notes'), getSettings(), db.all('recipes'), recipeId ? attachmentFor(recipeId) : null]);
+  const techById = new Map(allRecipes.filter(isTechnique).map((t) => [t.id, t]));
   const notes = allNotes.filter((n) => n.recipeId === recipeId);
   const materials = snap.materials?.length ? snap.materials : materialsOf(recipe);
   document.body.classList.add('working');
@@ -54,24 +65,41 @@ export async function render(root, arg) {
 
   async function persist() {
     if (project) {
-      project.counts = counts; project.workIndex = index; project.updatedAt = Date.now();
+      project.counts = counts; project.workIndex = index; project.workComp = comps[index]?.id; project.updatedAt = Date.now();
       await db.put('projects', project);
     } else {
       sessionCounts.set(recipe.id, { counts, index });
     }
   }
 
-  async function bump(c, delta) {
+  // Set a counter; «Angre» restores the previous value (always a valid number for that part).
+  async function setCount(c, value, undoable = true) {
     const total = totalOf(c, qty);
+    const prev = counts[c.id] || 0;
+    const next = Math.max(0, Math.min(total, value));
+    if (next === prev) return;
     const wasDone = project ? progressOf(project).allDone : false;
-    counts[c.id] = Math.max(0, Math.min(total, (counts[c.id] || 0) + delta));
+    counts[c.id] = next;
     await persist();
     if (project && project.status === 'active' && !wasDone && progressOf(project).allDone) {
       if (await finishProject(project)) return;
     }
     draw();
+    if (undoable) toast(`${c.name}: ${next}/${total}`, 'Angre', () => { if (location.hash === here) setCount(c, prev, false); }, 4500);
   }
-  async function go(i) { index = Math.min(Math.max(0, i), comps.length - 1); await persist(); draw(); window.scrollTo(0, 0); }
+  const bump = (c, delta) => setCount(c, (counts[c.id] || 0) + delta);
+  const typeCount = async (c) => {
+    const total = totalOf(c, qty);
+    const n = await askNumber({ title: c.name, label: 'Ferdige', value: Math.min(counts[c.id] || 0, total), max: total, intro: 'Har du laget flere uten å telle? Skriv inn hvor mange som er ferdige.' });
+    if (n != null) setCount(c, n);
+  };
+  const here = location.hash;
+  async function go(i) {
+    index = Math.min(Math.max(0, i), comps.length - 1);
+    await persist();
+    if (recipeId) setReadPos(`w-${recipeId}`, comps[index].id);
+    draw(); window.scrollTo(0, 0);
+  }
 
   async function addNote(c) {
     const nid = `n-${recipeId}-${c.id}`;
@@ -118,11 +146,11 @@ export async function render(root, arg) {
     mount(root,
       h('div', { class: 'work-top' },
         h('a', { class: 'back', href: backHref() }, `‹ ${project?.name || recipe?.name || 'Tilbake'}`),
-        'wakeLock' in navigator ? wakeBtn : null),
+        h('span', {}, 'wakeLock' in navigator ? wakeBtn : null, textSizeButton(settings.textSize))),
       !project ? h('p', { class: 'notice small' }, 'Du jobber rett fra oppskriften – tellerne lagres bare mens appen er åpen. ',
         h('button', {
           class: 'link', onclick: async () => {
-            const pid = await projectFromRecipe(recipe, 'active');
+            const pid = await projectFromRecipe(recipe);
             if (!pid) return;
             const p = await db.get('projects', pid);
             p.counts = { ...counts }; p.workIndex = index;
@@ -141,7 +169,7 @@ export async function render(root, arg) {
         h('h1', {}, c.name),
         h('div', { class: 'big-counter' },
           h('button', { class: 'step big', 'aria-label': `Én mindre ${c.name}`, onclick: () => bump(c, -1), disabled: done <= 0 }, '−'),
-          h('div', { class: 'count-display', 'aria-live': 'polite' }, h('span', { class: 'n' }, done), h('span', { class: 'of' }, `av ${total}`)),
+          h('button', { class: 'count-display', 'aria-live': 'polite', 'aria-label': `${done} av ${total} – trykk for å skrive inn`, onclick: () => typeCount(c) }, h('span', { class: 'n' }, done), h('span', { class: 'of' }, `av ${total}`)),
           h('button', { class: 'step big', 'aria-label': `Én til ${c.name}`, onclick: () => bump(c, 1), disabled: complete }, '+')),
         complete ? h('p', { class: 'done-msg' }, index < comps.length - 1 ? 'Ferdig! Trykk › for neste del.' : 'Ferdig!') : null,
         c.recipeId ? h('a', { class: 'button', href: `#/arbeid/r-${c.recipeId}` }, `Arbeidsmodus for ${c.name}`) : null,
@@ -155,8 +183,13 @@ export async function render(root, arg) {
         compNotes.map((n) => h('p', { class: 'my-note' }, h('strong', {}, 'Mitt notat: '), n.text)),
         recipeId ? h('button', { class: 'link small', onclick: () => addNote(c) }, compNotes.length ? 'Endre notat' : '+ Notat til denne delen') : null),
 
-      c.instructions ? h('section', { class: 'work-instructions' }, h('h2', {}, 'Fremgangsmåte'), richText(c.instructions),
-        c.pages ? h('p', { class: 'muted small' }, `Mønsteret s. ${c.pages}`) : null) : null,
+      c.instructions || c.techniques?.length || c.pages ? h('section', { class: 'work-instructions' },
+        c.instructions ? [h('h2', {}, 'Fremgangsmåte'), richText(c.instructions)] : null,
+        (c.techniques || []).map((t) => techById.get(t)).filter(Boolean).length
+          ? h('p', { class: 'small tech-links' }, 'Teknikk: ', (c.techniques || []).map((t) => techById.get(t)).filter(Boolean).map((t, i) => [i ? ', ' : '', h('a', { href: `#/recipes/${t.id}` }, t.name)])) : null,
+        c.pages ? (att?.blob && firstPage(c.pages)
+          ? h('button', { class: 'link small', onclick: () => openPdf(att, firstPage(c.pages)) }, `Mønsteret s. ${c.pages} ›`)
+          : h('p', { class: 'muted small' }, `Mønsteret s. ${c.pages}`)) : null) : null,
 
       h('details', { class: 'work-overview' },
         h('summary', {}, 'Alle deler'),

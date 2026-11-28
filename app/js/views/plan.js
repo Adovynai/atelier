@@ -1,39 +1,43 @@
-import { h, mount, formDialog, pageHeader, fmtDate, chooseDialog, swatchStyle } from '../ui.js';
+import { h, mount, formDialog, pageHeader, fmtDate, chooseDialog, swatchStyle, toast, askNumber, go } from '../ui.js';
 import { db, uid } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
   snapshotFor, ensureSnapshot, progressOf, readiness, READY, libraryContext, num, fmtLen, calibration,
+  roleHistory, estimate, LEVELS, suggestBead,
 } from '../model.js';
 import { editEntry, sortedEntries, mountedPhoto, entryHref, firstPhoto } from './journal.js';
+import { inspirationList, renderInspiration, editInspiration } from './inspiration.js';
+import { getSettings } from '../store.js';
 
-export const STATUS = { idea: 'Idé', active: 'Pågår', done: 'Ferdig' };
-const TABS = [['active', 'Pågår', ''], ['idea', 'Idéer', 'ideer'], ['done', 'Ferdige', 'ferdige']];
-const tabHref = (status) => { const t = TABS.find((x) => x[0] === status); return `#/plan${t?.[2] ? '/' + t[2] : ''}`; };
+export const STATUS = { active: 'Pågår', done: 'Ferdig' };
+const TABS = [['active', 'Pågår', ''], ['inspiration', 'Inspirasjon', 'inspirasjon'], ['done', 'Ferdige', 'ferdige']];
+const tabHref = (tab) => { const t = TABS.find((x) => x[0] === tab); return `#/plan${t?.[2] ? '/' + t[2] : ''}`; };
 export const projectHref = (p) => `#/plan/${p.id}`;
 const NO_COLLECTION = 'Egne oppskrifter';
+const baseName = (name = '') => name.replace(/\s+×\s+\d+$/, '');
 
 // ---------- Creating projects ----------
 
-/** Create a project from a recipe with the given status. Resolves to the new id, or null. */
-export async function projectFromRecipe(r, status = 'active') {
+/** Create an active project from a recipe. Resolves to the new id, or null. */
+export async function projectFromRecipe(r, extra = {}) {
   const isBouquet = !!r.parts?.length;
   const unit = isBouquet ? 'buketter' : (r.yields || 'stk');
   const v = await formDialog({
-    title: status === 'active' ? 'Begynn å lage' : 'Lagre som idé',
+    title: 'Begynn å lage',
     fields: [
       { name: 'qty', label: `Hvor mange (${unit})`, type: 'number', min: 1, max: 99, value: '1', inputmode: 'numeric' },
       { name: 'name', label: 'Navn på prosjektet', value: r.name, placeholder: r.name },
     ],
-    submitLabel: status === 'active' ? 'Begynn' : 'Lagre idé',
+    submitLabel: 'Begynn',
   });
   if (!v) return null;
   const qty = Math.max(1, Math.round(+v.qty || 1));
   const name = v.name || r.name;
   const id = uid();
   await db.put('projects', {
-    id, name: qty > 1 && name === r.name ? `${name} × ${qty}` : name, status, notes: '',
-    recipeId: r.id, qty, snapshot: await snapshotFor(r), counts: {}, assignments: {}, items: [],
-    createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null,
+    id, name: qty > 1 && name === r.name ? `${name} × ${qty}` : name, status: 'active', notes: '',
+    recipeId: r.id, qty, snapshot: await snapshotFor(r), counts: {}, assignments: {}, items: [], uses: [],
+    createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null, ...extra,
   });
   return id;
 }
@@ -44,7 +48,7 @@ async function editMeta(p = { items: [], status: 'active' }) {
     title: p.id ? 'Rediger prosjekt' : 'Prosjekt uten oppskrift',
     fields: [
       { name: 'name', label: 'Navn', value: p.name, placeholder: 'f.eks. Bukett til mamma' },
-      { name: 'status', label: 'Status', type: 'select', options: STATUS, value: p.status },
+      { name: 'status', label: 'Status', type: 'select', options: STATUS, value: p.status === 'done' ? 'done' : 'active' },
       { name: 'notes', label: 'Notater', type: 'textarea', rows: 3, value: p.notes },
     ],
     onDelete: !!p.id,
@@ -54,12 +58,40 @@ async function editMeta(p = { items: [], status: 'active' }) {
   const id = p.id || uid();
   const finishedAt = v.status === 'done' ? p.finishedAt || Date.now() : null;
   const { _action, ...fields } = v;
-  await db.put('projects', { counts: {}, assignments: {}, ...p, ...fields, id, finishedAt, createdAt: p.createdAt || Date.now(), updatedAt: Date.now() });
+  await db.put('projects', { counts: {}, assignments: {}, uses: [], ...p, ...fields, id, finishedAt, createdAt: p.createdAt || Date.now(), updatedAt: Date.now() });
+  return id;
+}
+const newScratch = (defaults) => editMeta({ items: [], status: 'active', ...defaults }).then((r) => (r && r !== 'deleted' ? r : null));
+
+/**
+ * «Lag en kopi» / «Lag en til»: same recipe snapshot, bead choices and her own
+ * steps; counters, journal links, bouquet use and collection start fresh.
+ */
+export async function duplicateProject(p) {
+  const v = await formDialog({
+    title: p.status === 'done' ? 'Lag en til' : 'Lag en kopi',
+    intro: 'Samme oppskrift, perlevalg og egne steg. Tellere, dagbok og samling starter på nytt.',
+    fields: [
+      { name: 'qty', label: 'Hvor mange', type: 'number', min: 1, max: 99, value: String(p.qty || 1), inputmode: 'numeric' },
+      { name: 'name', label: 'Navn', value: baseName(p.name) },
+    ],
+    submitLabel: 'Lag',
+  });
+  if (!v) return null;
+  const qty = Math.max(1, Math.round(+v.qty || 1));
+  const name = v.name || baseName(p.name) || 'Uten navn';
+  const { collection, uses, workComp, workIndex, inspirationId, ...keep } = p;
+  const id = uid();
+  await db.put('projects', {
+    ...keep, id, qty, name: qty > 1 ? `${name} × ${qty}` : name, status: 'active', counts: {}, uses: [],
+    items: (p.items || []).map((i) => ({ ...i, id: uid(), done: false })),
+    createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null,
+  });
   return id;
 }
 
 /** Recipe picker sheet. Resolves to a recipe, 'scratch' or null. */
-function pickRecipe(recipes, recentIds) {
+function pickRecipe(recipes, favIds, recentIds) {
   return new Promise((resolve) => {
     let settled = false, q = '';
     const dlg = h('dialog', { class: 'sheet picker' });
@@ -68,9 +100,11 @@ function pickRecipe(recipes, recentIds) {
     const item = (r) => h('button', { type: 'button', class: 'picker-item', onclick: () => done(r) },
       r.photoId ? photoImg(r.photoId) : h('span', { class: 'nophoto thumb-sm' }),
       h('span', {}, h('strong', {}, r.name || 'Uten navn'), h('span', { class: 'muted small' }, r.collection || NO_COLLECTION)));
+    const byId = (ids) => ids.map((id) => recipes.find((r) => r.id === id)).filter(Boolean);
     const draw = () => {
       const match = (r) => !q || [r.name, r.collection, r.technique].join(' ').toLowerCase().includes(q);
-      const recent = q ? [] : recentIds.map((id) => recipes.find((r) => r.id === id)).filter(Boolean);
+      const favs = q ? [] : byId(favIds);
+      const recent = q ? [] : byId(recentIds).filter((r) => !favIds.includes(r.id)).slice(0, 3);
       const groups = new Map();
       for (const r of recipes.filter(match)) {
         const c = r.collection || NO_COLLECTION;
@@ -79,7 +113,8 @@ function pickRecipe(recipes, recentIds) {
       }
       const sorted = [...groups].sort(([a], [b]) => (a === NO_COLLECTION) - (b === NO_COLLECTION) || a.localeCompare(b, 'nb'));
       mount(list,
-        recent.length ? [h('h3', {}, 'Nylig brukt'), recent.map(item)] : null,
+        favs.length ? [h('h3', {}, '★ Favoritter'), favs.map(item)] : null,
+        recent.length ? [h('h3', {}, 'Nylig'), recent.map(item)] : null,
         sorted.map(([c, rs]) => [h('h3', {}, c), rs.map(item)]),
         !groups.size ? h('p', { class: 'muted' }, recipes.length ? 'Ingen treff.' : 'Ingen oppskrifter ennå.') : null);
     };
@@ -102,14 +137,14 @@ function pickRecipe(recipes, recentIds) {
 
 /** «Nytt prosjekt»: choose a recipe (default) or start from scratch. Resolves to id or null. */
 export async function newProject() {
-  const [recipes, projects] = await Promise.all([db.all('recipes'), db.all('projects')]);
-  recipes.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
-  const recent = [...new Set(projects.filter((p) => p.recipeId)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((p) => p.recipeId))].slice(0, 3);
-  const choice = await pickRecipe(recipes, recent);
+  const [all, projects, settings] = await Promise.all([db.all('recipes'), db.all('projects'), getSettings()]);
+  const recipes = all.filter((r) => r.kind !== 'technique' && !r.reference).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
+  const usedRecent = projects.filter((p) => p.recipeId).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((p) => p.recipeId);
+  const recent = [...new Set([...settings.recent, ...usedRecent])];
+  const choice = await pickRecipe(recipes, settings.favorites, recent);
   if (!choice) return null;
-  if (choice === 'scratch') { const id = await editMeta(); return id && id !== 'deleted' ? id : null; }
-  return projectFromRecipe(choice, 'active');
+  if (choice === 'scratch') return newScratch();
+  return projectFromRecipe(choice);
 }
 
 /**
@@ -123,6 +158,7 @@ export async function finishProject(p) {
       { value: 'journal', label: 'Ferdig – legg i dagboken', hint: 'Med bilde, eller bare noen ord' },
       { value: 'later', label: 'Ferdig – ikke nå', hint: 'Du kan legge til bilde fra prosjektet senere' },
     ],
+    cancelLabel: 'Ikke ferdig ennå',
   });
   if (!choice) return false;
   Object.assign(p, { status: 'done', finishedAt: Date.now(), updatedAt: Date.now() });
@@ -131,11 +167,129 @@ export async function finishProject(p) {
     const r = await editEntry({ projectId: p.id, title: p.name, text: '' });
     if (r === 'saved') {
       const latest = (await sortedEntries()).find((e) => e.projectId === p.id);
-      if (latest) { location.hash = entryHref(latest); return true; }
+      if (latest) { go(entryHref(latest)); return true; }
     }
   }
-  location.hash = projectHref(p);
+  go(projectHref(p));
   return true;
+}
+
+// ---------- Finished flowers («Blomstersamlingen») ----------
+
+/**
+ * Derived per finished project: how many are in bouquets (from the bouquet
+ * projects' `uses`), given away (her count) and still free. Only projects she
+ * has chosen to track are counted; finishing a project says nothing about where
+ * the flowers are now.
+ */
+export function collectionStats(projects) {
+  const inBouquet = new Map();
+  for (const b of projects) for (const u of b.uses || []) inBouquet.set(u.projectId, (inBouquet.get(u.projectId) || 0) + u.n);
+  const out = new Map();
+  for (const p of projects) {
+    if (p.status !== 'done') continue;
+    const tracked = !!p.collection?.tracked;
+    const qty = p.qty || 1;
+    const bq = inBouquet.get(p.id) || 0;
+    const given = tracked ? Math.min(p.collection.given || 0, qty) : 0;
+    out.set(p.id, { tracked, qty, given, inBouquet: bq, available: tracked ? Math.max(0, qty - given - bq) : 0 });
+  }
+  return out;
+}
+
+async function addFlowers() {
+  const recipes = (await db.all('recipes')).filter((r) => r.kind !== 'technique' && !r.reference && !r.parts?.length)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
+  const options = { '': 'Ingen' };
+  for (const r of recipes) options[r.id] = r.name;
+  const v = await formDialog({
+    title: 'Legg til blomster',
+    intro: 'For blomster laget uten prosjekt i appen. Blir et ferdig prosjekt som telles i samlingen.',
+    fields: [
+      { name: 'name', label: 'Blomst', placeholder: 'f.eks. Rosa roser' },
+      { name: 'recipeId', label: 'Oppskrift (valgfritt)', type: 'select', options, value: '' },
+      { name: 'qty', label: 'Antall', type: 'number', min: 1, max: 999, value: '1', inputmode: 'numeric' },
+    ],
+  });
+  if (!v) return null;
+  const r = recipes.find((x) => x.id === v.recipeId);
+  const id = uid();
+  await db.put('projects', {
+    id, name: v.name || r?.name || 'Blomster', status: 'done', qty: Math.max(1, Math.round(+v.qty || 1)), recipeId: r?.id,
+    snapshot: r ? await snapshotFor(r) : undefined, counts: {}, assignments: {}, items: [], uses: [], notes: '',
+    collection: { tracked: true, given: 0 }, createdAt: Date.now(), updatedAt: Date.now(), finishedAt: Date.now(),
+  });
+  return id;
+}
+
+function collectionView(projects) {
+  const stats = collectionStats(projects);
+  const groups = new Map();
+  let untracked = 0;
+  for (const p of projects.filter((x) => x.status === 'done')) {
+    const s = stats.get(p.id);
+    if (!s.tracked) { untracked++; continue; }
+    const key = p.recipeId || baseName(p.name).toLowerCase();
+    const g = groups.get(key) || { name: p.snapshot?.recipeName || baseName(p.name), available: 0, inBouquet: 0, given: 0, projects: [] };
+    g.available += s.available; g.inBouquet += s.inBouquet; g.given += s.given; g.projects.push(p);
+    groups.set(key, g);
+  }
+  const rows = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+  return [
+    h('p', { class: 'muted small intro' }, 'Valgfritt: hvor blomstene er nå. «I bukett» regnes ut fra bukettprosjektene, så ingenting telles to ganger.'),
+    rows.length ? h('ul', { class: 'collection-list' }, rows.map((g) => h('li', {},
+      h('a', { href: projectHref(g.projects[0]) }, h('strong', {}, g.name)),
+      h('span', { class: 'small' }, [g.available ? `${g.available} ledige` : null, g.inBouquet ? `${g.inBouquet} i bukett` : null, g.given ? `${g.given} gitt bort` : null].filter(Boolean).join(' · ') || 'ingen ledige'))))
+      : h('p', { class: 'empty' }, 'Ingen blomster registrert ennå. Åpne et ferdig prosjekt og velg «Hold oversikt».'),
+    untracked ? h('p', { class: 'muted small' }, `${untracked} ferdige prosjekter er ikke med i oversikten.`) : null,
+    h('button', { class: 'wide', onclick: async () => { const id = await addFlowers(); if (id) location.hash = `#/plan/${id}`; } }, '+ Legg til blomster'),
+  ];
+}
+
+// ---------- Substitution picker ----------
+
+/**
+ * Choose which bead to use for a colour role. Beads used for this role before
+ * come first, then the same size, then the rest. Colours are never ranked:
+ * that is her decision, and swatches on a screen are only approximate.
+ * Resolves to a bead id, '' (let the app guess by name) or null (cancelled).
+ */
+function pickBead({ m, current, beads, projects, settings }) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const dlg = h('dialog', { class: 'sheet picker' });
+    const done = (v) => { if (settled) return; settled = true; dlg.close(); dlg.remove(); resolve(v); };
+    const size = current?.size || suggestBead(m.color || m.label, beads)?.size || '11/0';
+    const byPos = (a, b) => ((a.level === 'empty') - (b.level === 'empty')) || (a.location || 'ZZ').localeCompare(b.location || 'ZZ', undefined, { numeric: true });
+    const history = roleHistory(m.role, projects, beads);
+    const seen = new Set(history.map((b) => b.id));
+    const same = beads.filter((b) => !seen.has(b.id) && (b.size || '11/0') === size).sort(byPos);
+    same.forEach((b) => seen.add(b.id));
+    const rest = beads.filter((b) => !seen.has(b.id)).sort(byPos);
+    const row = (b) => {
+      const est = estimate(b, settings);
+      return h('button', { type: 'button', class: `picker-item bead-option ${b.id === current?.id ? 'current' : ''}`, onclick: () => done(b.id) },
+        h('span', { class: 'swatch big', style: swatchStyle(b.color) }),
+        h('span', {},
+          h('strong', {}, `${b.location || '–'} ${b.name || 'uten navn'}`),
+          h('span', { class: 'muted small' }, [b.size, b.finish, LEVELS[b.level], est.grams != null ? `≈ ${num(est.grams)} g` : null].filter(Boolean).join(' · '))));
+    };
+    dlg.append(h('div', { class: 'form' },
+      h('h2', {}, `Perler til «${m.label}»`),
+      h('p', { class: 'muted small' }, 'Velg selv – fargene på skjermen er bare omtrentlige.'),
+      h('div', { class: 'picker-list' },
+        history.length ? [h('h3', {}, `Brukt til «${m.label}» før`), history.map(row)] : null,
+        same.length ? [h('h3', {}, `Samme størrelse (${size})`), same.map(row)] : null,
+        rest.length ? [h('h3', {}, 'Andre perler'), rest.map(row)] : null,
+        !beads.length ? h('p', { class: 'muted' }, 'Ingen perler registrert i biblioteket ennå.') : null),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', onclick: () => done('') }, 'Ingen valgt'),
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', onclick: () => done(null) }, 'Avbryt'))));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
 }
 
 // ---------- Shared bits ----------
@@ -146,7 +300,7 @@ const deler = (pr) => (pr.count ? `${pr.finished} av ${pr.count} deler ferdige` 
 
 // ---------- List page with tabs ----------
 
-export async function render(root, arg) {
+export async function render(root, arg, rest = []) {
   if (arg === 'new') {
     history.replaceState(null, '', '#/plan');
     await renderList(root, 'active');
@@ -154,29 +308,28 @@ export async function render(root, arg) {
     if (id) location.hash = `#/plan/${id}`;
     return;
   }
-  const tab = arg === 'ideer' ? 'idea' : arg === 'ferdige' ? 'done' : !arg ? 'active' : null;
-  if (tab) return renderList(root, tab);
+  if ((arg === 'inspirasjon' || arg === 'ideer') && rest[0]) return renderInspiration(root, rest[0], { startProject: projectFromRecipe, newScratch });
+  const tab = arg === 'inspirasjon' || arg === 'ideer' ? 'inspiration' : arg === 'ferdige' ? 'done' : !arg ? 'active' : null;
+  if (tab) return renderList(root, tab, rest[0]);
   return renderProject(root, arg);
 }
 
-async function renderList(root, tab) {
-  const [projectsRaw, entries] = await Promise.all([db.all('projects'), sortedEntries()]);
+async function renderList(root, tab, sub) {
+  const [projectsRaw, entries, inspoCount] = await Promise.all([db.all('projects'), sortedEntries(), db.count('inspiration')]);
   const projects = [];
   for (const p of projectsRaw) projects.push(await ensureSnapshot(p));
-  const counts = Object.fromEntries(TABS.map(([s]) => [s, projects.filter((p) => p.status === s).length]));
-  const shown = projects.filter((p) => p.status === tab)
-    .sort((a, b) => tab === 'done' ? (b.finishedAt || b.updatedAt || 0) - (a.finishedAt || a.updatedAt || 0) : (b.updatedAt || 0) - (a.updatedAt || 0));
-  const create = async () => { const id = await newProject(); if (id) location.hash = `#/plan/${id}`; };
+  const counts = { active: projects.filter((p) => p.status === 'active').length, inspiration: inspoCount, done: projects.filter((p) => p.status === 'done').length };
+  const create = async () => {
+    if (tab === 'inspiration') { const id = await editInspiration(); if (id) location.hash = `#/plan/inspirasjon/${id}`; return; }
+    const id = await newProject(); if (id) location.hash = `#/plan/${id}`;
+  };
 
   let body;
-  if (!shown.length) {
-    body = h('p', { class: 'empty' }, {
-      active: 'Ingen prosjekter pågår. Åpne en oppskrift og trykk «Begynn å lage».',
-      idea: 'Ingen idéer ennå. «Lagre som idé» på en oppskrift legger den her.',
-      done: 'Ferdige prosjekter havner her, med bildet fra dagboken.',
-    }[tab]);
+  if (tab === 'inspiration') {
+    body = await inspirationList();
   } else if (tab === 'active') {
-    body = shown.map((p) => {
+    const shown = projects.filter((p) => p.status === 'active').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    body = shown.length ? shown.map((p) => {
       const pr = progressOf(p);
       const cover = coverOf(entries, p);
       return h('a', { class: 'card project-card', href: projectHref(p) },
@@ -186,31 +339,27 @@ async function renderList(root, tab) {
           pr.next ? h('span', { class: 'small' }, `Neste: ${pr.next.name} (${pr.next.done}/${pr.next.total})`)
             : pr.nextItem ? h('span', { class: 'small' }, `Neste: ${pr.nextItem.text}`) : null,
           h('span', { class: 'small muted' }, deler(pr))));
-    });
-  } else if (tab === 'idea') {
-    const ctx = await libraryContext();
-    body = shown.map((p) => {
-      const rd = readiness(p, ctx);
-      const [label, cls] = READY[rd.state];
-      const short = [...rd.materials, ...rd.supplies].filter((x) => x.cls === 'short');
-      return h('a', { class: `card project-card idea ${cls}`, href: projectHref(p) },
-        h('span', { class: 'project-card-main' },
-          h('strong', {}, p.name || 'Uten navn'),
-          h('span', { class: `ready-badge ${cls}` }, label),
-          short.length ? h('span', { class: 'small' }, `Mangler: ${short.slice(0, 3).map((x) => x.label).join(', ')}${short.length > 3 ? ` og ${short.length - 3} til` : ''}`) : null));
-    });
+    }) : h('p', { class: 'empty' }, 'Ingen prosjekter pågår. Åpne en oppskrift og trykk «Begynn å lage».');
   } else {
-    body = h('div', { class: 'done-grid' }, shown.map((p) => {
-      const cover = coverOf(entries, p);
-      return h('a', { class: 'thumb done-plate', href: projectHref(p) },
-        cover ? mountedPhoto(cover, false) : h('div', { class: 'plate-photo' }, h('div', { class: 'nophoto' }, h('span', {}, p.name || ''))),
-        h('span', { class: 'caption' }, h('strong', {}, p.name || 'Uten navn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nb-NO') : ''));
-    }));
+    const shown = projects.filter((p) => p.status === 'done').sort((a, b) => (b.finishedAt || b.updatedAt || 0) - (a.finishedAt || a.updatedAt || 0));
+    body = [
+      h('nav', { class: 'subtabs', 'aria-label': 'Visning' },
+        h('a', { href: '#/plan/ferdige', class: sub !== 'samling' ? 'active' : '' }, 'Plansjer'),
+        h('a', { href: '#/plan/ferdige/samling', class: sub === 'samling' ? 'active' : '' }, 'Samlingen')),
+      sub === 'samling' ? collectionView(projects)
+        : shown.length ? h('div', { class: 'done-grid' }, shown.map((p) => {
+            const cover = coverOf(entries, p);
+            return h('a', { class: 'thumb done-plate', href: projectHref(p) },
+              cover ? mountedPhoto(cover, false) : h('div', { class: 'plate-photo' }, h('div', { class: 'nophoto' }, h('span', {}, p.name || ''))),
+              h('span', { class: 'caption' }, h('strong', {}, p.name || 'Uten navn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nb-NO') : ''));
+          }))
+          : h('p', { class: 'empty' }, 'Ferdige prosjekter havner her, med bildet fra dagboken.'),
+    ];
   }
 
   mount(root,
-    pageHeader('Prosjekter', h('button', { class: 'primary', onclick: create }, '+ Nytt')),
-    h('nav', { class: 'segmented', 'aria-label': 'Prosjektstatus' },
+    pageHeader('Prosjekter', h('button', { class: 'primary', onclick: create }, '+ Ny')),
+    h('nav', { class: 'segmented', 'aria-label': 'Prosjekter' },
       TABS.map(([s, label]) => h('a', { href: tabHref(s), class: s === tab ? 'active' : '' }, `${label} (${counts[s]})`))),
     body,
   );
@@ -222,27 +371,70 @@ async function renderProject(root, id) {
   let p = await db.get('projects', id);
   if (!p) { mount(root, pageHeader('Fant ikke prosjektet', null, { href: '#/plan', label: 'Prosjekter' })); return; }
   p = await ensureSnapshot(p);
-  const [entries, ctx, cal] = await Promise.all([sortedEntries(), libraryContext(), calibration()]);
+  if (p.status === 'idea') p.status = 'active'; // safety net; ideas are migrated to inspiration
+  const [entries, ctx, cal, allProjects] = await Promise.all([sortedEntries(), libraryContext(), calibration(), db.all('projects')]);
   const rd = readiness(p, ctx);
   const pr = progressOf(p);
   const linked = linkedEntries(entries, p);
-  const rerender = () => renderProject(root, id);
+  const here = location.hash;
+  const rerender = () => { if (location.hash === here) renderProject(root, id); };
   const save = async (patch) => { Object.assign(p, patch, { updatedAt: Date.now() }); await db.put('projects', p); };
+  const stats = collectionStats(allProjects);
 
-  // Counters (also usable here without opening the work view).
-  async function bump(c, delta) {
+  // Counters: +/- for ordinary use, tap the number to enter it, «Angre» right after a change.
+  async function setCount(c, value) {
+    const prev = p.counts?.[c.id] || 0;
+    const next = Math.max(0, Math.min(c.total, value));
+    if (next === prev) return;
     const wasDone = progressOf(p).allDone;
-    const next = Math.max(0, Math.min(c.total, (p.counts?.[c.id] || 0) + delta));
     await save({ counts: { ...(p.counts || {}), [c.id]: next } });
     if (p.status === 'active' && !wasDone && progressOf(p).allDone) { if (await finishProject(p)) return; }
     rerender();
+    toast(`${c.name}: ${next}/${c.total}`, 'Angre', async () => {
+      const cur = await db.get('projects', p.id);
+      if (!cur || cur.status !== 'active') return;
+      await db.put('projects', { ...cur, counts: { ...(cur.counts || {}), [c.id]: prev }, updatedAt: Date.now() });
+      rerender();
+    }, 4500);
   }
-  const counterList = () => (pr.comps.length ? h('ul', { class: 'counter-list' }, pr.comps.map((c) => h('li', { class: c.complete ? 'complete' : '' },
-    h('span', { class: 'counter-name' }, c.name),
-    h('span', { class: 'counter' },
-      h('button', { class: 'step', 'aria-label': `Én mindre ${c.name}`, onclick: () => bump(c, -1), disabled: c.done <= 0 }, '−'),
-      h('span', { class: 'count' }, `${c.done}/${c.total}`),
-      h('button', { class: 'step', 'aria-label': `Én til ${c.name}`, onclick: () => bump(c, 1), disabled: c.complete }, '+'))))) : null);
+  const typeCount = async (c) => {
+    const n = await askNumber({ title: c.name, label: 'Ferdige', value: c.done, max: c.total });
+    if (n != null) setCount(c, n);
+  };
+
+  // Bouquets: flowers that already exist can be taken from the collection.
+  const sourcesFor = (c) => (c.recipeId ? allProjects.filter((x) => x.id !== p.id && x.status === 'done' && x.recipeId === c.recipeId && (stats.get(x.id)?.available || 0) > 0) : []);
+  async function useExisting(c) {
+    const srcs = sourcesFor(c);
+    let src = srcs[0];
+    if (srcs.length > 1) {
+      const pick = await chooseDialog({ title: `Ferdige ${c.name.toLowerCase()}`, options: srcs.map((x) => ({ value: x.id, label: x.name, hint: `${stats.get(x.id).available} ledige` })) });
+      if (!pick) return;
+      src = srcs.find((x) => x.id === pick);
+    }
+    const max = Math.min(stats.get(src.id).available, c.total - c.done);
+    const n = await askNumber({ title: `Bruk ferdige ${c.name.toLowerCase()}`, label: 'Antall', value: max, min: 1, max, intro: `Fra «${src.name}». De telles som ferdige her og som «i bukett» i samlingen.` });
+    if (!n) return;
+    await save({ uses: [...(p.uses || []), { projectId: src.id, componentId: c.id, n }], counts: { ...(p.counts || {}), [c.id]: Math.min(c.total, c.done + n) } });
+    rerender();
+  }
+  async function removeUse(u) {
+    await save({ uses: (p.uses || []).filter((x) => x !== u), counts: { ...(p.counts || {}), [u.componentId]: Math.max(0, (p.counts?.[u.componentId] || 0) - u.n) } });
+    rerender();
+  }
+
+  const counterList = () => (pr.comps.length ? h('ul', { class: 'counter-list' }, pr.comps.map((c) => {
+    const srcs = p.status === 'active' ? sourcesFor(c) : [];
+    const myUses = (p.uses || []).filter((u) => u.componentId === c.id);
+    return h('li', { class: c.complete ? 'complete' : '' },
+      h('span', { class: 'counter-name' }, c.name,
+        myUses.map((u) => h('span', { class: 'small muted use-line' }, ` ${u.n} fra samlingen`, p.status === 'active' ? h('button', { class: 'link', 'aria-label': 'Angre bruk fra samlingen', onclick: () => removeUse(u) }, '×') : null)),
+        srcs.length && !c.complete ? h('button', { class: 'link small', onclick: () => useExisting(c) }, `Bruk ferdige (${srcs.reduce((a, x) => a + stats.get(x.id).available, 0)})`) : null),
+      h('span', { class: 'counter' },
+        h('button', { class: 'step', 'aria-label': `Én mindre ${c.name}`, onclick: () => setCount(c, c.done - 1), disabled: c.done <= 0 }, '−'),
+        h('button', { class: 'count', 'aria-label': `${c.done} av ${c.total} – trykk for å skrive inn`, onclick: () => typeCount(c) }, `${c.done}/${c.total}`),
+        h('button', { class: 'step', 'aria-label': `Én til ${c.name}`, onclick: () => setCount(c, c.done + 1), disabled: c.complete }, '+')));
+  })) : null);
 
   // Her own extra steps (and the whole checklist for projects without a recipe).
   const checklist = () => {
@@ -272,22 +464,26 @@ async function renderProject(root, id) {
   };
 
   // Materials: each recipe role can be pointed at any registered bead (substitutions).
-  const beadOptions = ctx.beads.slice().sort((a, b) => (a.location || 'ZZ').localeCompare(b.location || 'ZZ', undefined, { numeric: true }));
+  const choose = async (m) => {
+    const v = await pickBead({ m, current: m.bead, beads: ctx.beads, projects: allProjects.filter((x) => x.id !== p.id), settings: ctx.settings });
+    if (v == null) return;
+    const assignments = { ...(p.assignments || {}) };
+    if (v) assignments[m.role] = v; else delete assignments[m.role];
+    await save({ assignments });
+    rerender();
+  };
   const matRow = (m) => h('div', { class: `need ${m.cls}` },
     h('div', { class: 'need-main' },
-      h('span', { class: 'swatch', style: swatchStyle(m.bead?.color) }),
       h('strong', {}, m.label),
       h('span', { class: 'muted small' }, m.grams ? ` ${num(m.grams)} g · ≈ ${fmtLen(m.grams * cal.cmPerGram)}` : '')),
     h('div', { class: 'need-sub' },
-      h('select', {
-        'aria-label': `Perler for ${m.label}`,
-        onchange: async (e) => { await save({ assignments: { ...(p.assignments || {}), [m.role]: e.target.value } }); rerender(); },
-      }, h('option', { value: '' }, '– velg perler –'),
-      beadOptions.map((b) => h('option', { value: b.id, selected: b.id === m.bead?.id }, `${b.location || '–'} ${b.name || 'uten navn'}`))),
+      h('button', { class: 'bead-choice', onclick: () => choose(m), 'aria-label': `Velg perler for ${m.label}` },
+        h('span', { class: 'swatch', style: swatchStyle(m.bead?.color) }),
+        m.bead ? `${m.bead.location || '–'} ${m.bead.name || 'uten navn'}` : 'Velg perler', h('span', { class: 'muted' }, ' ›')),
       h('span', { class: 'need-status' }, m.status)));
   const supplyRow = (s) => h('div', { class: `need ${s.cls}` }, h('div', { class: 'need-main' }, h('strong', {}, s.label), h('span', { class: 'need-status' }, s.status)));
   const needsBlock = () => (rd.state === 'none' ? null : h('section', { class: 'needs' },
-    rd.materials.length ? [h('p', { class: 'muted small' }, 'Perler – velg hvilke perler du bruker til hver farge.'), rd.materials.map(matRow)] : null,
+    rd.materials.length ? [h('p', { class: 'muted small' }, 'Perler – trykk for å velge eller bytte perler til hver farge.'), rd.materials.map(matRow)] : null,
     rd.supplies.length ? [h('p', { class: 'muted small needs-sub' }, 'Tråd og utstyr'), rd.supplies.map(supplyRow)] : null,
     h('div', { class: 'row' },
       rd.materials.length ? h('a', { class: 'button', href: `#/beads/finn/p-${p.id}` }, 'Finn perlene') : null,
@@ -302,35 +498,46 @@ async function renderProject(root, id) {
           mountedPhoto(e, false), h('span', { class: 'caption' }, fmtDate(e.date)))))
       : h('p', { class: 'muted small' }, 'Ingen bilder ennå.'));
 
+  // Where the finished flowers are now (optional).
+  const whereabouts = () => {
+    const s = stats.get(p.id);
+    if (!s) return null;
+    if (!s.tracked) {
+      return h('section', { class: 'whereabouts' },
+        h('h3', {}, 'Hvor er blomstene nå?'),
+        h('p', { class: 'muted small' }, 'Valgfritt. Hold oversikt hvis du vil kunne bruke dem i en bukett senere.'),
+        h('button', { onclick: async () => { await save({ collection: { tracked: true, given: 0 } }); rerender(); } }, 'Hold oversikt'));
+    }
+    const users = allProjects.filter((b) => (b.uses || []).some((u) => u.projectId === p.id));
+    return h('section', { class: 'whereabouts' },
+      h('h3', {}, 'Hvor er blomstene nå?'),
+      h('p', {}, `${s.available} ledige · ${s.inBouquet} i bukett · ${s.given} gitt bort`),
+      users.length ? h('p', { class: 'small' }, 'I: ', users.map((b, k) => [k ? ', ' : '', h('a', { href: projectHref(b) }, b.name)])) : null,
+      h('div', { class: 'row' },
+        h('button', {
+          onclick: async () => {
+            const n = await askNumber({ title: 'Gitt bort', label: 'Antall gitt bort i alt', value: s.given, max: Math.max(0, s.qty - s.inBouquet) });
+            if (n != null) { await save({ collection: { tracked: true, given: n } }); rerender(); }
+          },
+        }, 'Gitt bort …'),
+        h('button', { class: 'link', onclick: async () => { await save({ collection: undefined }); rerender(); } }, 'Slutt å telle')));
+  };
+
+  const inspo = p.inspirationId ? await db.get('inspiration', p.inspirationId) : null;
   const header = [
-    h('a', { class: 'back', href: tabHref(p.status) }, '‹ Prosjekter'),
+    h('a', { class: 'back', href: p.status === 'done' ? '#/plan/ferdige' : '#/plan' }, '‹ Prosjekter'),
     h('p', { class: 'eyebrow' }, STATUS[p.status] + (p.qty > 1 ? ` · ${p.qty} stk` : '')),
     h('h1', {}, p.name || 'Uten navn'),
     p.recipeId ? h('a', { class: 'recipe-link small', href: `#/recipes/${p.recipeId}` }, `Oppskrift: ${p.snapshot?.recipeName || 'åpne'} ›`) : null,
+    inspo ? h('a', { class: 'recipe-link small', href: `#/plan/inspirasjon/${inspo.id}` }, `Fra inspirasjon: ${inspo.title} ›`) : null,
     p.notes ? h('p', { class: 'pre muted' }, p.notes) : null,
   ];
   const editBtn = h('button', { class: 'link', onclick: async () => { const r = await editMeta(p); if (r === 'deleted') location.replace('#/plan'); else if (r) rerender(); } }, 'Rediger prosjekt');
+  const copyBtn = (label) => h('button', { onclick: async () => { const nid = await duplicateProject(p); if (nid) location.hash = `#/plan/${nid}`; } }, label);
   const workBtn = pr.comps.length ? h('a', { class: 'button primary wide', href: `#/arbeid/${p.id}` }, p.status === 'active' ? 'Fortsett i arbeidsmodus' : 'Arbeidsmodus') : null;
 
   let body;
-  if (p.status === 'idea') {
-    const [label, cls] = READY[rd.state];
-    const short = [...rd.materials, ...rd.supplies].filter((x) => x.cls === 'short');
-    const check = [...rd.materials, ...rd.supplies].filter((x) => x.cls === 'check');
-    body = [
-      h('section', { class: `readiness ${cls}` },
-        h('p', { class: 'readiness-title' }, label),
-        short.length ? h('p', {}, 'Mangler: ', short.map((x) => x.label + (x.missing ? ` (ca. ${num(Math.ceil(x.missing), 0)} g)` : '')).join(', ')) : null,
-        check.length ? h('p', { class: 'small' }, 'Bør sjekkes: ', check.map((x) => x.label).join(', ')) : null,
-        h('p', { class: 'small muted' }, 'Bare et råd – du kan begynne uansett.'),
-        h('button', { class: 'primary', onclick: async () => { await save({ status: 'active' }); location.hash = pr.comps.length ? `#/arbeid/${p.id}` : projectHref(p); } }, 'Begynn å lage')),
-      needsBlock(),
-      pr.comps.length ? h('details', { class: 'steps' }, h('summary', {}, `Deler (${pr.comps.length})`),
-        h('ul', { class: 'plain' }, pr.comps.map((c) => h('li', {}, `${c.name} × ${c.total}`)))) : null,
-      h('details', { class: 'steps' }, h('summary', {}, `Egne steg (${(p.items || []).length})`), checklist()),
-      editBtn,
-    ];
-  } else if (p.status === 'active') {
+  if (p.status === 'active') {
     body = [
       workBtn,
       h('p', { class: 'muted small' }, deler(pr)),
@@ -341,7 +548,7 @@ async function renderProject(root, id) {
       rd.state !== 'none'
         ? h('details', { class: 'needs-details' }, h('summary', {}, `Perler og utstyr – ${READY[rd.state][0].toLowerCase()}`), needsBlock())
         : null,
-      h('div', { class: 'row' }, h('button', { onclick: () => finishProject(p) }, 'Marker som ferdig'), editBtn),
+      h('div', { class: 'row' }, h('button', { onclick: () => finishProject(p) }, 'Marker som ferdig'), copyBtn('Lag en kopi'), editBtn),
     ];
   } else {
     const cover = linked.find((e) => firstPhoto(e));
@@ -349,22 +556,15 @@ async function renderProject(root, id) {
       cover ? h('a', { class: 'plate post-mount', href: entryHref(cover) }, mountedPhoto(cover, true, 'post-photo')) : null,
       h('p', { class: 'muted small' }, `Ferdig ${p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nb-NO') : ''}`),
       photos(),
+      whereabouts(),
+      (p.uses || []).length ? h('p', { class: 'small muted' }, `Buketten brukte ${p.uses.reduce((a, u) => a + u.n, 0)} blomster fra samlingen.`) : null,
       rd.materials.length ? h('details', { class: 'steps' }, h('summary', {}, 'Perler som ble brukt'),
         h('ul', { class: 'plain' }, rd.materials.map((m) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(m.bead?.color) }), ` ${m.label}${m.bead ? ` → ${m.bead.name}` : ''} · ca. ${num(m.grams)} g`)))) : null,
       h('div', { class: 'row' },
-        p.snapshot ? h('button', {
-          onclick: async () => {
-            const nid = uid();
-            await db.put('projects', {
-              ...p, id: nid, name: p.name, status: 'active', counts: {}, items: (p.items || []).map((i) => ({ ...i, id: uid(), done: false })),
-              createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null,
-            });
-            location.hash = `#/plan/${nid}`;
-          },
-        }, 'Lag en til') : null,
+        copyBtn('Lag en til'),
         h('button', { onclick: async () => { await save({ status: 'active', finishedAt: null }); rerender(); } }, 'Gjenåpne'),
         editBtn),
-      h('p', { class: 'muted small' }, '«Lag en til» bruker de samme perlene og samme oppskrift som denne gangen.'),
+      h('p', { class: 'muted small' }, '«Lag en til» bruker samme oppskrift, de samme perlene og dine egne steg.'),
     ];
   }
 

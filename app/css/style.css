@@ -503,3 +503,121 @@ button.step.big { width: 76px; height: 76px; font-size: 2.2rem; border-width: 2p
 .button.wide, button.wide { width: 100%; }
 
 a.link { color: var(--accent); font-weight: 700; text-decoration: none; display: inline-block; padding: 6px 0; }
+
+/* ---------- Iteration 2 ---------- */
+
+/* Counters: the number itself is a button (tap to type how many are done). */
+.counter .count { border: 1px dashed transparent; background: none; padding: .3rem .2rem; min-height: 0; }
+.counter .count:hover, .counter .count:focus-visible { border-color: var(--line); }
+button.count-display { border: 0; background: none; padding: 4px; min-height: 0; color: var(--ink); }
+.use-line { display: block; }
+.counter-name { display: grid; justify-items: start; }
+
+/* Toast with «Angre». */
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 12px; max-width: min(92vw, 520px); padding: 10px 14px; background: var(--ink); color: var(--accent-ink);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: .9rem; }
+.toast button.link { color: #F3D9A4; padding: .2rem .4rem; }
+
+/* Text size for instructions (recipes, techniques, Arbeidsmodus). Layout and controls are not scaled. */
+html[data-text="stor"] { --read: 1.18; }
+html[data-text="ekstra"] { --read: 1.36; }
+.recipe-detail .rich, .recipe-detail .facts-list, .work-facts, .work-instructions .rich, .my-note, .recipe-detail .components summary {
+  font-size: calc(1em * var(--read, 1)); overflow-wrap: anywhere; }
+.text-size { font-family: var(--serif); font-size: 1.05rem; }
+.text-size::after { content: " " attr(data-label); font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.fav { white-space: nowrap; }
+.fav.on { color: var(--gold); }
+.work-top > span { display: inline-flex; align-items: center; gap: 2px; }
+
+/* Recipe list. */
+.filter-row { display: flex; gap: 8px; margin: 8px 0 4px; }
+.chip-toggle { min-height: 0; padding: .35rem .8rem; font-size: .82rem; border-radius: 999px; }
+.chip-toggle[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--accent-ink); }
+.recent-row { margin: 4px 0 10px; color: var(--muted); }
+.recent-row a { color: var(--accent); text-decoration: none; }
+.recipe-row .why { display: block; color: var(--muted); margin-top: 2px; }
+.ready-group.ok h2 { color: var(--green); }
+.ready-group.short h2 { color: var(--danger); }
+.note-hit { display: grid; gap: 2px; }
+.technique-book { margin-top: 22px; }
+.technique-list li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.technique-list a { font-family: var(--serif); font-size: 1.1rem; color: var(--ink); text-decoration: none; }
+.tech-links a { color: var(--accent); }
+.ready-line { margin: 10px 0; padding: 6px 10px; border-left: 4px solid var(--line); background: var(--label); font-size: .88rem; }
+.ready-line.ok { border-left-color: var(--green); }
+.ready-line.check { border-left-color: var(--gold); }
+.ready-line.short { border-left-color: var(--danger); }
+.notice.resume { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.pattern-pdf { margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.tech-pick { margin-top: 6px; font-size: .9rem; }
+
+/* Bead choice and substitution picker. */
+button.bead-choice { flex: 1; justify-content: flex-start; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: .35rem .6rem; font-size: .85rem; text-align: left; }
+.swatch.big { width: 26px; height: 26px; flex: none; }
+.bead-option.current { outline: 2px solid var(--green); outline-offset: -2px; }
+
+/* Project tabs: inspiration plates and the collection. */
+.intro { margin: 0 0 12px; }
+.inspo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.inspo-plate .plate-photo { aspect-ratio: 4 / 5; }
+.inspo-plate .plate-photo > img, .inspo-plate .plate-photo > .nophoto { position: absolute; inset: 0; }
+.inspo-plate .caption { font-size: .78rem; text-align: left; -webkit-line-clamp: 3; }
+.inspo-plate .caption em { font-family: var(--serif); font-size: 1.05rem; display: block; }
+.inspo-note { display: block; color: var(--muted); }
+.subtabs { display: flex; gap: 14px; margin: -4px 0 12px; font-size: .85rem; }
+.subtabs a { color: var(--muted); text-decoration: none; padding-bottom: 2px; }
+.subtabs a.active { color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--accent); }
+.collection-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.collection-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.collection-list a { color: var(--ink); text-decoration: none; font-family: var(--serif); font-size: 1.1rem; }
+.collection-list strong { font-weight: 400; }
+.whereabouts { margin: 16px 0; padding: 12px 14px; background: var(--label); border: 1px solid var(--line); }
+.share-row { justify-content: flex-end; margin-top: 4px; }
+
+/* Home: title opens the ex libris; seasonal sprig. */
+.hero { position: relative; }
+.title-link { color: inherit; text-decoration: none; }
+.season-sprig { position: absolute; right: 0; top: 4px; width: 46px; height: 66px; opacity: .9; pointer-events: none; }
+html { --season: var(--sepia); }
+html[data-season="spring"] { --season: #6E8B5A; }
+html[data-season="summer"] { --season: #4F6FA8; }
+html[data-season="autumn"] { --season: #A4452E; }
+html[data-season="winter"] { --season: #6A7F78; }
+html[data-season] .hero .subtitle-row::after { border-top-color: var(--season); }
+html[data-season] .hero .catalogue::before { content: "❦ "; color: var(--season); }
+
+/* Ex libris. */
+.inside-cover { min-height: 70vh; display: grid; place-items: center; padding: 20px 0; }
+.bookplate { background: var(--label); border: 2px solid var(--sepia); outline: 1px solid var(--sepia); outline-offset: 5px;
+  padding: 34px 26px; text-align: center; max-width: 340px; box-shadow: var(--shadow); transform: rotate(-.6deg); }
+.bp-heading { letter-spacing: .4em; font-size: .8rem; margin: 0; }
+.bp-rule { width: 60%; margin: 12px auto; border-top: 1px solid var(--sepia); }
+.bp-title { font-family: var(--serif); font-style: italic; font-size: 1.8rem; margin: 0 0 18px; }
+.bp-line { font-family: var(--serif); font-size: 1.15rem; margin: 2px 0; }
+.bp-sign { margin-top: 18px; font-size: .85rem; letter-spacing: .12em; }
+
+/* Herbarium form and preview. */
+.herb-link a { color: var(--accent); text-decoration: none; }
+.herb-form .check-field { margin: 4px 0; }
+.herb-form select, .herb-form input[type="date"] { margin-left: 6px; }
+.pick-list { max-height: 260px; overflow: auto; margin: 4px 0 8px 22px; font-size: .85rem; }
+.book-overlay { position: fixed; inset: 0; z-index: 40; background: #D9D0BC; display: flex; flex-direction: column; }
+.book-bar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+.book-preview { flex: 1; overflow: auto; padding: 8px; }
+.book-preview .page { zoom: var(--zoom, 1); margin: 0 auto 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+@media print {
+  body.printing > :not(.book-overlay) { display: none !important; }
+  body.printing { background: #F6F0E1 !important; }
+  body.printing .book-overlay { position: static; background: none; display: block; }
+  body.printing .book-bar { display: none !important; }
+  body.printing .book-preview { padding: 0; overflow: visible; }
+  body.printing .book-preview .page { zoom: 1 !important; margin: 0 !important; box-shadow: none !important; }
+  .toast { display: none !important; }
+}
+/* a.card is display:block; these cards are rows. */
+a.card.recipe-row, a.card.project-card { display: flex; }
+a.card.note-hit { display: grid; }
+.segmented a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .segmented a { font-size: .72rem; letter-spacing: -.01em; } }
+.post p a:not(.button):not(.card), .whereabouts a, .inspo-detail p a { color: var(--accent); }

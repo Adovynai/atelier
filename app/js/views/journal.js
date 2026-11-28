@@ -1,4 +1,4 @@
-import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew } from '../ui.js';
+import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast } from '../ui.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 
@@ -80,6 +80,7 @@ export async function render(root, arg) {
 
   mount(root,
     pageHeader('Dagbok', h('button', { class: 'primary', onclick: create }, '+ Nytt')),
+    entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, 'Herbarium – skriv ut eller lagre dagboken ›')) : null,
     entries.length
       ? entries.map((e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e) },
           mountedPhoto(e),
@@ -123,6 +124,108 @@ async function renderEntry(root, id) {
       firstPhoto(e) ? null : h('h1', {}, e.title || 'Uten tittel'),
       project ? h('a', { class: 'recipe-link small', href: `#/plan/${project.id}` }, `Prosjekt: ${project.name || 'uten navn'} ›`) : null,
       e.text ? h('p', { class: 'pre' }, e.text) : h('p', { class: 'muted' }, 'Ingen notater.'),
-      h('button', { onclick: edit }, 'Rediger')),
+      h('div', { class: 'row' },
+        h('button', { onclick: edit }, 'Rediger'),
+        firstPhoto(e) ? h('button', { onclick: () => sharePlate(e, plateNo(i, entries.length)) }, 'Del som bilde') : null)),
   );
+}
+
+// ---------- A plate as an image (for sharing) ----------
+
+const W = 1500;
+function wrap(ctx, text, maxWidth, maxLines) {
+  const lines = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/)) {
+      const t = line ? `${line} ${word}` : word;
+      if (ctx.measureText(t).width > maxWidth && line) { lines.push(line); line = word; } else line = t;
+    }
+    lines.push(line);
+  }
+  if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, ' …'); }
+  return lines;
+}
+
+/** Draw the entry as a mounted plate on paper (Canvas, no external services). */
+export async function plateImage(e, no, includeNotes = false) {
+  const { photoURL } = await import('../photos.js');
+  const url = await photoURL(firstPhoto(e));
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  await Promise.all(['italic 64px "IM Fell English"', '30px "Courier Prime"', '34px "IM Fell English"'].map((f) => document.fonts.load(f).catch(() => {})));
+
+  // Photo keeps its aspect ratio: fit inside 1260 × 1500.
+  const s = Math.min(1260 / img.naturalWidth, 1500 / img.naturalHeight);
+  const pw = Math.round(img.naturalWidth * s), ph = Math.round(img.naturalHeight * s);
+  const pad = 36;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  ctx.font = '34px "IM Fell English"';
+  const notes = includeNotes && e.text ? wrap(ctx, e.text, W - 240, 9) : [];
+  const H = 120 + ph + pad * 2 + 260 + (notes.length ? 40 + notes.length * 48 : 0) + 110;
+  c.width = W; c.height = H;
+
+  // Paper with a faint grid.
+  ctx.fillStyle = '#EFE6D2'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(122,92,58,0.08)'; ctx.lineWidth = 2;
+  for (let x = 0; x < W; x += 52) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 52) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Mount with shadow, photo, corners.
+  const mx = (W - pw) / 2 - pad, my = 120;
+  ctx.shadowColor = 'rgba(80,60,30,0.22)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  ctx.fillStyle = '#FAF5EA'; ctx.fillRect(mx, my, pw + pad * 2, ph + pad * 2);
+  ctx.shadowColor = 'transparent';
+  ctx.drawImage(img, mx + pad, my + pad, pw, ph);
+  ctx.fillStyle = '#7A5C3A';
+  const k = 44, x0 = mx + pad - 6, y0 = my + pad - 6, x1 = mx + pad + pw + 6, y1 = my + pad + ph + 6;
+  for (const [ax, ay, bx, by, cx, cy] of [[x0, y0, x0 + k, y0, x0, y0 + k], [x1, y0, x1 - k, y0, x1, y0 + k], [x0, y1, x0 + k, y1, x0, y1 - k], [x1, y1, x1 - k, y1, x1, y1 - k]]) {
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath(); ctx.fill();
+  }
+
+  // Typed label, slightly turned.
+  const ly = my + ph + pad * 2 + 50;
+  ctx.save();
+  ctx.translate(W - 140, ly);
+  ctx.rotate(-0.015);
+  const lw = 760, lh = 190;
+  ctx.fillStyle = '#FFFDF6'; ctx.strokeStyle = '#C9B793'; ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(80,60,30,0.15)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.fillRect(-lw, 0, lw, lh); ctx.shadowColor = 'transparent'; ctx.strokeRect(-lw, 0, lw, lh);
+  ctx.fillStyle = '#2B2A26'; ctx.font = '30px "Courier Prime"';
+  ctx.textAlign = 'left'; ctx.fillText(`Pl. ${no}`, -lw + 28, 50);
+  ctx.textAlign = 'right'; ctx.fillText(fmtDate(e.date), -28, 50);
+  ctx.strokeStyle = '#C9B793'; ctx.beginPath(); ctx.moveTo(-lw + 28, 68); ctx.lineTo(-28, 68); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.font = 'italic 64px "IM Fell English"';
+  ctx.fillText(wrap(ctx, e.title || 'Uten tittel', lw - 56, 1)[0], -lw + 28, 140);
+  ctx.restore();
+
+  // Optional notes.
+  let y = ly + lh + 70;
+  if (notes.length) {
+    ctx.fillStyle = '#2B2A26'; ctx.font = '34px "IM Fell English"'; ctx.textAlign = 'left';
+    for (const l of notes) { ctx.fillText(l, 120, y); y += 48; }
+  }
+
+  // Discreet attribution.
+  ctx.fillStyle = '#5A4C3A'; ctx.font = '24px "Courier Prime"'; ctx.textAlign = 'center';
+  ctx.fillText("L'ATELIER DE BIA · FLEURS DE PERLES", W / 2, H - 50);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Kunne ikke lage bildet.'))), 'image/jpeg', 0.9));
+}
+
+async function sharePlate(e, no) {
+  const v = await formDialog({
+    title: 'Del som bilde',
+    intro: 'Et bilde av plansjen med foto, navn, nummer og dato.',
+    fields: [{ name: 'notes', label: 'Ta med notatene', type: 'checkbox', value: false }],
+    submitLabel: 'Lag bilde',
+  });
+  if (!v) return;
+  try {
+    const blob = await plateImage(e, no, v.notes);
+    const r = await shareOrDownload(blob, `plansje-${no}.jpg`, e.title || 'Plansje');
+    if (r === 'downloaded') toast('Bildet er lagret.');
+  } catch (err) { alert(err.message); }
 }

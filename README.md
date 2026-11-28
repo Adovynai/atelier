@@ -31,7 +31,11 @@ UI in Norwegian. The home page (`#/`) shows the latest journal entries and butto
 | `#/beads/handleliste` | Bibliotek → Handleliste: own items + live shortages |
 | `#/beads/finn/p-<project>` / `r-<recipe>` | Finn perlene: highlights the tubes a project needs |
 | `#/beads/omregning` | Bibliotek → Regn om: cm ↔ gram ↔ bead count |
-| `#/plan`, `#/plan/ideer`, `#/plan/ferdige` | Prosjekter: Pågår / Idéer / Ferdige |
+| `#/plan`, `#/plan/inspirasjon`, `#/plan/ferdige`, `#/plan/ferdige/samling` | Prosjekter: Pågår / Inspirasjon / Ferdige (plansjer or the flower collection) |
+| `#/plan/inspirasjon/<id>` | One inspiration entry |
+| `#/recipes/ny-teknikk` | New page in Teknikkheftet |
+| `#/herbarium` | Printable herbarium (A4) / self-contained HTML file |
+| `#/exlibris` | The dedication (bookplate) |
 | `#/recipes/<id>`, `#/plan/<id>`, `#/journal/<id>` | Open a single recipe / project / post |
 | `#/settings` | Backup (ZIP) export/import, recipe bundles, tube capacity, app copy |
 

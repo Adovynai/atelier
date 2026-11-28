@@ -1,9 +1,10 @@
 // IndexedDB wrapper. All app data lives on the device.
 const DB_NAME = 'beadwork';
 // v2: supplies · v3: shopping · v4: beads separate from tube positions, photos as Blobs, personal notes
-export const DB_VERSION = 4;
-export const SCHEMA_VERSION = 4;
-export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'notes', 'projects', 'shopping', 'settings'];
+// v5: inspiration (replaces «idé» projects), attachments (PDF Blobs, linked to recipes)
+export const DB_VERSION = 5;
+export const SCHEMA_VERSION = 5;
+export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'notes', 'projects', 'shopping', 'settings', 'inspiration', 'attachments'];
 const UNTRACKED = new Set(['settings']); // writes here don't count as "changed since last backup"
 
 /** "data:image/jpeg;base64,..." -> Blob (synchronous, usable inside an upgrade transaction). */
@@ -18,6 +19,19 @@ export function dataUrlToBlob(url) {
 
 /** Role keys: lower case, spaces to dashes ("lys brun" -> "lys-brun"). */
 export const slugRole = (s = '') => s.toLowerCase().trim().replace(/[^a-z0-9æøåéü]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * An «idé» project becomes an inspiration entry (v5). The recipe link, name and
+ * notes are kept; the project record is removed. Pure function, also used when
+ * restoring older backups.
+ */
+export function ideaToInspiration(p) {
+  const note = [p.notes, p.qty > 1 ? `Tenkt antall: ${p.qty}` : ''].filter(Boolean).join('\n');
+  return {
+    id: `i-${p.id}`, title: (p.name || '').replace(/\s+×\s+\d+$/, '') || p.snapshot?.recipeName || 'Idé', recipeId: p.recipeId || null,
+    note, url: '', photoId: null, createdAt: p.createdAt || Date.now(), updatedAt: p.updatedAt || Date.now(),
+  };
+}
 
 /** Move data from v1–v3 to v4 inside the upgrade transaction. */
 function migrateToV4(db, tx) {
@@ -73,11 +87,22 @@ function migrateToV4(db, tx) {
     const c = e.target.result;
     if (!c) return;
     const p = c.value;
-    if (p.beadMap) {
+    if (p.status === 'idea') { tx.objectStore('inspiration').put(ideaToInspiration(p)); c.delete(); }
+    else if (p.beadMap) {
       p.assignments = Object.fromEntries(Object.entries(p.beadMap).filter(([, v]) => v).map(([k, v]) => [slugRole(k), `b-${v}`]));
       delete p.beadMap;
       c.update(p);
     }
+    c.continue();
+  };
+}
+
+/** v4 -> v5: idea projects become inspiration entries. Runs inside the upgrade transaction (all or nothing). */
+function migrateToV5(tx) {
+  tx.objectStore('projects').openCursor().onsuccess = (e) => {
+    const c = e.target.result;
+    if (!c) return;
+    if (c.value.status === 'idea') { tx.objectStore('inspiration').put(ideaToInspiration(c.value)); c.delete(); }
     c.continue();
   };
 }
@@ -92,7 +117,8 @@ function open() {
       for (const s of STORES) {
         if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
       }
-      if (e.oldVersion > 0 && e.oldVersion < 4) migrateToV4(db, req.transaction);
+      if (e.oldVersion > 0 && e.oldVersion < 4) migrateToV4(db, req.transaction); // also converts ideas
+      else if (e.oldVersion === 4) migrateToV5(req.transaction);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -115,9 +141,12 @@ let changeTimer;
 function markChanged(store) {
   if (UNTRACKED.has(store)) return;
   clearTimeout(changeTimer);
-  changeTimer = setTimeout(async () => {
-    const s = (await run('settings', 'readonly', (st) => st.get('app'))) || { id: 'app' };
-    await run('settings', 'readwrite', (st) => st.put({ ...s, id: 'app', lastChangeAt: Date.now() }));
+  // Read and write in one transaction so a settings change in between is never lost.
+  changeTimer = setTimeout(() => {
+    run('settings', 'readwrite', (st) => {
+      const g = st.get('app');
+      g.onsuccess = () => st.put({ ...(g.result || {}), id: 'app', lastChangeAt: Date.now() });
+    }).catch(() => {});
   }, 300);
 }
 
