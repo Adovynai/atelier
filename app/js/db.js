@@ -1,0 +1,146 @@
+// IndexedDB wrapper. All app data lives on the device.
+const DB_NAME = 'beadwork';
+// v2: supplies · v3: shopping · v4: beads separate from tube positions, photos as Blobs, personal notes
+export const DB_VERSION = 4;
+export const SCHEMA_VERSION = 4;
+export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'notes', 'projects', 'shopping', 'settings'];
+const UNTRACKED = new Set(['settings']); // writes here don't count as "changed since last backup"
+
+/** "data:image/jpeg;base64,..." -> Blob (synchronous, usable inside an upgrade transaction). */
+export function dataUrlToBlob(url) {
+  const m = /^data:([\w/+.-]+);base64,(.*)$/s.exec(url || '');
+  if (!m) return null;
+  const bin = atob(m[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: m[1] });
+}
+
+/** Role keys: lower case, spaces to dashes ("lys brun" -> "lys-brun"). */
+export const slugRole = (s = '') => s.toLowerCase().trim().replace(/[^a-z0-9æøåéü]+/g, '-').replace(/^-|-$/g, '');
+
+/** Move data from v1–v3 to v4 inside the upgrade transaction. */
+function migrateToV4(db, tx) {
+  const beads = tx.objectStore('beads');
+  const photos = tx.objectStore('photos');
+
+  // Tubes (keyed by position) -> beads with a location.
+  if (db.objectStoreNames.contains('tubes')) {
+    tx.objectStore('tubes').openCursor().onsuccess = (e) => {
+      const c = e.target.result;
+      if (!c) { db.deleteObjectStore('tubes'); return; }
+      const t = c.value;
+      beads.put({
+        id: `b-${t.id}`, name: t.name || '', color: t.color || '', size: t.size || '11/0', finish: t.finish || '',
+        level: t.level || 'unknown', grams: t.grams ?? '', gramsLevel: t.grams ? t.level : undefined,
+        location: t.id, notes: t.notes || '', updatedAt: t.updatedAt || Date.now(),
+      });
+      c.continue();
+    };
+  }
+  // Journal photos -> photo store.
+  tx.objectStore('journal').openCursor().onsuccess = (e) => {
+    const c = e.target.result;
+    if (!c) return;
+    const j = c.value;
+    if (typeof j.photo === 'string' || j.photo === null) {
+      const blob = j.photo ? dataUrlToBlob(j.photo) : null;
+      if (blob) { photos.put({ id: `ph-${j.id}`, blob, createdAt: j.updatedAt || Date.now() }); j.photoIds = [`ph-${j.id}`]; }
+      delete j.photo;
+      c.update(j);
+    }
+    c.continue();
+  };
+  // Recipe photos -> photo store.
+  tx.objectStore('recipes').openCursor().onsuccess = (e) => {
+    const c = e.target.result;
+    if (!c) return;
+    const r = c.value;
+    let changed = false;
+    if ('photo' in r) {
+      const blob = r.photo ? dataUrlToBlob(r.photo) : null;
+      if (blob) { photos.put({ id: `rp-${r.id}`, blob, createdAt: Date.now() }); r.photoId = `rp-${r.id}`; }
+      delete r.photo;
+      changed = true;
+    }
+    // v3 used "materials" for the supplies text; v4 uses it for bead roles.
+    if (typeof r.materials === 'string') { r.materialsText = r.materials; delete r.materials; changed = true; }
+    if (changed) c.update(r);
+    c.continue();
+  };
+  // Projects: colour -> tube mapping becomes role -> bead id.
+  tx.objectStore('projects').openCursor().onsuccess = (e) => {
+    const c = e.target.result;
+    if (!c) return;
+    const p = c.value;
+    if (p.beadMap) {
+      p.assignments = Object.fromEntries(Object.entries(p.beadMap).filter(([, v]) => v).map(([k, v]) => [slugRole(k), `b-${v}`]));
+      delete p.beadMap;
+      c.update(p);
+    }
+    c.continue();
+  };
+}
+
+let dbPromise;
+function open() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = req.result;
+      for (const s of STORES) {
+        if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
+      }
+      if (e.oldVersion > 0 && e.oldVersion < 4) migrateToV4(db, req.transaction);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('Appen er åpen i en annen fane. Lukk den og prøv igjen.'));
+  });
+  return dbPromise;
+}
+
+function run(store, mode, fn) {
+  return open().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(store, mode);
+    const request = fn(tx.objectStore(store));
+    tx.oncomplete = () => resolve(request ? request.result : undefined);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Lagringen ble avbrutt.'));
+  }));
+}
+
+let changeTimer;
+function markChanged(store) {
+  if (UNTRACKED.has(store)) return;
+  clearTimeout(changeTimer);
+  changeTimer = setTimeout(async () => {
+    const s = (await run('settings', 'readonly', (st) => st.get('app'))) || { id: 'app' };
+    await run('settings', 'readwrite', (st) => st.put({ ...s, id: 'app', lastChangeAt: Date.now() }));
+  }, 300);
+}
+
+export const db = {
+  all: (store) => run(store, 'readonly', (s) => s.getAll()),
+  get: (store, id) => run(store, 'readonly', (s) => s.get(id)),
+  put: async (store, obj) => { const r = await run(store, 'readwrite', (s) => s.put(obj)); markChanged(store); return r; },
+  del: async (store, id) => { const r = await run(store, 'readwrite', (s) => s.delete(id)); markChanged(store); return r; },
+  count: (store) => run(store, 'readonly', (s) => s.count()),
+
+  /**
+   * One transaction over several stores. fn(stores) queues requests; resolves when
+   * everything is committed, rejects (and nothing is kept) if any request fails.
+   */
+  tx: (stores, fn) => open().then((dbh) => new Promise((resolve, reject) => {
+    const tx = dbh.transaction(stores, 'readwrite');
+    const map = Object.fromEntries(stores.map((s) => [s, tx.objectStore(s)]));
+    try { fn(map); } catch (err) { tx.abort(); reject(err); return; }
+    tx.oncomplete = () => { stores.forEach(markChanged); resolve(); };
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Lagringen ble avbrutt – ingenting ble endret.'));
+  })),
+};
+
+export const uid = () =>
+  (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));

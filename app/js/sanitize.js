@@ -1,0 +1,142 @@
+// Validation and clean-up of everything that comes in from files (backups,
+// recipe bundles). Unknown fields are dropped; links, colours, ids and photos
+// are checked. Nothing here touches the database.
+import { safeUrl, safeColor } from './ui.js';
+import { dataUrlToBlob, slugRole } from './db.js';
+
+const str = (v, max = 20000) => (v == null ? '' : String(v)).slice(0, max);
+const opt = (v, max) => (v == null || v === '' ? undefined : str(v, max));
+const idOk = (v) => typeof v === 'string' && /^[\w.:\-]{1,120}$/.test(v);
+const id = (v) => (idOk(v) ? v : null);
+const nr = (v, d = 0) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d);
+const bool = (v) => (typeof v === 'boolean' ? v : undefined);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+const date = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+const ts = (v) => (Number.isFinite(+v) && +v > 0 ? +v : undefined);
+const ids = (v) => arr(v).filter(idOk);
+const strs = (v, max = 400) => arr(v).map((x) => str(x, max)).filter(Boolean);
+
+const LEVELS = ['full', 'half', 'low', 'empty', 'unknown'];
+const SUPPLY_CATS = ['wire', 'stem', 'thread', 'floss', 'tape', 'needle', 'findings', 'tool', 'other'];
+const RECIPE_LEVELS = ['', 'beginner', 'intermediate', 'advanced'];
+const STATUS = ['idea', 'active', 'done'];
+
+export const clean = {
+  bead: (b) => ({
+    id: id(b.id), name: str(b.name, 200), color: safeColor(b.color) || '', size: str(b.size || '11/0', 40),
+    finish: str(b.finish, 200), maker: str(b.maker, 200), code: str(b.code, 100),
+    level: oneOf(b.level, LEVELS, 'unknown'), grams: b.grams === '' || b.grams == null ? '' : nr(b.grams),
+    gramsLevel: oneOf(b.gramsLevel, LEVELS, undefined),
+    location: typeof b.location === 'string' && /^[A-Z]\d{1,2}$/.test(b.location) ? b.location : '',
+    notes: str(b.notes, 4000), updatedAt: ts(b.updatedAt),
+  }),
+  supply: (s) => ({
+    id: id(s.id), category: oneOf(s.category, SUPPLY_CATS, 'other'), name: str(s.name, 200), spec: str(s.spec, 200),
+    colorName: str(s.colorName, 100), color: safeColor(s.color) || undefined, amount: opt(s.amount, 200),
+    level: oneOf(s.level, LEVELS, undefined), have: bool(s.have), location: str(s.location, 200),
+    notes: str(s.notes, 4000), updatedAt: ts(s.updatedAt),
+  }),
+  entry: (j) => ({
+    id: id(j.id), date: date(j.date), title: str(j.title, 300), text: str(j.text, 20000),
+    photoIds: ids(j.photoIds), projectId: id(j.projectId), updatedAt: ts(j.updatedAt),
+  }),
+  component: (c) => ({
+    id: id(c.id) || slugRole(str(c.name, 80)) || 'del', name: str(c.name, 200), qtyPerUnit: Math.max(1, Math.round(nr(c.qtyPerUnit, 1))),
+    facts: strs(c.facts), roles: ids(c.roles), instructions: str(c.instructions, 20000),
+    pages: str(c.pages, 60), warning: str(c.warning, 1000), recipeId: id(c.recipeId) || undefined,
+  }),
+  material: (m) => ({
+    role: id(m.role) || slugRole(str(m.label || m.color, 80)), label: str(m.label || m.color, 200),
+    color: str(m.color || m.label, 100), gramsPerUnit: Math.max(0, nr(m.gramsPerUnit)),
+  }),
+  supplyNeed: (n) => ({ category: oneOf(n.category, SUPPLY_CATS, 'other'), spec: str(n.spec, 60), label: str(n.label, 200) }),
+  recipe: (r) => ({
+    id: id(r.id), name: str(r.name, 200), collection: str(r.collection, 200), level: oneOf(r.level || '', RECIPE_LEVELS, ''),
+    yields: str(r.yields, 60), beads: str(r.beads, 2000), tubes: str(r.tubes, 400),
+    materials: arr(r.materials).map(clean.material), components: arr(r.components).map(clean.component),
+    beadList: arr(r.beadList).map((b) => ({ color: str(b.color, 100), grams: nr(b.grams) })),
+    parts: arr(r.parts).map((p) => ({ recipeId: id(p.recipeId), name: str(p.name, 200), qty: Math.max(1, Math.round(nr(p.qty, 1))) })).filter((p) => p.recipeId),
+    supplyNeeds: arr(r.supplyNeeds).map(clean.supplyNeed),
+    materialsText: str(r.materials && typeof r.materials === 'string' ? r.materials : r.materialsText, 2000),
+    technique: str(r.technique, 400), steps: str(r.steps, 50000), video: safeUrl(r.video) || '',
+    source: str(r.source, 400), warnings: strs(r.warnings, 1000), photoId: id(r.photoId) || undefined,
+    revision: Math.max(1, Math.round(nr(r.revision, 1))),
+    origin: r.origin && id(r.origin.bundleId) ? { bundleId: r.origin.bundleId, revision: Math.max(1, Math.round(nr(r.origin.revision, 1))) } : undefined,
+    editedByUser: bool(r.editedByUser), reference: bool(r.reference), updatedAt: ts(r.updatedAt),
+  }),
+  note: (n) => ({ id: id(n.id), recipeId: id(n.recipeId), componentId: id(n.componentId) || '', text: str(n.text, 10000), updatedAt: ts(n.updatedAt) }),
+  project: (p) => ({
+    id: id(p.id), name: str(p.name, 200), status: oneOf(p.status, STATUS, 'idea'), notes: str(p.notes, 10000),
+    items: arr(p.items).map((i) => ({ id: id(i.id) || `i-${Math.random().toString(36).slice(2)}`, text: str(i.text, 400), done: !!i.done, recipeId: id(i.recipeId) || undefined })),
+    recipeId: id(p.recipeId) || undefined, qty: Math.max(1, Math.round(nr(p.qty, 1))),
+    assignments: Object.fromEntries(Object.entries(p.assignments || {}).filter(([k, v]) => idOk(k) && idOk(v))),
+    counts: Object.fromEntries(Object.entries(p.counts || {}).filter(([k]) => idOk(k)).map(([k, v]) => [k, Math.max(0, Math.round(nr(v)))])),
+    snapshot: p.snapshot ? {
+      recipeName: str(p.snapshot.recipeName, 200), yields: str(p.snapshot.yields, 60), revision: nr(p.snapshot.revision, 1),
+      components: arr(p.snapshot.components).map(clean.component), materials: arr(p.snapshot.materials).map(clean.material),
+      supplyNeeds: arr(p.snapshot.supplyNeeds).map(clean.supplyNeed),
+    } : undefined,
+    createdAt: ts(p.createdAt), finishedAt: ts(p.finishedAt) || null, updatedAt: ts(p.updatedAt),
+  }),
+  shopping: (s) => ({ id: id(s.id), text: str(s.text, 400), done: !!s.done, createdAt: ts(s.createdAt) }),
+  settings: (s) => ({
+    id: 'app', rows: Math.min(26, Math.max(1, Math.round(nr(s.rows, 6)))), cols: Math.min(30, Math.max(1, Math.round(nr(s.cols, 10)))),
+    lastExport: ts(s.lastExport) || null, firstUse: ts(s.firstUse) || null, lastChangeAt: ts(s.lastChangeAt) || null,
+    cmPerGram: nr(s.cmPerGram, 13) || 13, beadsPerCm: nr(s.beadsPerCm, 8) || 8, tubeCapacity: s.tubeCapacity === '' ? '' : nr(s.tubeCapacity, '') || '',
+  }),
+};
+
+const STORE_CLEANERS = {
+  beads: clean.bead, supplies: clean.supply, journal: clean.entry, recipes: clean.recipe,
+  notes: clean.note, projects: clean.project, shopping: clean.shopping, settings: clean.settings,
+};
+
+/** Clean every record of every known store; records without a valid id are dropped. */
+export function cleanStores(data) {
+  const out = {};
+  const dropped = [];
+  for (const [store, fn] of Object.entries(STORE_CLEANERS)) {
+    out[store] = [];
+    for (const rec of arr(data?.[store])) {
+      if (!rec || typeof rec !== 'object') continue;
+      const c = fn(rec);
+      if (c.id) out[store].push(c); else dropped.push(store);
+    }
+  }
+  return { data: out, dropped: dropped.length };
+}
+
+/** Accept only real image data for photos. */
+export function photoBlobFromDataUrl(url) {
+  if (typeof url !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(url)) return null;
+  try { return dataUrlToBlob(url); } catch { return null; }
+}
+
+/**
+ * Old JSON backups (v1–v3): tubes keyed by position, photos inline.
+ * Returns { data, photos: [{id, blob}] } in v4 shape (not yet cleaned).
+ */
+export function upgradeLegacyBackup(json) {
+  const d = json.data || {};
+  const photos = [];
+  const beads = arr(d.tubes).map((t) => ({
+    id: `b-${t.id}`, name: t.name, color: t.color, size: t.size, finish: t.finish, level: t.level || 'unknown',
+    grams: t.grams ?? '', gramsLevel: t.grams ? t.level : undefined, location: t.id, notes: t.notes, updatedAt: t.updatedAt,
+  }));
+  const journal = arr(d.journal).map((j) => {
+    const blob = photoBlobFromDataUrl(j.photo);
+    if (blob) photos.push({ id: `ph-${j.id}`, blob });
+    return { ...j, photoIds: blob ? [`ph-${j.id}`] : [] };
+  });
+  const recipes = arr(d.recipes).map((r) => {
+    const blob = photoBlobFromDataUrl(r.photo);
+    if (blob) photos.push({ id: `rp-${r.id}`, blob });
+    return { ...r, photoId: blob ? `rp-${r.id}` : undefined, materialsText: typeof r.materials === 'string' ? r.materials : undefined, materials: undefined };
+  });
+  const projects = arr(d.projects).map((p) => ({
+    ...p,
+    assignments: p.beadMap ? Object.fromEntries(Object.entries(p.beadMap).filter(([, v]) => v).map(([k, v]) => [slugRole(k), `b-${v}`])) : p.assignments,
+  }));
+  return { data: { ...d, beads, journal, recipes, projects }, photos };
+}

@@ -1,0 +1,10 @@
+.DS_Store
+*.FCBak
+*.FCStd1
+hardware/export/*.gcode
+*.backup.json
+beadwork-backup-*.json
+
+# Purchased patterns and recipe bundles derived from them: personal use only, never commit or host
+private/
+atelier-sikkerhetskopi-*.zip

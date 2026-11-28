@@ -1,0 +1,13 @@
+// Every file the app needs. Used by the service worker (offline cache) and by
+// "Last ned en kopi av appen". Classic script so both can load it.
+self.APP_ASSETS = [
+  './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'css/style.css', 'sw.js',
+  'fonts/im-fell-english-latin-400-normal.woff2', 'fonts/im-fell-english-latin-400-italic.woff2',
+  'fonts/courier-prime-latin-400-normal.woff2', 'fonts/courier-prime-latin-400-italic.woff2', 'fonts/courier-prime-latin-700-normal.woff2',
+  'fonts/LICENSE-IM-Fell-English.txt', 'fonts/LICENSE-Courier-Prime.txt',
+  'js/assets.js', 'js/main.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/model.js', 'js/photos.js',
+  'js/zip.js', 'js/sanitize.js', 'js/backup.js',
+  'js/views/home.js', 'js/views/journal.js', 'js/views/recipes.js', 'js/views/recipe-edit.js',
+  'js/views/plan.js', 'js/views/work.js', 'js/views/beads.js', 'js/views/supplies.js',
+  'js/views/shopping.js', 'js/views/calc.js', 'js/views/settings.js',
+];

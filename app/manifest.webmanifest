@@ -1,0 +1,19 @@
+{
+  "name": "L'atelier de Bia",
+  "short_name": "L'atelier",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EFE6D2",
+  "theme_color": "#EFE6D2",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "nb",
+  "description": "Fleurs de perles"
+}

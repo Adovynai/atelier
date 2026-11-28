@@ -1,0 +1,184 @@
+import { h, mount, formDialog, pageHeader, swatchStyle } from '../ui.js';
+import { db, uid } from '../db.js';
+import { getSettings, tubeLabel } from '../store.js';
+import { LEVELS, estimate, num, materialsOf, beadFor, ensureSnapshot } from '../model.js';
+import { renderSupplies } from './supplies.js';
+import { renderCalc } from './calc.js';
+import { renderShopping } from './shopping.js';
+
+/** Header + folder tabs shared by the library pages. */
+export function libraryHeader(active, action = null) {
+  const tab = (href, key, label) => h('a', { href, class: active === key ? 'active' : '' }, label);
+  return [
+    pageHeader('Bibliotek', action),
+    h('nav', { class: 'segmented', 'aria-label': 'Bibliotek' },
+      tab('#/beads', 'beads', 'Perler'),
+      tab('#/beads/utstyr', 'supplies', 'Utstyr'),
+      tab('#/beads/handleliste', 'shopping', 'Handleliste'),
+      tab('#/beads/omregning', 'calc', 'Regn om')),
+  ];
+}
+
+const positions = (rows, cols) => {
+  const out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push(tubeLabel(r, c));
+  return out;
+};
+
+/** Edit or create a bead. Returns { saved, action, bead } or null. */
+export async function editBead(bead, { rows, cols, beads }) {
+  const isNew = !bead.id;
+  const taken = new Set(beads.filter((b) => b.location && b.id !== bead.id).map((b) => b.location));
+  const locOptions = { '': 'Ikke i stasjonen' };
+  for (const p of positions(rows, cols)) if (!taken.has(p) || p === bead.location) locOptions[p] = p;
+
+  const v = await formDialog({
+    title: isNew ? (bead.location ? `Nye perler i ${bead.location}` : 'Nye perler') : (bead.name || 'Perler'),
+    fields: [
+      { name: 'name', label: 'Fargenavn', value: bead.name, placeholder: 'f.eks. Støvrosa' },
+      { name: 'color', label: 'Fargeprøve', type: 'color', value: bead.color || '#d9c7b8' },
+      { name: 'level', label: 'Hvor mye er igjen', type: 'select', options: LEVELS, value: bead.level || 'unknown' },
+      { name: 'location', label: 'Plass i stasjonen', type: 'select', options: locOptions, value: bead.location || '' },
+      { name: 'size', label: 'Størrelse', value: bead.size || '11/0', placeholder: '11/0' },
+      { name: 'finish', label: 'Overflate (valgfritt)', value: bead.finish, placeholder: 'matt, AB, sølvforet …' },
+      { name: 'maker', label: 'Merke (valgfritt)', value: bead.maker, placeholder: 'f.eks. Miyuki' },
+      { name: 'code', label: 'Produktkode (valgfritt)', value: bead.code, placeholder: 'f.eks. 11-0596' },
+      { name: 'grams', label: 'Vekt i gram (valgfritt)', type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: bead.grams ?? '' },
+      { name: 'notes', label: 'Notater', type: 'textarea', rows: 2, value: bead.notes, placeholder: 'Hvor kjøpt …' },
+    ],
+    onDelete: !isNew,
+    extraSubmit: [{ label: 'Lagre og neste', action: 'next' }],
+  });
+  if (!v) return null;
+  if (v === 'delete') { await db.del('beads', bead.id); return { saved: true, action: 'delete' }; }
+
+  // A weight is only valid for the fill level it was measured at.
+  const gramsChanged = String(v.grams) !== String(bead.grams ?? '');
+  let grams = v.grams === '' ? '' : +v.grams;
+  let gramsLevel = bead.gramsLevel;
+  if (gramsChanged) gramsLevel = grams === '' ? undefined : v.level;
+  else if (v.level !== bead.level && grams !== '') { grams = ''; gramsLevel = undefined; }
+
+  const saved = {
+    ...bead, name: v.name, color: v.color, level: v.level, location: v.location, size: v.size || '11/0',
+    finish: v.finish, maker: v.maker, code: v.code, grams, gramsLevel, notes: v.notes,
+    id: bead.id || `b-${uid()}`, updatedAt: Date.now(),
+  };
+  await db.put('beads', saved);
+  return { saved: true, action: v._action, bead: saved };
+}
+
+export async function render(root, arg, rest = []) {
+  if (arg === 'utstyr' || arg === 'utstyr-new') return renderSupplies(root, arg === 'utstyr-new');
+  if (arg === 'omregning') return renderCalc(root);
+  if (arg === 'handleliste') return renderShopping(root);
+  if (arg === 'finn') return renderFinder(root, rest[0] || '');
+  return renderGrid(root);
+}
+
+async function renderGrid(root) {
+  const settings = await getSettings();
+  const { rows, cols } = settings;
+  const beads = await db.all('beads');
+  const at = new Map(beads.filter((b) => b.location).map((b) => [b.location, b]));
+  const outside = beads.filter((b) => !b.location).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
+  let filter = '';
+
+  const grid = h('div', { class: 'tube-grid', style: `--cols:${cols}` });
+  const matches = (b) => !filter || (b && [b.location, b.name, b.finish, b.size, b.maker, b.code, b.notes].join(' ').toLowerCase().includes(filter));
+
+  // Open the form; "Lagre og neste" walks on to the next free position, keeping size and maker.
+  async function open(bead) {
+    let current = bead;
+    for (;;) {
+      const res = await editBead(current, { rows, cols, beads: await db.all('beads') });
+      if (!res || res.action !== 'next') break;
+      const all = await db.all('beads');
+      const used = new Set(all.filter((b) => b.location).map((b) => b.location));
+      const order = positions(rows, cols);
+      const from = res.bead?.location ? order.indexOf(res.bead.location) : -1;
+      const nextPos = order.slice(from + 1).find((p) => !used.has(p));
+      if (!nextPos) { alert('Det er ingen ledige plasser etter denne.'); break; }
+      current = { location: nextPos, size: res.bead.size, maker: res.bead.maker, finish: '' };
+    }
+    renderGrid(root);
+  }
+
+  function draw() {
+    grid.replaceChildren();
+    for (const pos of positions(rows, cols)) {
+      const b = at.get(pos);
+      grid.append(h('button', {
+        class: ['tube', b ? `lvl-${b.level || 'unknown'}` : 'vacant', matches(b) ? '' : 'dim'].join(' '),
+        style: b ? swatchStyle(b.color) : null,
+        'aria-label': b ? `${pos}: ${b.name || 'uten navn'}, ${LEVELS[b.level] || ''}` : `${pos}: ledig plass`,
+        onclick: () => open(b || { location: pos }),
+      }, h('span', { class: 'tube-label' }, pos)));
+    }
+  }
+
+  const low = beads.filter((b) => b.level === 'low' || b.level === 'empty')
+    .sort((a, b) => (a.location || 'ZZ').localeCompare(b.location || 'ZZ', undefined, { numeric: true }));
+  const where = (b) => b.location || 'utenfor';
+
+  mount(root,
+    libraryHeader('beads', h('button', { class: 'primary', onclick: () => open({ location: '' }) }, '+ Ny')),
+    h('input', { type: 'search', placeholder: 'Søk farge, merke, kode …', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }),
+    grid,
+    !beads.length ? h('p', { class: 'empty' }, 'Trykk på en plass for å registrere perlene i det røret. Du trenger ikke registrere alt på én gang.') : null,
+    outside.length ? h('section', { class: 'card' }, h('h2', {}, 'Utenfor stasjonen'),
+      h('ul', { class: 'plain' }, outside.map((b) => h('li', {}, h('button', { class: 'link-row', onclick: () => open(b) },
+        h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${b.name || 'uten navn'} · ${LEVELS[b.level] || ''}`))))) : null,
+    low.length ? h('section', { class: 'card' }, h('h2', {}, 'Snart tomt'),
+      h('ul', { class: 'plain' }, low.map((b) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${where(b)} · ${b.name || 'uten navn'} (${LEVELS[b.level]})`)))) : null,
+  );
+  draw();
+}
+
+/**
+ * «Finn perlene»: the grid with only the beads a project or recipe needs.
+ * key: "p-<projectId>" or "r-<recipeId>".
+ */
+async function renderFinder(root, key) {
+  const [kind, ...idParts] = key.split('-');
+  const id = idParts.join('-');
+  const settings = await getSettings();
+  const beads = await db.all('beads');
+  let title = '', back = '#/', mats = [], qty = 1, project = null;
+  if (kind === 'p') {
+    project = await db.get('projects', id);
+    if (project) { await ensureSnapshot(project); title = project.name; back = `#/plan/${id}`; mats = project.snapshot?.materials || []; qty = project.qty || 1; }
+  } else {
+    const r = await db.get('recipes', id);
+    if (r) { title = r.name; back = `#/recipes/${id}`; mats = materialsOf(r); }
+  }
+  const rowsOut = mats.map((m) => ({ m, bead: beadFor(project, m, beads), grams: (m.gramsPerUnit || 0) * qty }));
+  const wanted = new Map(rowsOut.filter((x) => x.bead?.location).map((x) => [x.bead.location, x]));
+
+  const grid = h('div', { class: 'tube-grid finder', style: `--cols:${settings.cols}` });
+  for (const pos of positions(settings.rows, settings.cols)) {
+    const b = beads.find((x) => x.location === pos);
+    const hit = wanted.get(pos);
+    grid.append(h('div', {
+      class: ['tube', b ? `lvl-${b.level || 'unknown'}` : 'vacant', hit ? 'hit' : 'dim'].join(' '),
+      style: b ? swatchStyle(b.color) : null, 'aria-hidden': hit ? null : 'true',
+    }, h('span', { class: 'tube-label' }, pos)));
+  }
+
+  mount(root,
+    h('a', { class: 'back', href: back }, `‹ ${title || 'Tilbake'}`),
+    h('h1', {}, 'Finn perlene'),
+    h('p', { class: 'muted small' }, qty > 1 ? `Til ${title} (${qty} stk).` : `Til ${title}.`),
+    grid,
+    h('ul', { class: 'plain finder-list' }, rowsOut.map(({ m, bead, grams }) => {
+      const est = bead ? estimate(bead, settings) : null;
+      return h('li', { class: bead ? '' : 'missing' },
+        h('span', { class: 'swatch', style: swatchStyle(bead?.color) }),
+        h('strong', {}, ` ${bead?.location || '–'} `),
+        h('span', {}, m.label, bead && bead.name && bead.name.toLowerCase() !== (m.color || '').toLowerCase() ? ` → ${bead.name}` : ''),
+        h('span', { class: 'muted small' }, grams ? ` · trengs ca. ${num(grams)} g` : '', est?.grams != null ? ` · ≈ ${num(est.grams)} g i røret` : '',
+          !bead ? ' · ikke registrert' : !bead.location ? ' · utenfor stasjonen' : ''));
+    })),
+    !mats.length ? h('p', { class: 'empty' }, 'Oppskriften har ingen perlemengder.') : null,
+  );
+}

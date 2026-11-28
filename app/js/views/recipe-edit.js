@@ -1,0 +1,150 @@
+import { h, mount, pageHeader, downscale, hasFile, safeUrl } from '../ui.js';
+import { db, uid, slugRole } from '../db.js';
+import { savePhoto, deletePhotos, photoImg } from '../photos.js';
+import { materialsOf, componentsOf } from '../model.js';
+
+const LEVELS = { '': '–', beginner: 'Nybegynner', intermediate: 'Middels', advanced: 'Avansert' };
+
+/**
+ * Recipe editor: ordinary fields, plus lists of materials and components that
+ * can be added, removed and reordered. No JSON or Markdown needed.
+ */
+export async function renderEditor(root, id) {
+  const existing = id ? await db.get('recipes', id) : null;
+  if (id && !existing) { mount(root, pageHeader('Fant ikke oppskriften', null, { href: '#/recipes', label: 'Oppskrifter' })); return; }
+  const r = existing || {};
+  const isBouquet = !!r.parts?.length;
+
+  // Working copies.
+  const mats = materialsOf(r).map((m) => ({ label: m.label, grams: m.gramsPerUnit ? String(m.gramsPerUnit).replace('.', ',') : '' }));
+  const comps = (r.components?.length ? r.components : (r.steps ? [] : componentsOf(r))).filter((c) => !c.recipeId)
+    .map((c) => ({ id: c.id, name: c.name, qty: String(c.qtyPerUnit || 1), facts: (c.facts || []).join('\n'), instructions: c.instructions || '', pages: c.pages || '', warning: c.warning || '' }));
+
+  const field = (label, input, hint) => h('label', {}, h('span', {}, label), input, hint ? h('small', { class: 'muted' }, hint) : null);
+  const inp = (value, attrs = {}) => h('input', { type: 'text', value: value ?? '', ...attrs });
+  const area = (value, rows = 3, attrs = {}) => h('textarea', { rows, ...attrs }, value ?? '');
+
+  const name = inp(r.name, { placeholder: 'f.eks. Liljekonvall', required: true });
+  const collection = inp(r.collection, { placeholder: 'f.eks. Egne design' });
+  const level = h('select', {}, Object.entries(LEVELS).map(([k, l]) => h('option', { value: k, selected: k === (r.level || '') }, l)));
+  const yields = inp(r.yields, { placeholder: 'f.eks. blomster' });
+  const photo = h('input', { type: 'file', accept: 'image/*' });
+  const technique = inp(r.technique, { placeholder: 'løkker, perlespisser, grunnramme …' });
+  const supplies = area(r.materialsText || (r.supplyNeeds || []).map((n) => n.label).join(', '), 2, { placeholder: 'f.eks. 0,4 mm tråd, 1,2 mm stilktråd, floristtape' });
+  const video = inp(r.video, { type: 'url', placeholder: 'https://…' });
+  const source = inp(r.source, { placeholder: 'bok, mønster med sidetall, eget design' });
+  const steps = area(r.steps, 8);
+
+  const matList = h('div', { class: 'edit-list' });
+  const compList = h('div', { class: 'edit-list' });
+
+  function drawMats() {
+    mount(matList, mats.map((m, i) => h('div', { class: 'edit-row mat' },
+      h('input', { type: 'text', value: m.label, placeholder: 'Farge / bruk', 'aria-label': 'Farge', oninput: (e) => { m.label = e.target.value; } }),
+      h('input', { type: 'text', inputmode: 'decimal', value: m.grams, placeholder: 'g', 'aria-label': 'Gram per stk', class: 'grams', oninput: (e) => { m.grams = e.target.value; } }),
+      h('button', { type: 'button', class: 'link', 'aria-label': `Fjern ${m.label || 'rad'}`, onclick: () => { mats.splice(i, 1); drawMats(); } }, '×'))),
+    h('button', { type: 'button', class: 'link', onclick: () => { mats.push({ label: '', grams: '' }); drawMats(); } }, '+ Legg til farge'));
+  }
+
+  function drawComps() {
+    mount(compList, comps.map((c, i) => h('fieldset', { class: 'edit-comp' },
+      h('legend', {}, `Del ${i + 1}`),
+      h('div', { class: 'edit-row' },
+        field('Navn', h('input', { type: 'text', value: c.name, placeholder: 'f.eks. Kronblader', oninput: (e) => { c.name = e.target.value; } })),
+        field('Antall per stk', h('input', { type: 'number', min: 1, value: c.qty, class: 'qty', inputmode: 'numeric', oninput: (e) => { c.qty = e.target.value; } }))),
+      field('Nøkkeltall (ett per linje)', h('textarea', { rows: 3, placeholder: '0,4 mm tråd\n7 løkker à 6 cm\nCa. 55 cm perler', oninput: (e) => { c.facts = e.target.value; } }, c.facts)),
+      field('Fremgangsmåte', h('textarea', { rows: 4, oninput: (e) => { c.instructions = e.target.value; } }, c.instructions), 'Linjer som starter med • blir punkter.'),
+      h('div', { class: 'edit-row' },
+        field('Sider i mønsteret', h('input', { type: 'text', value: c.pages, placeholder: 'f.eks. 12–13', oninput: (e) => { c.pages = e.target.value; } })),
+        field('Må kontrolleres', h('input', { type: 'text', value: c.warning, placeholder: 'valgfritt', oninput: (e) => { c.warning = e.target.value; } }))),
+      h('div', { class: 'row' },
+        i > 0 ? h('button', { type: 'button', class: 'link', onclick: () => { comps.splice(i - 1, 0, comps.splice(i, 1)[0]); drawComps(); } }, '↑ Flytt opp') : null,
+        i < comps.length - 1 ? h('button', { type: 'button', class: 'link', onclick: () => { comps.splice(i + 1, 0, comps.splice(i, 1)[0]); drawComps(); } }, '↓ Flytt ned') : null,
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'link danger', onclick: () => { if (!c.name || confirm(`Fjerne «${c.name}»?`)) { comps.splice(i, 1); drawComps(); } } }, 'Fjern'))),
+    ),
+    h('button', { type: 'button', onclick: () => { comps.push({ id: '', name: '', qty: '1', facts: '', instructions: '', pages: '', warning: '' }); drawComps(); } }, '+ Legg til del'));
+  }
+
+  const status = h('p', { class: 'error', role: 'alert' });
+
+  async function save() {
+    if (!name.value.trim()) { status.textContent = 'Oppskriften må ha et navn.'; name.focus(); return; }
+    const used = new Set();
+    const components = comps.filter((c) => c.name.trim()).map((c) => {
+      let cid = c.id || slugRole(c.name) || 'del';
+      while (used.has(cid)) cid += '-2';
+      used.add(cid);
+      return {
+        id: cid, name: c.name.trim(), qtyPerUnit: Math.max(1, Math.round(+c.qty || 1)),
+        facts: c.facts.split('\n').map((x) => x.trim()).filter(Boolean), roles: [],
+        instructions: c.instructions.trim(), pages: c.pages.trim(), warning: c.warning.trim(),
+      };
+    });
+    const materials = mats.filter((m) => m.label.trim()).map((m) => ({
+      role: slugRole(m.label), label: m.label.trim(), color: m.label.trim(), gramsPerUnit: parseFloat(String(m.grams).replace(',', '.')) || 0,
+    }));
+    const rid = r.id || `r-${uid()}`;
+    let photoId = r.photoId;
+    if (hasFile(photo.files[0])) {
+      const newId = await savePhoto(await downscale(photo.files[0]));
+      if (photoId) await deletePhotos([photoId]);
+      photoId = newId;
+    }
+    const rec = {
+      ...r, id: rid, name: name.value.trim(), collection: collection.value.trim(), level: level.value, yields: yields.value.trim(),
+      technique: technique.value.trim(), materialsText: supplies.value.trim(), video: safeUrl(video.value) || '', source: source.value.trim(),
+      materials, components: isBouquet ? r.components : components, photoId, updatedAt: Date.now(),
+      steps: isBouquet ? r.steps : steps.value,
+      editedByUser: r.origin ? true : r.editedByUser, beadList: undefined, beads: materials.length ? '' : r.beads,
+    };
+    // If structured components now carry the instructions, the old free-text steps are kept only as fallback.
+    if (components.length && !isBouquet) rec.steps = '';
+    await db.put('recipes', rec);
+    location.hash = `#/recipes/${rid}`;
+  }
+
+  async function remove() {
+    if (!confirm(`Slette «${r.name}»? Prosjekter som er laget fra den beholder sin kopi.`)) return;
+    await db.del('recipes', r.id);
+    if (r.photoId) await deletePhotos([r.photoId]);
+    location.replace('#/recipes');
+  }
+
+  const hasLegacySteps = !!r.steps && !r.components?.length && !isBouquet;
+  mount(root,
+    h('a', { class: 'back', href: existing ? `#/recipes/${r.id}` : '#/recipes' }, existing ? `‹ ${r.name}` : '‹ Oppskrifter'),
+    h('h1', {}, existing ? 'Rediger oppskrift' : 'Ny oppskrift'),
+    r.origin ? h('p', { class: 'notice' }, 'Denne oppskriften kom fra en oppskriftspakke. Når du lagrer endringer, blir senere oppdateringer av pakken hoppet over for den – så endringene dine aldri overskrives.') : null,
+    h('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save(); } },
+      field('Navn', name),
+      r.photoId ? h('div', { class: 'edit-photo' }, photoImg(r.photoId)) : null,
+      field(r.photoId ? 'Bytt bilde' : 'Bilde', photo),
+      h('div', { class: 'edit-row' }, field('Samling', collection), field('Nivå', level)),
+      field('Enhet', yields, 'Hva én oppskrift gir, i flertall: blomster, stilker, grener …'),
+      field('Teknikk', technique),
+      h('h2', {}, 'Perler per stk'),
+      h('p', { class: 'muted small' }, 'Én rad per farge, med omtrent hvor mange gram én blomst bruker. Brukes til å regne ut og sjekke mengder i prosjekter.'),
+      matList,
+      field('Tråd og utstyr', supplies),
+      isBouquet ? h('p', { class: 'muted small' }, 'Buketten er satt sammen av andre oppskrifter og redigeres ikke her.') : [
+        h('h2', {}, 'Deler'),
+        h('p', { class: 'muted small' }, 'Delene du lager, f.eks. kronblader, blader og montering. Antall per stk ganges med hvor mange du lager, og telles i arbeidsmodus.'),
+        compList,
+        hasLegacySteps ? h('details', { open: !comps.length },
+          h('summary', {}, 'Fremgangsmåte som fritekst'),
+          h('p', { class: 'muted small' }, 'Brukes bare når oppskriften ikke har deler. Linjer som starter med «## » blir egne deler i arbeidsmodus.'),
+          steps) : null,
+      ],
+      field('Videolenke', video),
+      field('Kilde', source),
+      status,
+      h('div', { class: 'row editor-actions' },
+        existing ? h('button', { type: 'button', class: 'danger', onclick: remove }, 'Slett') : null,
+        h('span', { class: 'spacer' }),
+        h('a', { class: 'button', href: existing ? `#/recipes/${r.id}` : '#/recipes' }, 'Avbryt'),
+        h('button', { type: 'submit', class: 'primary' }, 'Lagre'))),
+  );
+  drawMats();
+  if (!isBouquet) drawComps();
+}
