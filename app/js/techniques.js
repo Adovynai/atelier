@@ -9,7 +9,7 @@ export const TECHNIQUE_SEEDS = [
   ['tk-grunnramme', 'Grunnramme'],
   ['tk-lokkesett', 'Løkker og løkkesett'],
   ['tk-runder', 'Løkker med runder'],
-  ['tk-lacing', 'Lacing (forsterkning)'],
+  ['tk-forsterkning', 'Forsterkning'],
   ['tk-montering', 'Montering og feste til stilken'],
   ['tk-stilk', 'Stilk: floristtape og brodergarn'],
 ];
