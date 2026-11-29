@@ -56,6 +56,9 @@ export async function sortedEntries() {
 
 export const entryHref = (e) => `#/journal/${e.id}`;
 
+/** «Pl.» (plate) in the herbarium, «Nr.» in the knitting room. */
+const NO = () => (getAtelier() === 'strikk' ? 'Nr.' : 'Pl.');
+
 /** Plate number: the oldest entry is Pl. 1. `i` is the index in the newest-first list. */
 export const plateNo = (i, total) => total - i;
 
@@ -85,7 +88,7 @@ export async function render(root, arg) {
   const plate = (e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e) },
     mountedPhoto(e),
     h('div', { class: 'label' },
-      h('div', { class: 'label-head' }, h('span', {}, `Pl. ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
+      h('div', { class: 'label-head' }, h('span', {}, `${NO()} ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
       h('span', { class: 'label-title' }, e.title || 'Utan tittel'),
       e.text ? h('p', { class: 'clamp' }, e.text) : null));
   function draw() {
@@ -100,7 +103,7 @@ export async function render(root, arg) {
 
   mount(root,
     pageHeader('Dagbok', h('button', { class: 'primary', onclick: create }, '+ Nytt')),
-    entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, 'Herbarium – skriv ut eller lagre dagboka ›')) : null,
+    entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, getAtelier() === 'strikk' ? 'Strikkeboka – skriv ut eller lagre dagboka ›' : 'Herbarium – skriv ut eller lagre dagboka ›')) : null,
     entries.length ? search : null,
     list,
   );
@@ -132,10 +135,10 @@ async function renderEntry(root, id) {
         ? h('div', { class: 'plate post-mount' },
             mountedPhoto(e, true, 'post-photo'),
             h('div', { class: 'label' },
-              h('div', { class: 'label-head' }, h('span', {}, `Pl. ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
+              h('div', { class: 'label-head' }, h('span', {}, `${NO()} ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
               h('h1', { class: 'label-title' }, e.title || 'Utan tittel')))
         : null,
-      firstPhoto(e) ? null : h('time', { datetime: e.date }, `Pl. ${plateNo(i, entries.length)} · ${fmtDate(e.date)}`),
+      firstPhoto(e) ? null : h('time', { datetime: e.date }, `${NO()} ${plateNo(i, entries.length)} · ${fmtDate(e.date)}`),
       firstPhoto(e) ? null : h('h1', {}, e.title || 'Utan tittel'),
       project ? h('a', { class: 'recipe-link small', href: `#/plan/${project.id}` }, `Prosjekt: ${project.name || 'utan namn'} ›`) : null,
       e.text ? h('p', { class: 'pre' }, e.text) : h('p', { class: 'muted' }, 'Ingen notat.'),
@@ -210,7 +213,7 @@ export async function plateImage(e, no, includeNotes = false) {
   ctx.shadowColor = 'rgba(80,60,30,0.15)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
   ctx.fillRect(-lw, 0, lw, lh); ctx.shadowColor = 'transparent'; ctx.strokeRect(-lw, 0, lw, lh);
   ctx.fillStyle = '#2B2A26'; ctx.font = '30px "Courier Prime"';
-  ctx.textAlign = 'left'; ctx.fillText(`Pl. ${no}`, -lw + 28, 50);
+  ctx.textAlign = 'left'; ctx.fillText(`${NO()} ${no}`, -lw + 28, 50);
   ctx.textAlign = 'right'; ctx.fillText(fmtDate(e.date), -28, 50);
   ctx.strokeStyle = '#C9B793'; ctx.beginPath(); ctx.moveTo(-lw + 28, 68); ctx.lineTo(-28, 68); ctx.stroke();
   ctx.textAlign = 'left'; ctx.font = 'italic 64px "IM Fell English"';

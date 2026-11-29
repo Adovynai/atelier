@@ -137,7 +137,14 @@ async function renderGrid(root) {
     !beads.length ? h('p', { class: 'empty' }, 'Trykk på ein plass for å registrere perlene i det røret. Du treng ikkje registrere alt på ein gong.') : null,
     outside.length ? h('section', { class: 'card' }, h('h2', {}, 'Utanfor stasjonen'),
       h('ul', { class: 'plain' }, outside.map((b) => h('li', {}, h('button', { class: 'link-row', onclick: () => open(b) },
-        h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${b.name || 'utan namn'} · ${LEVELS[b.level] || ''}`))))) : null,
+        h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${b.name || 'utan namn'} · ${LEVELS[b.level] || ''}`)))),
+      // Beads in a tube keep their place when empty (to refill); loose ones that are used up can go.
+      outside.some((b) => b.level === 'empty') ? h('button', { class: 'link small', onclick: async () => {
+        const gone = outside.filter((b) => b.level === 'empty');
+        if (!confirm(`Fjerne ${gone.length} tomme perler utanfor stasjonen frå biblioteket?\n\nFerdige prosjekt beheld opplysningane om perlene.`)) return;
+        for (const b of gone) await db.del('beads', b.id);
+        renderGrid(root);
+      } }, `Fjern tomme (${outside.filter((b) => b.level === 'empty').length})`) : null) : null,
     low.length ? h('section', { class: 'card' }, h('h2', {}, 'Snart tomt'),
       h('ul', { class: 'plain' }, low.map((b) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(b.color) }), ` ${where(b)} · ${b.name || 'utan namn'} (${LEVELS[b.level]})`)))) : null,
   );

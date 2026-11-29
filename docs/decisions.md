@@ -154,3 +154,9 @@
 - Nytt felt «Kjøpt hos» på perler og garnfargar.
 - Ferdige prosjekt viser «Perler/Garn og pinnar som vart brukte» med alt biblioteket veit (merke, kode, storleik, overflate, parti, kjøpt hos, fiber, vask, notat …). Detaljane blir frosne inn i prosjektet når det blir ferdig, så dei står att sjølv om garnet eller perla seinare blir sletta.
 - Datoar: `['nn-NO', 'nb-NO']` som reserve der nettlesaren ikkje kan nynorsk.
+
+## Rydding, Strikkeboka – 29.11
+- Handlelista: «Fjern kjøpte» per gruppe og for heile lista; avkryssa linjer forsvinn av seg sjølv etter eit døgn.
+- Garnhylla: når ein farge blir talt ned til 0, spør appen om han skal fjernast. «Fjern tomme fargar» på garnsida. Garn utan noko att ligg samla under «Brukt opp» nedst, med «Fjern alle».
+- Perlebiblioteket: tomme perler i røra blir ståande (røret har fast plass); tomme perler utanfor stasjonen kan fjernast med «Fjern tomme».
+- Utskrift av dagboka i strikkestugu heiter «Strikkeboka» og er laga som ei hyttebok: linfarga sider, bilete festa med teip, notat på linjer, selburose og bordar, strikkestugu-ex libris (Jol 2026), «Nr.» i staden for «Pl.» (òg i dagbokslista). Under namnet: mønster, storleik og garn.

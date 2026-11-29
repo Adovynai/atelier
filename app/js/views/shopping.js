@@ -13,7 +13,11 @@ const ROOM_TITLE = { perler: "L'atelier de Bia", strikk: 'Britas strikkestugu' }
 
 export async function renderShopping(root, header) {
   const room = getAtelier();
-  const [lines, projects, inspiration, supplies] = await Promise.all([db.all('shopping'), db.all('projects'), db.all('inspiration'), db.all('supplies')]);
+  let [lines, projects, inspiration, supplies] = await Promise.all([db.all('shopping'), db.all('projects'), db.all('inspiration'), db.all('supplies')]);
+  // Bought lines tidy themselves away after a day (time enough to undo a mis-tap).
+  const DAY = 86400000;
+  for (const l of lines.filter((x) => x.done && x.doneAt && Date.now() - x.doneAt > DAY)) await db.del('shopping', l.id);
+  lines = lines.filter((x) => !(x.done && x.doneAt && Date.now() - x.doneAt > DAY));
   const rerender = () => renderShopping(root, header);
   const active = projects.filter((p) => p.status === 'active').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   lines.sort((a, b) => (a.done - b.done) || (a.createdAt || 0) - (b.createdAt || 0));
@@ -35,6 +39,10 @@ export async function renderShopping(root, header) {
       h('span', {}, l.text, l.data?.lot && !l.text.includes(l.data.lot) ? h('span', { class: 'muted small' }, ` · helst parti ${l.data.lot}`) : null)),
     h('button', { class: 'link', 'aria-label': `Fjern ${l.text}`, onclick: async () => { await db.del('shopping', l.id); rerender(); } }, '×'));
   const list = (ls) => (ls.length ? h('ul', { class: 'checklist' }, ls.map(lineRow)) : null);
+  const clearBought = (ls) => {
+    const done = ls.filter((l) => l.done);
+    return done.length ? h('button', { class: 'link small', onclick: async () => { for (const l of done) await db.del('shopping', l.id); rerender(); } }, `Fjern kjøpte (${done.length})`) : null;
+  };
 
   const input = h('input', { type: 'text', placeholder: 'Legg til noko å kjøpe …', enterkeyhint: 'done' });
   const addTyped = async () => {
@@ -52,7 +60,9 @@ export async function renderShopping(root, header) {
       h('div', { class: 'title-row' },
         h('h2', {}, h('a', { href: `#/plan/${p.id}` }, p.name || 'Utan namn')),
         h('button', { class: 'link small', onclick: async () => { await recheck({ projectId: p.id }); rerender(); } }, 'Sjekk på nytt')),
-      list(ls) || h('p', { class: 'muted small' }, 'Ingenting på lista. «Sjekk på nytt» samanliknar med det som er registrert i biblioteket.'));
+      list(ls) || h('p', { class: 'muted small' }, 'Ingenting på lista. «Sjekk på nytt» samanliknar med det som er registrert i biblioteket.'),
+      ls.length && ls.every((l) => l.done) ? h('p', { class: 'muted small' }, 'Alt er kjøpt.') : null,
+      clearBought(ls));
   });
 
   const inspoGroups = inspiration.filter((i) => byInspo(i.id).length).map((i) => {
@@ -63,7 +73,8 @@ export async function renderShopping(root, header) {
       list(ls),
       h('div', { class: 'row' },
         h('a', { class: 'link small', href: `#/plan/inspirasjon/${i.id}` }, 'Opne'),
-        i.recipeId ? h('button', { class: 'link small', onclick: async () => { await recheck({ inspirationId: i.id }); rerender(); } }, 'Sjekk på nytt') : null));
+        i.recipeId ? h('button', { class: 'link small', onclick: async () => { await recheck({ inspirationId: i.id }); rerender(); } }, 'Sjekk på nytt') : null,
+        clearBought(ls)));
   });
 
   // Equipment the library says is missing (or running out, for bead supplies).
@@ -110,7 +121,8 @@ export async function renderShopping(root, header) {
     h('section', { class: 'card shop shop-group' },
       h('h2', {}, 'Anna'),
       list(loose),
-      h('div', { class: 'row' }, input, h('button', { onclick: addTyped }, 'Legg til'))),
+      h('div', { class: 'row' }, input, h('button', { onclick: addTyped }, 'Legg til')),
+      clearBought(loose)),
     equipmentRows.length ? h('section', { class: 'card shop' },
       h('h2', {}, 'Utstyr som manglar'),
       h('p', { class: 'muted small' }, room === 'strikk' ? 'Det du har merkt «Manglar» under Utstyr.' : 'Frå biblioteket: tomt, lite att eller manglar.'),
@@ -119,5 +131,6 @@ export async function renderShopping(root, header) {
       h('button', { class: 'link small', onclick: copyList }, 'Kopier handlelista'),
       navigator.share ? h('button', { class: 'link small', onclick: shareList }, 'Del handlelista') : null,
       h('span', { class: 'spacer' }),
-      bought.length ? h('button', { class: 'link small', onclick: async () => { for (const l of bought) await db.del('shopping', l.id); rerender(); } }, `Fjern kjøpte (${bought.length})`) : null));
+      bought.length ? h('button', { class: 'link small', onclick: async () => { for (const l of bought) await db.del('shopping', l.id); rerender(); } }, `Fjern alle kjøpte (${bought.length})`) : null),
+    bought.length ? h('p', { class: 'muted small' }, 'Det du har kryssa av, forsvinn av seg sjølv etter eit døgn.') : null);
 }

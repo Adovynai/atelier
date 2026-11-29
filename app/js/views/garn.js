@@ -161,11 +161,29 @@ async function renderShelf(root) {
           : h('span', { class: 'small muted' }, 'Ingen fargar registrerte')));
   };
 
+  const hasAny = (y) => of(y).some((k) => k.grams > 0);
+  async function removeEmptyYarns(list) {
+    if (!confirm(`Fjerne ${list.length} garn som er brukte opp, med fargane deira?\n\nFerdige prosjekt beheld opplysningane om garnet.`)) return;
+    for (const y of list) {
+      const ks = of(y);
+      for (const k of ks) await db.del('yarnStock', k.id);
+      await deletePhotos([y.photoId, ...ks.map((k) => k.photoId)].filter(Boolean));
+      await db.del('yarns', y.id);
+    }
+    renderShelf(root);
+  }
   function draw() {
     const shown = yarns.filter((y) => !filter || fold([y.name, y.brand, y.fibre, WEIGHTS[y.weightClass], y.notes,
       ...of(y).flatMap((k) => [k.colourName, k.colourCode, k.lot])].join(' ')).includes(filter));
-    mount(list, shown.length ? shown.map(card)
-      : h('p', { class: 'empty' }, yarns.length ? 'Ingen treff.' : 'Garnhylla er tom. Trykk «+ Nytt garn» og legg til garnet du har – typen først, så fargane.'));
+    const full = shown.filter(hasAny), used = shown.filter((y) => !hasAny(y));
+    mount(list,
+      full.length ? full.map(card) : null,
+      // Used-up yarn stays out of the way, but can be opened (to buy more) or cleared away.
+      used.length ? h('details', { class: 'used-up', open: !!filter && !full.length },
+        h('summary', {}, `Brukt opp (${used.length})`),
+        used.map(card),
+        h('button', { class: 'link small', onclick: () => removeEmptyYarns(used) }, `Fjern alle ${used.length} frå garnhylla`)) : null,
+      !shown.length ? h('p', { class: 'empty' }, yarns.length ? 'Ingen treff.' : 'Garnhylla er tom. Trykk «+ Nytt garn» og legg til garnet du har – typen først, så fargane.') : null);
   }
 
   mount(root,
@@ -190,11 +208,16 @@ async function renderYarn(root, id) {
   ].filter(([, v]) => v);
 
   // Quick ± one ball on a colour, without opening the form.
+  const removeStock = async (ks) => {
+    for (const k of ks) { if (k.photoId) await deletePhotos([k.photoId]); await db.del('yarnStock', k.id); }
+  };
   const step = async (k, d) => {
     const g = Math.max(0, (k.grams || 0) + d * (yarn.ballGrams || 50));
-    await db.put('yarnStock', { ...k, grams: g, updatedAt: Date.now() });
+    if (g === 0 && confirm(`${[k.colourName, k.colourCode].filter(Boolean).join(' ') || 'Fargen'} er brukt opp. Fjerne han frå garnhylla?\n\nFerdige prosjekt beheld opplysningane om garnet.`)) await removeStock([k]);
+    else await db.put('yarnStock', { ...k, grams: g, updatedAt: Date.now() });
     rerender();
   };
+  const empty = stock.filter((k) => !k.grams);
   const row = (k) => h('div', { class: 'stock-row' },
     h('button', { class: 'stock-main', onclick: async () => { if (await editStock(yarn, k)) rerender(); } },
       h('span', { class: 'swatch big', style: k.color ? `--c:${k.color}` : null }),
@@ -218,7 +241,8 @@ async function renderYarn(root, id) {
         h('button', { class: 'link', onclick: async () => { if (await editStock(yarn)) rerender(); } }, '+ Farge')),
       stock.length ? stock.map(row) : h('p', { class: 'muted small' }, 'Ingen fargar enno. Trykk «+ Farge».'),
       stock.length > 1 ? h('p', { class: 'small muted' }, `I alt: ${amountText(yarn, total)}`) : null,
-      stock.length ? h('p', { class: 'small muted' }, `− og + endrar med eitt nøste (${fmt(yarn.ballGrams || 50)} g).`) : null));
+      stock.length ? h('p', { class: 'small muted' }, `− og + endrar med eitt nøste (${fmt(yarn.ballGrams || 50)} g).`) : null,
+      empty.length ? h('button', { class: 'link small', onclick: async () => { if (confirm(`Fjerne ${empty.length} tomme ${empty.length === 1 ? 'farge' : 'fargar'}?`)) { await removeStock(empty); rerender(); } } }, `Fjern tomme fargar (${empty.length})`) : null));
 }
 
 // ---------------------------------------------------------------- needles
