@@ -793,3 +793,7 @@ a.card.yarn-card { display: flex; gap: 12px; align-items: center; padding: 10px 
 
 .pc-main { display: grid; gap: 2px; }
 .part-check span { text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--ink); }
+.prompt-help { margin: 12px 0 4px; }
+.prompt-help summary { cursor: pointer; font-weight: 700; }
+.prompt-help p { margin: 6px 0 8px; }
+button.choose-option { text-align: left; width: 100%; font: inherit; }

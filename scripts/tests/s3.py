@@ -13,7 +13,7 @@ async def main():
         bead_sup = await pg.locator('.supply').count()
         await pg.goto(U+'?rom=strikk'); await pg.wait_for_selector('.room-switch'); await pg.click('a[href="#/garn"]'); await pg.wait_for_timeout(500)
         print('tabs:', await pg.locator('.segmented a').all_inner_texts())
-        await pg.click('text=+ Nytt garn')
+        await pg.click('text=+ Nytt garn'); await pg.click('dialog .choose-option:has-text("Skriv inn sjølv")')
         await pg.fill('dialog input[name=name]','Peer Gynt'); await pg.fill('dialog input[name=brand]','Sandnes Garn'); await pg.fill('dialog input[name=fibre]','100 % ull')
         await pg.select_option('dialog select[name=weightClass]','dk'); await pg.fill('dialog input[name=ballGrams]','50'); await pg.fill('dialog input[name=ballMetres]','91')
         await pg.set_input_files('dialog input[name=photo]','/tmp/p1.jpg'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(1000)

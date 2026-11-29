@@ -15,6 +15,26 @@ import {
   libraryContext, readiness, readinessCard, amountLabel, READY_TEXT,
 } from '../knit.js';
 import { startKnitProject } from './knit-projects.js';
+import { importSheet, parsePatterns, savePatterns, PATTERN_PROMPT } from '../knit-import.js';
+
+/** «+ Nytt mønster»: from a file / pasted JSON (the usual way), or by hand. */
+export function newPatternSheet(onDone) {
+  importSheet({
+    title: 'Nytt mønster',
+    fileHint: 'Mønster gjort om til JSON (.json)',
+    pasteHint: 'Lim inn heile svaret – appen finn JSON-en sjølv.',
+    manualLabel: 'Skriv inn sjølv', manualHint: 'Storleikar, garn, pinnar og delar',
+    onManual: () => go('#/recipes/ny'),
+    prompt: PATTERN_PROMPT,
+    promptHint: 'Opne ChatGPT eller Claude, last opp mønster-PDF-en (eller bilete av sidene), lim inn instruksjonen og send. Lagre svaret som fil, eller kopier det og vel «Lim inn tekst». Legg ved PDF-en på mønstersida etterpå.',
+    onText: async (text) => {
+      const patterns = parsePatterns(text);
+      await savePatterns(patterns);
+      if (patterns.length === 1) { toast('Mønsteret er lagt inn. Legg ved PDF-en nedst på sida.'); go(`#/recipes/${patterns[0].id}`); }
+      else { toast(`${patterns.length} mønster er lagde inn.`); onDone?.(); }
+    },
+  });
+}
 
 export async function render(root, arg, rest = []) {
   if (arg === 'ny' || arg === 'new') return renderEditor(root, null);
@@ -60,7 +80,7 @@ async function renderList(root, initialQuery = '') {
 
   const search = h('input', { type: 'search', placeholder: 'Søk i mønster, garn og notat …', value: initialQuery, oninput: (e) => { q = fold(e.target.value.trim()); draw(); } });
   mount(root,
-    pageHeader('Mønster', h('a', { class: 'button primary', href: '#/recipes/ny' }, '+ Nytt mønster')),
+    pageHeader('Mønster', h('button', { class: 'primary', onclick: () => newPatternSheet(() => renderList(root)) }, '+ Nytt mønster')),
     patterns.length ? search : null,
     patterns.length && (lib.yarns.length || lib.needles.length)
       ? h('div', { class: 'view-toggle' }, h('button', { class: 'chip-toggle', 'aria-pressed': String(onlyReady), onclick: () => { onlyReady = !onlyReady; renderList(root, search.value); } }, 'Kan strikkast med det eg har'))

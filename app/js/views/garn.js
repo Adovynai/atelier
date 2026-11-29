@@ -7,6 +7,25 @@ import { h, mount, formDialog, chooseDialog, pageHeader, downscale, hasFile, saf
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { band } from '../motifs.js';
+import { importSheet, parseYarns, addYarnFromLabel, YARN_PROMPT } from '../knit-import.js';
+
+/** «+ Nytt garn»: from a yarn label turned into JSON (the usual way), or by hand. */
+function newYarnSheet() {
+  importSheet({
+    title: 'Nytt garn',
+    fileHint: 'Garnbanderole gjort om til JSON (.json)',
+    pasteHint: 'Lim inn heile svaret – appen finn JSON-en sjølv.',
+    manualLabel: 'Skriv inn sjølv', manualHint: 'Namn, fiber, nøste, fargar',
+    onManual: async () => { const r = await editYarn(); if (r && r !== 'deleted') go(`#/garn/y/${r.id}`); },
+    prompt: YARN_PROMPT,
+    promptHint: 'Ta bilete av banderolen. Opne ChatGPT eller Claude, last opp biletet, lim inn instruksjonen og send. Kopier svaret og vel «Lim inn tekst». Etterpå spør appen kor mange nøste du har.',
+    onText: async (text) => {
+      let last = null;
+      for (const item of parseYarns(text)) last = (await addYarnFromLabel(item)) || last;
+      if (last) { toast('Garnet er lagt i garnhylla.'); if (location.hash === `#/garn/y/${last}`) render(document.getElementById('view'), 'y', [last]); else go(`#/garn/y/${last}`); }
+    },
+  });
+}
 
 const NO_COLOR = '#c9b28a';
 const n = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) ? x : 0; };
@@ -146,7 +165,7 @@ async function renderShelf(root) {
   }
 
   mount(root,
-    libraryHeader('yarn', h('button', { class: 'primary', onclick: async () => { const r = await editYarn(); if (r && r !== 'deleted') go(`#/garn/y/${r.id}`); } }, '+ Nytt garn')),
+    libraryHeader('yarn', h('button', { class: 'primary', onclick: newYarnSheet }, '+ Nytt garn')),
     yarns.length ? h('input', { type: 'search', placeholder: 'Søk garn, farge, fargenummer …', oninput: (e) => { filter = fold(e.target.value.trim()); draw(); } }) : null,
     list,
     band('wave'));

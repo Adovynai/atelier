@@ -11,13 +11,13 @@ async def main():
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept())); pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(U+'?rom=strikk#/garn'); await pg.wait_for_timeout(800)
         # library: one yarn with 300 g, a needle set
-        await pg.click('text=+ Nytt garn'); await pg.fill('dialog input[name=name]','Peer Gynt'); await pg.fill('dialog input[name=brand]','Sandnes Garn'); await pg.fill('dialog input[name=ballGrams]','50'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(700)
+        await pg.click('text=+ Nytt garn'); await pg.click('dialog .choose-option:has-text("Skriv inn sjølv")'); await pg.fill('dialog input[name=name]','Peer Gynt'); await pg.fill('dialog input[name=brand]','Sandnes Garn'); await pg.fill('dialog input[name=ballGrams]','50'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(700)
         await pg.click('text=+ Farge'); await pg.fill('dialog input[name=colourName]','Natur'); await pg.fill('dialog input[name=balls]','6'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(500)
         await pg.goto(U+'#/garn/pinnar'); await pg.wait_for_timeout(300); await pg.click('button:has-text("+ Ny")'); await pg.click('.choose-option:has-text("Sett med")')
         await pg.fill('dialog input[name=name]','KnitPro'); await pg.fill('dialog input[name=tipsMm]','3 3,5 4'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(400)
         # pattern
         await pg.goto(U+'#/recipes'); await pg.wait_for_timeout(500); print('list empty:', await pg.locator('.empty').inner_text())
-        await pg.click('text=+ Nytt mønster'); await pg.wait_for_selector('.editor')
+        await pg.click('text=+ Nytt mønster'); await pg.click('dialog .choose-option:has-text("Skriv inn sjølv")'); await pg.wait_for_selector('.editor')
         await pg.fill('.editor input[placeholder="t.d. Lusekofte"]','Lusekofte'); await pg.fill('.editor input[placeholder^="t.d. 2 år"]','2 år, 4 år, 6 år, 8 år')
         await pg.fill('.edit-row input[placeholder="t.d. Hovudfarge"]','Hovudfarge'); await pg.select_option('.edit-row select >> nth=0', label='Sandnes Garn Peer Gynt')
         await pg.fill('.edit-row input[placeholder^="t.d. 200"]','200 – 250 – 300 – 350')
