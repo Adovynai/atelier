@@ -26,6 +26,8 @@ Shared stores – `recipes`, `projects`, `journal`, `inspiration`, `notes`, `sho
 | `yarnStock` | yarnId, colourCode, colourName, color, lot (fargeparti), grams, photoId (label), purchased, notes |
 | `needles` | kind (`set` \| `circular` \| `dpn` \| `straight` \| `crochet` \| `other`), mm, cm, material, brand, count, system, tipsMm[], cablesCm[], name, notes |
 
+| `recipes` (kind `knit`) | name, designer, category, source, url, photoId, notes, sizes[], sizePick, gauge, yarns `[{id, label, yarnName, yarnId, unit: g\|nøste, amounts[per size]}]`, needles `[{id, label, mm, cm}]`, measures `[{id, label, values[per size]}]`, sections `[{id, name, text}]` (text may write all sizes as «160 (176) 192» or «160-176-192») |
+| `projects` (kind `knit`) | name, status, recipeId, sizeIndex, sizeLabel, snapshot (copy of the pattern body), done[sectionId], current, rows {sectionId: n}, counters `[{id, name, max, follow, value}]`, reminders `[{id, sectionId, text, every, from}]`, colours {yarnRowId: yarnStockId}, notes |
 | `supplies` (strikk) | category (`marker` \| `tool` \| `notion` \| `blocking` \| `other`), name, spec, have, location, notes |
 
 Settings: `lastAtelier`, `showBoth` (no longer used; the room switch is always shown).

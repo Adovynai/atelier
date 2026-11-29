@@ -3,6 +3,7 @@ import { getSettings, saveSettings, applyLook, TEXT_SIZES } from '../store.js';
 import { db } from '../db.js';
 import { mb } from '../attachments.js';
 import { exportBackup, readImportFile, downloadAppCopy } from '../backup.js';
+import { TUBE_GRAMS } from '../model.js';
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? Math.round(n) : lo));
 
@@ -47,7 +48,6 @@ export async function render(root) {
 
   const rows = h('input', { type: 'number', min: 1, max: 26, value: s.rows, inputmode: 'numeric' });
   const cols = h('input', { type: 'number', min: 1, max: 30, value: s.cols, inputmode: 'numeric' });
-  const cap = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: s.tubeCapacity, placeholder: 't.d. 20' });
   const fileIn = h('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', class: 'hidden' });
   const status = h('p', { class: 'muted small', role: 'status' });
 
@@ -92,8 +92,7 @@ export async function render(root) {
 
     h('section', { class: 'card' },
       h('h2', {}, 'Perlerør'),
-      h('label', {}, h('span', {}, 'Eit fullt rør rommar ca. (gram)'), cap),
-      h('p', { class: 'muted small' }, 'Valfritt. Veg eit fullt rør med 2 mm perler (trekk frå vekta av eit tomt rør). Då kan appen rekne ut kor mykje som er att ut frå «Full / Halv / Lite», utan at du må vege kvart rør.'),
+      h('p', { class: 'muted small' }, `Eit fullt rør rommar ${TUBE_GRAMS} g 11/0-perler. Appen reknar ut kor mykje som er att ut frå «Full / Halv / Lite».`),
       h('details', { class: 'grid-settings' },
         h('summary', {}, 'Storleiken på rutenettet'),
         h('p', { class: 'muted small' }, 'Tilpass til arbeidsstasjonen. Radene har bokstavar (A, B …), kolonnane tal.'),
@@ -101,8 +100,7 @@ export async function render(root) {
       h('button', {
         class: 'primary',
         onclick: async () => {
-          const c = parseFloat(String(cap.value).replace(',', '.'));
-          await saveSettings({ rows: clamp(+rows.value, 1, 26), cols: clamp(+cols.value, 1, 30), tubeCapacity: c > 0 ? c : '' });
+          await saveSettings({ rows: clamp(+rows.value, 1, 26), cols: clamp(+cols.value, 1, 30) });
           status.textContent = '';
           render(root);
         },

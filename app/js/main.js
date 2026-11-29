@@ -9,19 +9,23 @@ import * as work from './views/work.js';
 import * as exlibris from './views/exlibris.js';
 import * as herbarium from './views/herbarium.js';
 import * as garn from './views/garn.js';
+import * as knitPatterns from './views/knit-patterns.js';
+import * as knitProjects from './views/knit-projects.js';
 import { getSettings, saveSettings, applyLook } from './store.js';
 import { clearToast } from './ui.js';
-import { setAtelier } from './db.js';
+import { setAtelier, getAtelier } from './db.js';
 import { ensureTechniques } from './techniques.js';
 
 // Routes: #/ (home), #/journal, #/recipes, #/plan, #/beads, #/arbeid, #/settings.
 // Append /new (e.g. #/plan/new) to open the "new" form straight away.
 const routes = { home, beads, journal, recipes, plan, settings, arbeid: work, exlibris, herbarium, garn };
+// In Britas strikkestugu the same addresses open the knitting pages (so diary links, home cards etc. just work).
+const knitRoutes = { recipes: knitPatterns, plan: knitProjects, arbeid: { render: (root, arg) => knitProjects.renderWork(root, arg) } };
 
 async function route() {
   clearToast(); // a message belongs to the page it was shown on
   const [name, arg, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
-  const view = routes[name] || home;
+  const view = (getAtelier() === 'strikk' && knitRoutes[name]) || routes[name] || home;
   const root = document.getElementById('view');
   try {
     await view.render(root, arg, rest);

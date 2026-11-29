@@ -68,6 +68,34 @@ export const clean = {
     kind: r.kind === 'technique' ? 'technique' : undefined, placeholder: bool(r.placeholder),
     sourceFile: opt(r.sourceFile, 300),
   }),
+  // Knitting patterns and projects (kind 'knit') have their own shape.
+  knitYarn: (y) => ({ id: id(y.id) || 'y', label: str(y.label, 120), yarnName: str(y.yarnName, 200), yarnId: id(y.yarnId) || null,
+    unit: y.unit === 'nøste' ? 'nøste' : 'g', amounts: arr(y.amounts).map((x) => Math.max(0, nr(x))).slice(0, 12) }),
+  knitNeedle: (x) => ({ id: id(x.id) || 'n', label: str(x.label, 120), mm: nr(x.mm) || undefined, cm: nr(x.cm) || undefined }),
+  knitMeasure: (m) => ({ id: id(m.id) || 'm', label: str(m.label, 120), values: strs(m.values, 20).slice(0, 12) }),
+  knitSection: (x) => ({ id: id(x.id) || `s-${Math.random().toString(36).slice(2, 8)}`, name: str(x.name, 200), text: str(x.text, 30000) }),
+  knitBody: (p) => ({
+    sizes: strs(p.sizes, 40).slice(0, 12), gauge: str(p.gauge, 200),
+    yarns: arr(p.yarns).map(clean.knitYarn), needles: arr(p.needles).map(clean.knitNeedle),
+    measures: arr(p.measures).map(clean.knitMeasure), sections: arr(p.sections).map(clean.knitSection),
+  }),
+  knitPattern: (r) => ({
+    id: id(r.id), kind: 'knit', name: str(r.name, 200), designer: str(r.designer, 200), category: str(r.category, 40), source: str(r.source, 400),
+    url: safeUrl(r.url) || '', photoId: id(r.photoId) || undefined, notes: str(r.notes, 10000),
+    sizePick: Math.max(0, Math.round(nr(r.sizePick))), updatedAt: ts(r.updatedAt), ...clean.knitBody(r),
+  }),
+  knitProject: (p) => ({
+    id: id(p.id), kind: 'knit', name: str(p.name, 200), status: oneOf(p.status, STATUS, 'active'), notes: str(p.notes, 10000),
+    recipeId: id(p.recipeId) || null, sizeIndex: Math.max(0, Math.round(nr(p.sizeIndex))), sizeLabel: str(p.sizeLabel, 60),
+    snapshot: p.snapshot ? { recipeName: str(p.snapshot.recipeName, 200), ...clean.knitBody(p.snapshot) } : undefined,
+    done: ids(p.done), current: id(p.current) || null,
+    rows: Object.fromEntries(Object.entries(p.rows && typeof p.rows === 'object' ? p.rows : {}).filter(([k]) => idOk(k)).map(([k, v]) => [k, Math.max(0, Math.round(nr(v)))])),
+    counters: arr(p.counters).map((c) => ({ id: id(c.id) || 'c', name: str(c.name, 120), max: Math.max(0, Math.round(nr(c.max))), follow: !!c.follow, value: Math.max(0, Math.round(nr(c.value))) })).slice(0, 20),
+    reminders: arr(p.reminders).map((r) => ({ id: id(r.id) || 'r', sectionId: id(r.sectionId) || '_', text: str(r.text, 300), every: Math.max(1, Math.round(nr(r.every, 1))), from: Math.max(0, Math.round(nr(r.from))) })).slice(0, 40),
+    colours: Object.fromEntries(Object.entries(p.colours && typeof p.colours === 'object' ? p.colours : {}).filter(([k, v]) => idOk(k) && idOk(v))),
+    items: [], inspirationId: id(p.inspirationId) || undefined,
+    createdAt: ts(p.createdAt), finishedAt: ts(p.finishedAt) || null, updatedAt: ts(p.updatedAt),
+  }),
   note: (n) => ({ id: id(n.id), recipeId: id(n.recipeId), componentId: id(n.componentId) || '', text: str(n.text, 10000), updatedAt: ts(n.updatedAt) }),
   project: (p) => ({
     id: id(p.id), name: str(p.name, 200), status: oneOf(p.status, STATUS, 'active'), notes: str(p.notes, 10000),
@@ -125,8 +153,8 @@ export const clean = {
 };
 
 const STORE_CLEANERS = {
-  beads: clean.bead, supplies: clean.supply, journal: clean.entry, recipes: clean.recipe,
-  notes: clean.note, projects: clean.project, shopping: clean.shopping, settings: clean.settings,
+  beads: clean.bead, supplies: clean.supply, journal: clean.entry, recipes: (r) => (r.kind === 'knit' ? clean.knitPattern(r) : clean.recipe(r)),
+  notes: clean.note, projects: (p) => (p.kind === 'knit' ? clean.knitProject(p) : clean.project(p)), shopping: clean.shopping, settings: clean.settings,
   inspiration: clean.inspiration, attachments: clean.attachment,
   yarns: clean.yarn, yarnStock: clean.yarnStock, needles: clean.needle,
 };

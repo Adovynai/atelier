@@ -2,7 +2,7 @@
 // shopping, no readiness of its own. An entry linked to a recipe shows that
 // recipe's readiness as a hint; «Begynn å lage» turns it into a project.
 import { h, mount, formDialog, downscale, hasFile, safeUrl, fmtDate } from '../ui.js';
-import { db, uid } from '../db.js';
+import { db, uid, getAtelier } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { libraryContext, recipeReadiness, readinessLists, READY } from '../model.js';
 
@@ -17,13 +17,13 @@ export async function editInspiration(i = {}) {
   for (const r of recipes) options[r.id] = r.name || 'Utan namn';
   const v = await formDialog({
     title: i.id ? 'Rediger inspirasjon' : 'Ny inspirasjon',
-    intro: i.id ? null : 'Ein blome du har lyst til å lage – med eller utan oppskrift.',
+    intro: i.id ? null : getAtelier() === 'strikk' ? 'Noko du har lyst til å strikke – med eller utan mønster.' : 'Ein blome du har lyst til å lage – med eller utan oppskrift.',
     fields: [
-      { name: 'title', label: 'Blome eller tittel', value: i.title, placeholder: 't.d. Ranunkel' },
+      { name: 'title', label: getAtelier() === 'strikk' ? 'Tittel' : 'Blome eller tittel', value: i.title, placeholder: getAtelier() === 'strikk' ? 't.d. Kofte med rosebord' : 't.d. Ranunkel' },
       { name: 'photo', label: i.photoId ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*' },
       { name: 'note', label: 'Notat', type: 'textarea', rows: 3, value: i.note, placeholder: 't.d. Til ein vårbukett' },
       { name: 'url', label: 'Lenke', type: 'url', value: i.url, placeholder: 'https://…' },
-      { name: 'recipeId', label: 'Oppskrift', type: 'select', options, value: i.recipeId || '' },
+      { name: 'recipeId', label: getAtelier() === 'strikk' ? 'Mønster' : 'Oppskrift', type: 'select', options, value: i.recipeId || '' },
     ],
     onDelete: !!i.id,
   });
@@ -68,7 +68,7 @@ export async function inspirationList() {
   items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const add = async () => { const id = await editInspiration(); if (id) location.hash = `#/plan/inspirasjon/${id}`; };
   return [
-    h('p', { class: 'muted small intro' }, 'Blomar du har lyst til å lage. Ingen lister å følge – berre idear.'),
+    h('p', { class: 'muted small intro' }, getAtelier() === 'strikk' ? 'Ting du har lyst til å strikke. Ingen lister å følge – berre idear.' : 'Blomar du har lyst til å lage. Ingen lister å følge – berre idear.'),
     items.length
       ? h('div', { class: 'inspo-grid' }, items.map((i) => {
           const pid = photoOf(i, recipes);
@@ -76,7 +76,7 @@ export async function inspirationList() {
             h('div', { class: 'plate-photo' }, pid ? photoImg(pid) : h('div', { class: 'nophoto' }, h('span', {}, i.title))),
             h('span', { class: 'caption' }, h('em', {}, i.title), i.note ? h('span', { class: 'inspo-note' }, i.note) : null));
         }))
-      : h('p', { class: 'empty' }, 'Ingen inspirasjon enno. Legg til ein blome du har sett, eller «Lagre til inspirasjon» på ei oppskrift.'),
+      : h('p', { class: 'empty' }, getAtelier() === 'strikk' ? 'Ingen inspirasjon enno. Legg til noko du har sett, eller «Lagre til inspirasjon» på eit mønster.' : 'Ingen inspirasjon enno. Legg til ein blome du har sett, eller «Lagre til inspirasjon» på ei oppskrift.'),
     h('button', { class: 'wide', onclick: add }, '+ Ny inspirasjon'),
   ];
 }
@@ -92,7 +92,7 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
 
   let ready = null;
   const lib = recipe ? await libraryContext() : null;
-  if (recipe && lib.beads.length) {
+  if (recipe && recipe.kind !== 'knit' && lib.beads.length) {
     const rd = await recipeReadiness(recipe, lib, projects);
     if (rd.state !== 'none') {
       const [label, cls] = READY[rd.state];
@@ -107,7 +107,7 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
 
   const start = async () => {
     const nid = recipe ? await startProject(recipe, { inspirationId: i.id }) : await newScratch({ name: i.title, notes: i.note, inspirationId: i.id });
-    if (nid) location.hash = recipe ? `#/arbeid/${nid}` : `#/plan/${nid}`;
+    if (nid) location.hash = recipe && recipe.kind !== 'knit' ? `#/arbeid/${nid}` : `#/plan/${nid}`;
   };
   const url = safeUrl(i.url);
 
@@ -122,9 +122,9 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
       url ? h('a', { class: 'button', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›') : null,
       recipe ? h('a', { class: 'card recipe-row', href: `#/recipes/${recipe.id}` },
         recipe.photoId ? photoImg(recipe.photoId) : h('div', { class: 'nophoto thumb-sm' }),
-        h('span', {}, h('strong', {}, recipe.name), h('span', { class: 'muted small' }, 'Oppskrift ›'))) : null,
+        h('span', {}, h('strong', {}, recipe.name), h('span', { class: 'muted small' }, getAtelier() === 'strikk' ? 'Mønster ›' : 'Oppskrift ›'))) : null,
       ready,
-      h('div', { class: 'recipe-actions main' }, h('button', { class: 'primary', onclick: start }, 'Byrj å lage')),
+      h('div', { class: 'recipe-actions main' }, h('button', { class: 'primary', onclick: start }, getAtelier() === 'strikk' ? 'Byrj å strikke' : 'Byrj å lage')),
       used.length ? h('p', { class: 'small' }, 'Laga: ', used.map((p, k) => [k ? ', ' : '', h('a', { href: `#/plan/${p.id}` }, p.name)])) : null,
       h('button', { onclick: async () => { const r = await editInspiration(i); if (r === 'deleted') location.replace('#/plan/inspirasjon'); else if (r) renderInspiration(root, id, { startProject, newScratch }); } }, 'Rediger')),
   );

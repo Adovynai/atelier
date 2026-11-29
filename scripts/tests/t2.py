@@ -25,7 +25,7 @@ async def main():
         print('1 techniques (text?, placeholder):', tk)
 
         # beads
-        await pg.fill('input[placeholder="t.d. 20"]', '20'); await pg.click('text=Lagre >> nth=-1'); await pg.wait_for_timeout(300)
+        print('1 tube text:', await pg.locator('text=Eit fullt rør rommar').count(), await pg.locator('input[placeholder="t.d. 20"]').count())
         await pg.goto(U+'#/beads'); await pg.wait_for_selector('.tube'); await pg.locator('.tube').nth(0).click()
         for n,c,lv in [('hvit','#ffffff','full'),('grønn','#4a7d4a','half'),('gull','#d4a537','low'),('lyserosa','#e8b3bd','full')]:
             await pg.fill('dialog input[name=name]', n); await pg.fill('dialog input[name=color]', c); await pg.select_option('dialog select[name=level]', lv)

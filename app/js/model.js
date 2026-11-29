@@ -1,6 +1,7 @@
 // Shared domain logic: recipe materials and components, project snapshots,
 // bead estimates, readiness and shopping suggestions.
 import { db, slugRole } from './db.js';
+import { knitProgress } from './knit.js';
 import { getSettings } from './store.js';
 
 export const LEVELS = { full: 'Full', half: 'Halv', low: 'Lite', empty: 'Tom', unknown: 'Ukjend' };
@@ -121,6 +122,7 @@ export const totalOf = (c, qty) => (c.qtyPerUnit || 1) * (qty || 1);
 
 /** Component progress for a project: [{...component, total, done, complete}], plus summary. */
 export function progressOf(p) {
+  if (p.kind === 'knit') return knitProgress(p);
   const comps = (p.snapshot?.components || []).map((c) => {
     const total = totalOf(c, p.qty);
     const done = Math.min(p.counts?.[c.id] || 0, total);
@@ -139,12 +141,16 @@ export function progressOf(p) {
 
 // ---------- Beads: estimates and status ----------
 
-/** Grams available: measured (weight still valid for the current level) or estimated from tube capacity. */
+/** A full tube in the bead organiser holds 23 g of 11/0 (2 mm) beads. */
+export const TUBE_GRAMS = 23;
+
+/** Grams available: measured (weight still valid for the current level) or estimated from the tube size
+ *  (only for beads that sit in a tube in the station). */
 export function estimate(bead, settings) {
   if (!bead) return { grams: null, kind: null };
   const g = bead.grams === '' || bead.grams == null ? NaN : +bead.grams;
   if (Number.isFinite(g) && (!bead.gramsLevel || bead.gramsLevel === bead.level)) return { grams: g, kind: 'measured' };
-  const cap = +settings.tubeCapacity;
+  const cap = bead.location ? TUBE_GRAMS : 0;
   if (cap > 0 && bead.level in LEVEL_FACTOR) return { grams: cap * LEVEL_FACTOR[bead.level], kind: 'estimated' };
   return { grams: null, kind: null };
 }

@@ -123,3 +123,12 @@
 - Biblioteket i strikkestugu har tre faner: Garn (garntype → fargar med fargeparti og mengd i nøste/gram/meter, ± eitt nøste), Pinnar (sett med utskiftbare tuppar som eitt sett med tuppar og kablar; faste rundpinnar, strømpepinnar, rette pinnar, heklenåler; visning «Etter storleik») og Utstyr.
 - `supplies` er no delt mellom romma (som oppskrifter og dagbok): perleutstyr utan `atelier`, strikkeutstyr med `atelier: 'strikk'`.
 - Romvelgjaren (HERBARIUM · STRIKKESTUGU) visest no alltid, òg i perlerommet.
+
+## Mønster, prosjekt og strikkemodus – 28.11
+- I strikkestugu opnar same adresser (`#/recipes`, `#/plan`, `#/arbeid`) strikkesidene, så lenker frå dagbok og heimeside fungerer i begge rom.
+- Mønster: storleikar, garn med mengd per storleik (gram eller nøste, valfritt kopla til garnhylla), pinnar, mål, delar med valfri tekst, PDF, eigne notat. Tal for alle storleikar i teksten («88 (96) 104» / «88-96-104») blir viste med talet for vald storleik utheva.
+- «Kan strikkast med det eg har»: garn (gram i garnhylla mot mengd for storleiken) og pinnar (storleik finst som tupp eller fast pinne).
+- Prosjekt: kopi av mønsteret, storleik, farge frå garnhylla per garn, delar som blir kryssa av, notat, innlegg i strikkeboka.
+- Strikkemodus: stor omgangsteljar per del, ekstra teljarar (valfri rapportlengd, kan følgje omgangsteljaren), påminningar «kvar N. omgang», teksten for delen med storleiken utheva, PDF, hald skjermen på.
+- Perlerør: fast 23 g 11/0 per fullt rør; innstillinga er fjerna. Overslaget gjeld berre perler som står i stasjonen.
+- Ikkje gjort (steg 3): setje av garn til prosjekt og trekkje frå garnhylla når det er ferdig.

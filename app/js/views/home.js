@@ -37,7 +37,9 @@ function activeCard(active, entries) {
   const p = active[0];
   const pr = progressOf(p);
   const cover = entries.find((e) => e.projectId === p.id && firstPhoto(e));
-  const nextText = pr.next ? `${pr.next.name} (${pr.next.done}/${pr.next.total})` : pr.nextItem?.text;
+  const nextText = p.kind === 'knit'
+    ? pr.next && `${pr.next.name}${p.rows?.[pr.next.id] ? ` · omgang ${p.rows[pr.next.id]}` : ''}`
+    : pr.next ? `${pr.next.name} (${pr.next.done}/${pr.next.total})` : pr.nextItem?.text;
   const w = t();
   return h('section', { class: 'active-project', 'aria-label': w.active },
     h('div', { class: 'active-card' },
