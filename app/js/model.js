@@ -270,7 +270,9 @@ export async function libraryContext() {
 export function readiness(p, ctx) {
   const snap = p.snapshot;
   if (!snap || (!snap.materials.length && !snap.supplyNeeds.length)) return { state: 'none', materials: [], supplies: [] };
-  const materials = snap.materials.map((m) => {
+  // An empty bead library means she hasn't started registering yet: every colour would read
+  // as missing, which is noise, not information. Same rule as for thread and tools below.
+  const materials = !ctx.beads.length ? [] : snap.materials.map((m) => {
     const grams = (m.gramsPerUnit || 0) * (p.qty || 1);
     const bead = beadFor(p, m, ctx.beads);
     return { ...m, grams, bead, ...beadStatus(grams, bead, ctx.settings) };
@@ -278,6 +280,7 @@ export function readiness(p, ctx) {
   // Until she has registered any thread or tools, checking them would only be noise.
   const supplies = ctx.supplies.length ? snap.supplyNeeds.map((n) => supplyStatus(n, ctx.supplies)) : [];
   const all = [...materials, ...supplies];
+  if (!all.length) return { state: 'none', materials, supplies };
   const state = all.some((x) => x.cls === 'short') ? 'short' : all.some((x) => x.cls === 'check') ? 'check' : 'ok';
   return { state, materials, supplies };
 }

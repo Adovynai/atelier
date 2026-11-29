@@ -72,7 +72,7 @@ export async function usedSection(p, { open = false } = {}) {
         facts([
           ['Mengd', y.amount], ['Fargeparti', c?.lot], ['Kjøpt hos', c?.shop], ['Fiber', yr?.fibre], ['Tjukkleik', WEIGHT[yr?.weightClass]],
           ['Nøste', yr && [yr.ballGrams && `${fmt(yr.ballGrams)} g`, yr.ballMetres && `${fmt(yr.ballMetres)} m`].filter(Boolean).join(' = ')],
-          ['Pinne', yr?.needleMm], ['Fasthet', yr?.gauge], ['Vask', yr?.care], ['Notat om fargen', c?.notes], ['Notat om garnet', yr?.notes],
+          ['Pinne', yr?.needleMm], ['Strikkefastleik', yr?.gauge], ['Vask', yr?.care], ['Notat om fargen', c?.notes], ['Notat om garnet', yr?.notes],
           ['I mønsteret', y.patternYarn && (!yr || y.patternYarn.toLowerCase() !== [yr.brand, yr.name].filter(Boolean).join(' ').toLowerCase()) ? y.patternYarn : ''],
         ]),
         yr?.url ? h('p', { class: 'small' }, h('a', { href: yr.url, target: '_blank', rel: 'noopener noreferrer' }, 'Lenke til garnet ›')) : null,

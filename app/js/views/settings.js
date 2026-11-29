@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, chooseDialog } from '../ui.js';
+import { h, mount, pageHeader, chooseDialog, alertDialog, confirmDialog } from '../ui.js';
 import { getSettings, saveSettings, applyLook, TEXT_SIZES } from '../store.js';
 import { db } from '../db.js';
 import { mb } from '../attachments.js';
@@ -8,7 +8,7 @@ import { TUBE_GRAMS } from '../model.js';
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? Math.round(n) : lo));
 
 /** Recipe file: say what will be added, ask before writing. Resolves true to go ahead. */
-export function confirmBundle(plan) {
+export async function confirmBundle(plan) {
   const s = plan.summary;
   const lines = [
     s.added.length ? `Nye: ${s.added.join(', ')}` : null,
@@ -16,8 +16,8 @@ export function confirmBundle(plan) {
     s.unchanged ? `${s.unchanged} er uendret` : null,
     s.skipped.length ? `Blir hoppa over fordi du har endra dei: ${s.skipped.join(', ')}` : null,
   ].filter(Boolean);
-  if (!s.added.length && !s.updated.length) { alert(`«${s.name}»: ingenting nytt å legge til.\n\n${lines.join('\n')}`); return false; }
-  return confirm(`Legge til frå «${s.name}»?\n\n${lines.join('\n')}\n\nDine notat, prosjekt og alt anna blir verande.`);
+  if (!s.added.length && !s.updated.length) { await alertDialog(`«${s.name}»: ingenting nytt å legge til.\n\n${lines.join('\n')}`); return false; }
+  return confirmDialog(`Legge til frå «${s.name}»?\n\n${lines.join('\n')}\n\nDine notat, prosjekt og alt anna blir verande.`, { ok: 'Legg til' });
 }
 
 /** Show what a file contains and ask before writing anything. */
@@ -34,7 +34,7 @@ async function confirmImport(plan) {
   });
   if (!choice) return false;
   if (choice === 'copy') await exportBackup({ includePdfs: (await getSettings()).backupPdfs });
-  if (s.pdfsMissing) alert(`${s.pdfsMissing === 1 ? "Én PDF" : `${s.pdfsMissing} PDF-er`} var ikkje med i kopien. Oppskriftene hugsar kva fil dei høyrer til – legg PDF-en til att frå ein av dei, så blir alle kopla på nytt.`);
+  if (s.pdfsMissing) await alertDialog(`${s.pdfsMissing === 1 ? "Éin PDF" : `${s.pdfsMissing} PDF-ar`} var ikkje med i kopien. Oppskriftene hugsar kva fil dei høyrer til – legg PDF-en til att frå ein av dei, så blir alle kopla på nytt.`);
   return true;
 }
 
@@ -62,13 +62,13 @@ export async function render(root) {
       if (!(await confirmImport(plan))) return;
       status.textContent = 'Lagrar …';
       await plan.apply();
-      alert(plan.kind === 'bundle' ? 'Oppskriftene er lagde til.' : 'Tryggleikskopien er henta fram.');
+      await alertDialog(plan.kind === 'bundle' ? 'Oppskriftene er lagde til.' : 'Tryggleikskopien er henta fram.');
       // A restored backup brings its own settings (room, text size …): start fresh with them.
       if (plan.kind !== 'bundle') { location.hash = '#/'; location.reload(); return; }
       render(root);
     } catch (err) {
       status.textContent = '';
-      alert('Importen vart ikkje gjennomført, og ingenting er endra.\n\n' + err.message);
+      await alertDialog('Importen vart ikkje gjennomført, og ingenting er endra.\n\n' + err.message);
     }
   });
 
@@ -83,7 +83,7 @@ export async function render(root) {
       h('p', {}, `Sist eksportert: ${last}.`, changed ? ' Det er gjort endringar sidan.' : ''),
       h('p', { class: 'muted small' }, 'Alt blir lagra berre på denne telefonen. Kopien er ei ZIP-fil med alle data og bileta som vanlege biletfiler. Lagre den der den òg finst utanfor telefonen, t.d. i iCloud Drive eller Google Disk.'),
       h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: async () => { status.textContent = 'Lagar kopi …'; try { const r = await exportBackup({ includePdfs: pdfBox.checked }); status.textContent = `Kopi laga (${r.photos} bilete${r.pdfs ? `, ${r.pdfs} PDF-er` : ''}).`; render(root); } catch (e) { status.textContent = 'Kunne ikkje lage kopi: ' + e.message; } } }, 'Eksporter tryggleikskopi'),
+        h('button', { class: 'primary', onclick: async () => { status.textContent = 'Lagar kopi …'; try { const r = await exportBackup({ includePdfs: pdfBox.checked }); status.textContent = `Kopi laga (${r.photos} bilete${r.pdfs ? `, ${r.pdfs} PDF-ar` : ''}).`; render(root); } catch (e) { status.textContent = 'Kunne ikkje lage kopi: ' + e.message; } } }, 'Eksporter tryggleikskopi'),
         h('button', { onclick: () => fileIn.click() }, 'Hent fram tryggleikskopi …')),
       atts.length ? h('label', { class: 'check-field' }, pdfBox, h('span', {}, `Ta med mønster-PDF-ane (${mb(pdfBytes)})`)) : null,
       atts.length ? h('p', { class: 'muted small' }, 'PDF-ane kan alltid leggjast ved att frå originalfilene, så dei er ikkje med som standard. Bilete og dagbok er alltid med.') : null,
@@ -121,7 +121,7 @@ export async function render(root) {
         'Appen fungerer utan nett og har ingen konto. ',
         persisted === true ? 'Lagringa er merkt som varig.'
           : persisted === false ? 'Lagringa er ikkje merkt som varig – bruk appen frå heimeskjermen og ta tryggleikskopi jamleg.' : '',
-        est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-er ${mb(pdfBytes)})` : ''}.` : ''),
-      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { alert(e.message); } } }, 'Last ned ein kopi av appen')),
+        est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-ar ${mb(pdfBytes)})` : ''}.` : ''),
+      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { await alertDialog(e.message); } } }, 'Last ned ein kopi av appen')),
   );
 }

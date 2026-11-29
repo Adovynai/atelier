@@ -1,7 +1,7 @@
 // Adding knitting patterns and yarn from a file or pasted text (usually JSON made by ChatGPT or Claude
 // from a pattern PDF or a photo of a yarn label). The app itself uses no AI: it only offers the
 // instruction to copy, and reads the JSON that comes back.
-import { h, toast, copyText, formDialog, fold } from './ui.js';
+import { h, toast, copyText, formDialog, fold, alertDialog } from './ui.js';
 import { db, uid } from './db.js';
 import { clean } from './sanitize.js';
 import { CATEGORIES, n, fmt } from './knit.js';
@@ -96,7 +96,7 @@ export function toPattern(o) {
     name: pick(o, 'name', 'namn', 'navn', 'title') || 'Utan namn', designer: pick(o, 'designer', 'design'), category: category(pick(o, 'category', 'kategori', 'type_plagg')),
     source: pick(o, 'source', 'kjelde', 'kilde'), url: pick(o, 'url', 'lenke'), notes: pick(o, 'notes', 'notat', 'om'),
     sizes: list(pick(o, 'sizes', 'storleikar', 'størrelser')).flatMap((s) => (Array.isArray(o.sizes) ? [s] : String(s).split(/[;,]\s*/))).map((s) => String(s).trim()).filter(Boolean),
-    gauge: pick(o, 'gauge', 'strikkefasthet', 'fasthet'),
+    gauge: pick(o, 'gauge', 'strikkefasthet', 'strikkefastleik', 'fasthet'),
     yarns: list(pick(o, 'yarns', 'garn')).map((y) => ({ id: sid(), label: pick(y, 'label', 'kva', 'farge') || '', yarnName: pick(y, 'yarnName', 'yarn', 'name', 'namn') || '', yarnId: null, unit: /nøste|noste|ball|skein/i.test(pick(y, 'unit', 'eining') || '') ? 'nøste' : 'g', amounts: nums(pick(y, 'amounts', 'mengd', 'amount')) })),
     needles: list(pick(o, 'needles', 'pinnar')).map((x) => ({ id: sid(), label: pick(x, 'label', 'kva', 'type') || '', mm: n(pick(x, 'mm', 'size')) || undefined, cm: n(pick(x, 'cm', 'length')) || undefined })),
     measures: list(pick(o, 'measures', 'mål', 'measurements')).map((m) => ({ id: sid(), label: pick(m, 'label', 'namn', 'name') || '', values: vals(pick(m, 'values', 'verdiar', 'cm')) })),
@@ -184,7 +184,7 @@ export function importSheet({ title, fileHint, pasteHint, manualLabel, manualHin
   const dlg = h('dialog', { class: 'sheet' });
   const close = () => { dlg.close(); dlg.remove(); };
   const run = async (text) => {
-    try { await onText(text); } catch (err) { alert('Ingenting vart lagt til.\n\n' + err.message); }
+    try { await onText(text); } catch (err) { await alertDialog('Ingenting vart lagt til.\n\n' + err.message); }
   };
   const fileIn = h('input', { type: 'file', accept: '.json,application/json,text/plain,.txt', class: 'hidden' });
   fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; close(); if (f) run(await f.text()); });

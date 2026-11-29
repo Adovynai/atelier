@@ -210,7 +210,7 @@ export async function render(root, arg) {
         }))),
 
       project && project.status === 'active' && allComplete ? h('button', { class: 'primary wide', onclick: () => finishProject(project) }, 'Merk prosjektet som ferdig') : null,
-      h('a', { class: 'button wide back-to', href: backHref() }, project ? `Til prosjektsiden – ${project.name}` : 'Til oppskrifta'),
+      h('a', { class: 'button wide back-to', href: backHref() }, project ? `Til prosjektsida – ${project.name}` : 'Til oppskrifta'),
     );
   }
 

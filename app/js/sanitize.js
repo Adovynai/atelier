@@ -168,6 +168,7 @@ export const clean = {
     textSize: oneOf(s.textSize, ['normal', 'stor', 'ekstra'], 'normal'), seasonal: s.seasonal !== false,
     techniquesSeeded: !!s.techniquesSeeded, backupPdfs: !!s.backupPdfs,
     lastAtelier: s.lastAtelier === 'strikk' ? 'strikk' : 'perler', showBoth: s.showBoth === true,
+    dismissed: (Array.isArray(s.dismissed) ? s.dismissed : []).filter((x) => ['start-perler', 'start-strikk', 'install'].includes(x)),
     colourChoices: Object.fromEntries(Object.entries(s.colourChoices && typeof s.colourChoices === 'object' ? s.colourChoices : {}).filter(([k, v]) => typeof k === 'string' && k.length <= 80 && idOk(v)).slice(0, 300)),
   }),
 };

@@ -58,6 +58,10 @@ navigator.storage?.persist?.();
 
 // Offline support. Skipped on localhost so caching doesn't interfere with development.
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+// Android/Chrome: keep the install prompt so the home page can offer its own «Installer» button.
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installPrompt = e; });
+window.addEventListener('appinstalled', () => { window.__installPrompt = null; });
+
 if ('serviceWorker' in navigator && !isLocal) {
   // updateViaCache 'none': always check the server for a new sw.js and assets.js.
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });

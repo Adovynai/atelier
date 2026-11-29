@@ -2,7 +2,7 @@
 //   #/plan                      projects in progress (tabs: Pågår · Inspirasjon · Ferdige)
 //   #/plan/<id>                 project: size, yarn and colours, needles, parts, counters, notes
 //   #/arbeid/<id>               knitting mode: big row counter, extra counters, reminders, the part's text
-import { h, mount, pageHeader, formDialog, chooseDialog, go, toast, askNumber } from '../ui.js';
+import { h, mount, pageHeader, formDialog, chooseDialog, go, toast, askNumber, confirmDialog } from '../ui.js';
 import { db, uid } from '../db.js';
 import { photoImg } from '../photos.js';
 import { attachmentFor, openPdf } from '../attachments.js';
@@ -337,7 +337,7 @@ export async function renderWork(root, id) {
         h('button', { class: 'plus primary', 'aria-label': 'Ein til', onclick: () => step(1) }, '+')),
       h('div', { class: 'row' },
         h('button', { class: 'link small', onclick: async () => { const v = await askNumber({ title: 'Omgangsteljar', label: 'Står no på', value: rowsNow(), max: 9999 }); if (v != null) { p.rows[key] = v; drawCount(); await persist(); } } }, 'Skriv inn tal'),
-        h('button', { class: 'link small', onclick: async () => { if (confirm('Setje omgangsteljaren for denne delen til 0?')) { p.rows[key] = 0; drawCount(); await persist(); } } }, 'Nullstill'))),
+        h('button', { class: 'link small', onclick: async () => { if (await confirmDialog('Setje omgangsteljaren for denne delen til 0?', { ok: 'Set til 0', cancel: 'Avbryt' })) { p.rows[key] = 0; drawCount(); await persist(); } } }, 'Nullstill'))),
     reminderBox,
     countersBox,
     h('div', { class: 'row' },

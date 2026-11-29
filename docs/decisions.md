@@ -160,3 +160,16 @@
 - Garnhylla: når ein farge blir talt ned til 0, spør appen om han skal fjernast. «Fjern tomme fargar» på garnsida. Garn utan noko att ligg samla under «Brukt opp» nedst, med «Fjern alle».
 - Perlebiblioteket: tomme perler i røra blir ståande (røret har fast plass); tomme perler utanfor stasjonen kan fjernast med «Fjern tomme».
 - Utskrift av dagboka i strikkestugu heiter «Strikkeboka» og er laga som ei hyttebok: linfarga sider, bilete festa med teip, notat på linjer, selburose og bordar, strikkestugu-ex libris (Jol 2026), «Nr.» i staden for «Pl.» (òg i dagbokslista). Under namnet: mønster, storleik og garn.
+
+## «Med hjarte og hender» – 29.11
+- Felles bok for begge rom, i datorekkjefølgje, valet «Med hjarte og hender – perler og strikking saman» på utskriftssida i begge rom (berre når det finst innlegg i begge).
+- Variant A (felles album) med C-detaljar: rolege kremfarga sider med biletet først; kvar side merkt med kvisten (perler, sepia) eller selburosa (strikking, raud). Framside og ex libris-side på linbakgrunn med ein namneklede-bord som vekslar mellom perler og strikka maskar. Dei to ex libris står side om side.
+- Kvart innlegg beheld nummeret frå sitt rom («Herbarium pl. 12», «Strikkeboka nr. 4»). Ei skiljeside for kvart år når boka går over fleire år.
+
+## Brukarvennlegheit – 29.11
+- Tomt bibliotek gir ikkje «Manglar noko»: perler blir berre jamførte når det finst perler i biblioteket, garn berre når det finst garn, pinnar berre når det finst pinnar (same regel som for tråd og utstyr frå før). Då kjem heller ikkje handleliste-spørsmålet når ho startar eit prosjekt før ho har registrert noko.
+- «Kom i gang» på framsida i kvart rom: fire steg som kryssar seg av sjølv (perler/oppskrift/prosjekt/tryggleikskopi og garn/pinnar/mønster/tryggleikskopi). Forsvinn når alt er gjort, eller med «Skjul» (innstillinga `dismissed`).
+- «Legg appen på heimeskjermen» når appen er opna i nettlesaren: eiga forklaring for iPhone (Del → «Legg til på Hjem-skjerm», med åtvaring om at data i Safari ikkje blir med over) og Android (Chrome-menyen, eller ein «Installer»-knapp når Chrome tilbyr det). Kan skjulast.
+- Alle stadfestingar og meldingar er appens eigne ark i staden for nettlesarens boksar, med tydelege verb («Slett»/«Behald», «Fjern»/«Behald»); slett-knappen er raud. (`confirmDialog`, `alertDialog` i `ui.js`. Under automatiske testar fell dei tilbake til nettlesarens boksar.)
+- Oppskrift- og mønstersida: «Byrj å lage/strikke» er den einaste store knappen. «Finn perlene» og «▶ Sjå videoen» står i ei rad under; «Lagre til inspirasjon» og «Prøv i arbeidsmodus utan prosjekt» er små lenkjer.
+- Små ting: fanene i biblioteket får plass til «Handleliste»; tomt mønsterbibliotek viser vegen til «Hent frå fil»; «Strikkefastleik», «annleis», «inspirasjonar», «PDF-ar», «prosjektsida». Oppsummeringa før gjenoppretting tel òg garn og pinnar.

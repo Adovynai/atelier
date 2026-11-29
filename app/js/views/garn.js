@@ -3,7 +3,7 @@
 //   #/garn/y/<id>       one yarn: facts + colours in stock
 //   #/garn/pinnar       needles: interchangeable sets, circulars, double-pointed, straight, crochet hooks
 //   #/garn/utstyr       markers, tools, notions … (the shared supplies store, scoped to this room)
-import { h, mount, formDialog, chooseDialog, pageHeader, downscale, hasFile, safeUrl, go, fold, toast } from '../ui.js';
+import { h, mount, formDialog, chooseDialog, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, confirmDialog } from '../ui.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { band } from '../motifs.js';
@@ -76,7 +76,7 @@ async function editYarn(y = {}) {
       dec('ballGrams', 'Gram per nøste', y.ballGrams, 't.d. 50'),
       dec('ballMetres', 'Meter per nøste', y.ballMetres, 't.d. 91'),
       { name: 'needleMm', label: 'Tilrådd pinne', value: y.needleMm, placeholder: 't.d. 3,5–4 mm' },
-      { name: 'gauge', label: 'Strikkefasthet', value: y.gauge, placeholder: 't.d. 22 m × 30 p = 10 cm' },
+      { name: 'gauge', label: 'Strikkefastleik', value: y.gauge, placeholder: 't.d. 22 m × 30 p = 10 cm' },
       { name: 'care', label: 'Vask', value: y.care, placeholder: 't.d. Handvask 30 °C' },
       { name: 'url', label: 'Lenke', type: 'url', value: y.url, placeholder: 'https://…' },
       { name: 'photo', label: y.photoId ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*' },
@@ -86,7 +86,7 @@ async function editYarn(y = {}) {
   if (!v) return null;
   if (v === 'delete') {
     const stock = (await db.all('yarnStock')).filter((k) => k.yarnId === y.id);
-    if (stock.length && !confirm(`Fargane (${stock.length}) blir sletta saman med garnet. Halde fram?`)) return null;
+    if (stock.length && !await confirmDialog(`Fargane (${stock.length}) blir sletta saman med garnet.`, { ok: 'Slett', cancel: 'Behald', danger: true })) return null;
     for (const k of stock) await db.del('yarnStock', k.id);
     await deletePhotos([y.photoId, ...stock.map((k) => k.photoId)].filter(Boolean));
     await db.del('yarns', y.id);
@@ -163,7 +163,7 @@ async function renderShelf(root) {
 
   const hasAny = (y) => of(y).some((k) => k.grams > 0);
   async function removeEmptyYarns(list) {
-    if (!confirm(`Fjerne ${list.length} garn som er brukte opp, med fargane deira?\n\nFerdige prosjekt beheld opplysningane om garnet.`)) return;
+    if (!await confirmDialog(`Fjerne ${list.length} garn som er brukte opp, med fargane deira?\n\nFerdige prosjekt beheld opplysningane om garnet.`, { ok: 'Fjern', cancel: 'Behald', danger: true })) return;
     for (const y of list) {
       const ks = of(y);
       for (const k of ks) await db.del('yarnStock', k.id);
@@ -204,7 +204,7 @@ async function renderYarn(root, id) {
   const facts = [
     ['Produsent', yarn.brand], ['Fiber', yarn.fibre], ['Tjukkleik', yarn.weightClass ? WEIGHTS[yarn.weightClass] : ''],
     ['Nøste', [yarn.ballGrams && `${fmt(yarn.ballGrams)} g`, yarn.ballMetres && `${fmt(yarn.ballMetres)} m`].filter(Boolean).join(' = ')],
-    ['Pinne', yarn.needleMm], ['Fasthet', yarn.gauge], ['Vask', yarn.care],
+    ['Pinne', yarn.needleMm], ['Strikkefastleik', yarn.gauge], ['Vask', yarn.care],
   ].filter(([, v]) => v);
 
   // Quick ± one ball on a colour, without opening the form.
@@ -213,7 +213,7 @@ async function renderYarn(root, id) {
   };
   const step = async (k, d) => {
     const g = Math.max(0, (k.grams || 0) + d * (yarn.ballGrams || 50));
-    if (g === 0 && confirm(`${[k.colourName, k.colourCode].filter(Boolean).join(' ') || 'Fargen'} er brukt opp. Fjerne han frå garnhylla?\n\nFerdige prosjekt beheld opplysningane om garnet.`)) await removeStock([k]);
+    if (g === 0 && await confirmDialog(`${[k.colourName, k.colourCode].filter(Boolean).join(' ') || 'Fargen'} er brukt opp. Fjerne han frå garnhylla?\n\nFerdige prosjekt beheld opplysningane om garnet.`, { ok: 'Fjern', cancel: 'Behald som tom' })) await removeStock([k]);
     else await db.put('yarnStock', { ...k, grams: g, updatedAt: Date.now() });
     rerender();
   };
@@ -242,7 +242,7 @@ async function renderYarn(root, id) {
       stock.length ? stock.map(row) : h('p', { class: 'muted small' }, 'Ingen fargar enno. Trykk «+ Farge».'),
       stock.length > 1 ? h('p', { class: 'small muted' }, `I alt: ${amountText(yarn, total)}`) : null,
       stock.length ? h('p', { class: 'small muted' }, `− og + endrar med eitt nøste (${fmt(yarn.ballGrams || 50)} g).`) : null,
-      empty.length ? h('button', { class: 'link small', onclick: async () => { if (confirm(`Fjerne ${empty.length} tomme ${empty.length === 1 ? 'farge' : 'fargar'}?`)) { await removeStock(empty); rerender(); } } }, `Fjern tomme fargar (${empty.length})`) : null));
+      empty.length ? h('button', { class: 'link small', onclick: async () => { if (await confirmDialog(`Fjerne ${empty.length} tomme ${empty.length === 1 ? 'farge' : 'fargar'}?`, { ok: 'Fjern', cancel: 'Behald', danger: true })) { await removeStock(empty); rerender(); } } }, `Fjern tomme fargar (${empty.length})`) : null));
 }
 
 // ---------------------------------------------------------------- needles

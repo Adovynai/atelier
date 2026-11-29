@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast } from '../ui.js';
+import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast, alertDialog, confirmDialog } from '../ui.js';
 import { db } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
@@ -60,12 +60,12 @@ export function newRecipeSheet(onImported) {
     if (!f) return;
     try {
       const plan = await readImportFile(f);
-      if (plan.kind !== 'bundle') { alert('Dette er ein tryggleikskopi, ikkje oppskrifter. Tryggleikskopiar blir henta fram under Innstillingar.'); return; }
-      if (!confirmBundle(plan)) return;
+      if (plan.kind !== 'bundle') { await alertDialog('Dette er ein tryggleikskopi, ikkje oppskrifter. Tryggleikskopiar blir henta fram under Innstillingar.'); return; }
+      if (!await confirmBundle(plan)) return;
       await plan.apply();
       toast(`${plan.summary.added.length + plan.summary.updated.length} oppskrifter lagde til eller oppdaterte.`);
       onImported?.();
-    } catch (err) { alert('Oppskriftene vart ikkje lagde til, og ingenting er endra.\n\n' + err.message); }
+    } catch (err) { await alertDialog('Oppskriftene vart ikkje lagde til, og ingenting er endra.\n\n' + err.message); }
   });
   dlg.append(h('div', { class: 'form choose' },
     h('h2', {}, 'Ny oppskrift'),
@@ -313,10 +313,10 @@ async function renderRecipe(root, id) {
       const siblings = allRecipes.filter((x) => x.id !== r.id && !x.parts?.length && x.kind !== 'technique' &&
         ((r.sourceFile && x.sourceFile === r.sourceFile) || (!r.sourceFile && r.collection && x.collection === r.collection && !x.reference)));
       let ids = [r.id];
-      if (siblings.length && confirm(`Bruke same PDF òg for ${siblings.length} andre oppskrifter frå same kjelde?\n\n${siblings.map((x) => x.name).join(', ')}`)) ids = ids.concat(siblings.map((x) => x.id));
+      if (siblings.length && await confirmDialog(`Bruke same PDF òg for ${siblings.length} andre oppskrifter frå same kjelde?\n\n${siblings.map((x) => x.name).join(', ')}`, { ok: 'Ja, bruk han', cancel: 'Berre denne' })) ids = ids.concat(siblings.map((x) => x.id));
       await attachPdf(f, ids);
       rerender();
-    } catch (e) { alert('PDF-en vart ikkje lagd ved: ' + e.message); }
+    } catch (e) { await alertDialog('PDF-en vart ikkje lagd ved: ' + e.message); }
   });
   const pdfSection = technique && !att ? null : h('section', { class: 'pattern-pdf' },
     h('h2', {}, 'Originalmønster'),
@@ -325,7 +325,7 @@ async function renderRecipe(root, id) {
       h('div', { class: 'row' },
         h('button', { onclick: () => openPdf(att) }, 'Opne PDF'),
         canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Opne i annan app') : null,
-        h('button', { class: 'link', onclick: async () => { if (confirm('Fjerne PDF-en frå denne oppskrifta?')) { await detach(r.id); rerender(); } } }, 'Fjern')),
+        h('button', { class: 'link', onclick: async () => { if (await confirmDialog('Fjerne PDF-en frå denne oppskrifta?', { ok: 'Fjern', cancel: 'Behald', danger: true })) { await detach(r.id); rerender(); } } }, 'Fjern')),
       h('p', { class: 'muted small' }, 'Ligg berre på denne telefonen. Blir brukt av: ', `${att.recipeIds.length} oppskrift${att.recipeIds.length > 1 ? 'er' : ''}.`),
     ] : att ? [
       h('p', { class: 'small' }, `«${att.name}» er ikkje på denne telefonen (tryggleikskopien var utan PDF-ar).`),
@@ -359,11 +359,13 @@ async function renderRecipe(root, id) {
       totals,
       technique ? null : h('div', { class: 'recipe-actions main' },
         h('button', { class: 'primary', onclick: start }, 'Byrj å lage')),
-      technique ? null : h('div', { class: 'recipe-actions' },
-        h('button', { onclick: async () => { const iid = await inspirationFromRecipe(r); if (iid) location.hash = `#/plan/inspirasjon/${iid}`; } }, 'Lagre til inspirasjon'),
-        comps.length ? h('a', { class: 'button', href: `#/arbeid/r-${r.id}` }, 'Arbeidsmodus') : null,
-        materials.length ? h('a', { class: 'button', href: `#/beads/finn/r-${r.id}` }, 'Finn perlene') : null),
-      video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, 'Sjå videoen') : null,
+      // One obvious next step; the helpers beside it; the rarely used choices as quiet links.
+      (materials.length && !technique) || video ? h('div', { class: 'recipe-actions' },
+        materials.length && !technique ? h('a', { class: 'button', href: `#/beads/finn/r-${r.id}` }, 'Finn perlene') : null,
+        video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Sjå videoen') : null) : null,
+      technique ? null : h('p', { class: 'recipe-more small' },
+        h('button', { class: 'link', onclick: async () => { const iid = await inspirationFromRecipe(r); if (iid) location.hash = `#/plan/inspirasjon/${iid}`; } }, 'Lagre til inspirasjon'),
+        comps.length ? [h('span', { class: 'muted', 'aria-hidden': 'true' }, ' · '), h('a', { href: `#/arbeid/r-${r.id}` }, 'Prøv i arbeidsmodus utan prosjekt')] : null),
       resumeNote,
 
       structured

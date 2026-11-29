@@ -1,4 +1,4 @@
-import { h, mount, formDialog, pageHeader, swatchStyle } from '../ui.js';
+import { h, mount, formDialog, pageHeader, swatchStyle, alertDialog, confirmDialog } from '../ui.js';
 import { db, uid } from '../db.js';
 import { getSettings, tubeLabel } from '../store.js';
 import { LEVELS, estimate, num, materialsOf, beadFor, ensureSnapshot } from '../model.js';
@@ -107,7 +107,7 @@ async function renderGrid(root) {
       const order = positions(rows, cols);
       const from = res.bead?.location ? order.indexOf(res.bead.location) : -1;
       const nextPos = order.slice(from + 1).find((p) => !used.has(p));
-      if (!nextPos) { alert('Det er ingen ledige plassar etter denne.'); break; }
+      if (!nextPos) { await alertDialog('Det er ingen ledige plassar etter denne.'); break; }
       current = { location: nextPos, size: res.bead.size, maker: res.bead.maker, finish: '' };
     }
     renderGrid(root);
@@ -141,7 +141,7 @@ async function renderGrid(root) {
       // Beads in a tube keep their place when empty (to refill); loose ones that are used up can go.
       outside.some((b) => b.level === 'empty') ? h('button', { class: 'link small', onclick: async () => {
         const gone = outside.filter((b) => b.level === 'empty');
-        if (!confirm(`Fjerne ${gone.length} tomme perler utanfor stasjonen frå biblioteket?\n\nFerdige prosjekt beheld opplysningane om perlene.`)) return;
+        if (!await confirmDialog(`Fjerne ${gone.length} tomme perler utanfor stasjonen frå biblioteket?\n\nFerdige prosjekt beheld opplysningane om perlene.`, { ok: 'Fjern', cancel: 'Behald', danger: true })) return;
         for (const b of gone) await db.del('beads', b.id);
         renderGrid(root);
       } }, `Fjern tomme (${outside.filter((b) => b.level === 'empty').length})`) : null) : null,

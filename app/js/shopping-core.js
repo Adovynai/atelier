@@ -3,7 +3,7 @@
 // and per project with «Sjekk på nytt». Ticking off yarn, needles or beads can update the library.
 //
 // Line: { id, text, done, createdAt, doneAt?, projectId?, inspirationId?, kind: yarn|needle|bead|supply|other, key?, data? }
-import { formDialog, chooseDialog, toast } from './ui.js';
+import { formDialog, chooseDialog, toast, confirmDialog } from './ui.js';
 import { db, uid, getAtelier } from './db.js';
 import * as bead from './model.js';
 import * as knit from './knit.js';
@@ -150,7 +150,7 @@ export async function recheck({ projectId = null, inspirationId = null }) {
 export async function tidyAfter({ projectId = null, inspirationId = null, verb = 'ferdig' }) {
   const lines = (await db.all('shopping')).filter((l) => (projectId && l.projectId === projectId) || (inspirationId && l.inspirationId === inspirationId));
   const open = lines.filter((l) => !l.done);
-  if (open.length && confirm(`${open.length} ting på handlelista høyrer til ${projectId ? 'prosjektet' : 'inspirasjonen'}. Fjerne dei no som det er ${verb}?`)) {
+  if (open.length && await confirmDialog(`${open.length} ting på handlelista høyrer til ${projectId ? 'prosjektet' : 'inspirasjonen'}. Fjerne dei no som det er ${verb}?`, { ok: 'Fjern', cancel: 'Behald' })) {
     for (const l of open) await db.del('shopping', l.id);
   }
   if (verb === 'sletta') for (const l of lines.filter((x) => x.done)) await db.del('shopping', l.id);

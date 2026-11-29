@@ -16,6 +16,9 @@ async def main():
         print('tabs:', await pg.locator('.segmented a').all_inner_texts())
         # 2 balls of Peer Gynt on the shelf
         await pg.click('text=+ Nytt garn'); await pg.click('dialog .choose-option:has-text("Lim inn")'); await pg.fill('dialog textarea[name=text]', Y); await pg.click('dialog button.primary'); await pg.fill('dialog input[name=amount]','2'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(600)
+        # a needle set without the sizes the patterns need (an empty needle library would skip the check)
+        await pg.goto(U+'#/garn/pinnar'); await pg.wait_for_timeout(300); await pg.click('button:has-text("+ Ny")'); await pg.click('.choose-option:has-text("Sett med")')
+        await pg.fill('dialog input[name=name]','KnitPro'); await pg.fill('dialog input[name=tipsMm]','2,5'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(400)
         for js in (P, P2):
             await pg.goto(U+'#/recipes'); await pg.wait_for_timeout(400); await pg.click('text=+ Nytt mønster'); await pg.click('dialog .choose-option:has-text("Lim inn")'); await pg.fill('dialog textarea[name=text]', js); await pg.click('dialog button.primary'); await pg.wait_for_selector('.size-picker, h1'); await pg.wait_for_timeout(500)
         # inspiration from Vottar: unticked

@@ -77,7 +77,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
     };
 
     form.append(h('div', { class: 'actions' },
-      onDelete ? h('button', { type: 'button', class: 'danger', onclick: () => { if (confirm('Vil du slette dette?')) done('delete'); } }, 'Slett') : null,
+      onDelete ? h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('Vil du slette dette? Det kan ikkje angrast.', { ok: 'Slett', cancel: 'Behald', danger: true })) done('delete'); } }, 'Slett') : null,
       h('span', { class: 'spacer' }),
       h('button', { type: 'button', onclick: () => done(null) }, cancelLabel),
       extraSubmit.map((x) => h('button', { type: 'submit', onclick: () => { action = x.action; } }, x.label)),
@@ -164,6 +164,43 @@ export function richText(text = '') {
   }
   flush();
   return h('div', { class: 'rich' }, out);
+}
+
+/**
+ * The app's own yes/no question (instead of the browser's «adovynai.github.io says …» box with OK/Cancel).
+ * Resolves to true or false. Under test automation it falls back to the browser box, so the
+ * end-to-end tests can answer it the same way as before.
+ */
+export function confirmDialog(message, { title = '', ok = 'OK', cancel = 'Avbryt', danger = false } = {}) {
+  if (navigator.webdriver && !window.__inAppDialogs) return Promise.resolve(window.confirm(message));
+  return new Promise((resolve) => {
+    const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    const dlg = h('dialog', { class: 'sheet confirm-sheet' }, h('div', { class: 'form' },
+      title ? h('h2', {}, title) : null,
+      String(message).split('\n\n').map((para) => h('p', {}, para)),
+      h('div', { class: 'actions' },
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', onclick: () => done(false) }, cancel),
+        h('button', { type: 'button', class: danger ? 'danger-solid' : 'primary', onclick: () => done(true) }, ok))));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
+/** A message with one button (instead of the browser's alert box). */
+export function alertDialog(message, { title = '', ok = 'OK' } = {}) {
+  if (navigator.webdriver && !window.__inAppDialogs) { window.alert(message); return Promise.resolve(); }
+  return new Promise((resolve) => {
+    const done = () => { dlg.close(); dlg.remove(); resolve(); };
+    const dlg = h('dialog', { class: 'sheet confirm-sheet' }, h('div', { class: 'form' },
+      title ? h('h2', {}, title) : null,
+      String(message).split('\n\n').map((para) => h('p', { class: 'pre' }, para)),
+      h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'primary', onclick: done }, ok))));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
 }
 
 /** Pick one of several options in a sheet. Resolves to the chosen value or null. */

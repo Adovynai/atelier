@@ -1,4 +1,4 @@
-import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold } from '../ui.js';
+import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold, alertDialog } from '../ui.js';
 import { db, uid, getAtelier } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 
@@ -21,7 +21,7 @@ export async function editEntry(e = {}) {
       { name: 'photo', label: firstPhoto(e) ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*' },
       { name: 'date', label: 'Dato', type: 'date', value: e.date || today() },
       { name: 'title', label: 'Tittel', value: e.title, placeholder: 'Kva laga du?' },
-      { name: 'text', label: 'Notat', type: 'textarea', rows: 6, value: e.text, placeholder: 'Kva fungerte, kva vil du gjere annerledes neste gong …' },
+      { name: 'text', label: 'Notat', type: 'textarea', rows: 6, value: e.text, placeholder: 'Kva fungerte, kva vil du gjere annleis neste gong …' },
       ...(choices.length || preset ? [{ name: 'projectId', label: 'Høyrer til prosjekt', type: 'select', options, value: preset }] : []),
     ],
     onDelete: !!e.id,
@@ -245,5 +245,5 @@ async function sharePlate(e, no) {
     const blob = await plateImage(e, no, v.notes);
     const r = await shareOrDownload(blob, `plansje-${no}.jpg`, e.title || 'Plansje');
     if (r === 'downloaded') toast('Biletet er lagra.');
-  } catch (err) { alert(err.message); }
+  } catch (err) { await alertDialog(err.message); }
 }

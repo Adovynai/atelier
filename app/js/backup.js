@@ -114,7 +114,7 @@ function planRestore(rawData, photos, exportedAt, pdfs = new Map()) {
     counts: {
       'dagbokinnlegg': data.journal.length, 'bilete': photos.length, 'oppskrifter': data.recipes.length,
       'prosjekt': data.projects.length, 'perler': data.beads.length, 'utstyr': data.supplies.length,
-      'inspirasjoner': data.inspiration.length, 'PDF-ar': pdfs.size,
+      'inspirasjonar': data.inspiration.length, 'garn': (data.yarns || []).length, 'pinnar': (data.needles || []).length, 'PDF-ar': pdfs.size,
     },
     pdfsMissing: data.attachments.filter((a) => !pdfs.has(a.id)).length,
     dropped,

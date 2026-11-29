@@ -137,7 +137,9 @@ export function amountLabel(row, sizeIndex) {
  * needles: [{row, matches, ok}]
  */
 export function readiness(pattern, sizeIndex, lib, chosenStock = {}) {
-  const yarns = (pattern.yarns || []).map((row) => {
+  // Nothing registered yet (no yarn, or no needles) means nothing to compare against:
+  // skip that half rather than report everything as missing.
+  const yarns = !lib.yarns.length ? [] : (pattern.yarns || []).map((row) => {
     const yarn = shelfYarn(row, lib);
     const need = gramsNeeded(row, sizeIndex, yarn);
     const picked = chosenStock[row.id] ? lib.stock.find((k) => k.id === chosenStock[row.id]) : null;
@@ -145,7 +147,7 @@ export function readiness(pattern, sizeIndex, lib, chosenStock = {}) {
     const ok = !yarn ? false : need == null ? null : have >= need;
     return { row, yarn, need, have, picked, ok };
   });
-  const needles = (pattern.needles || []).filter((x) => x.mm).map((row) => {
+  const needles = !lib.needles.length ? [] : (pattern.needles || []).filter((x) => x.mm).map((row) => {
     const matches = lib.sizes.get(+(+row.mm).toFixed(2)) || [];
     return { row, matches, ok: matches.length > 0 };
   });

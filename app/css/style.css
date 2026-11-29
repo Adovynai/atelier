@@ -94,6 +94,7 @@ button, a.button {
 a.button { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: var(--ink); font-weight: 700; }
 button.primary, a.button.primary { background: var(--ink); border-color: var(--ink); color: var(--accent-ink); }
 button.danger { color: var(--danger); border-color: transparent; background: transparent; }
+button.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
 button.link { border: 0; background: none; padding: .25rem .5rem; color: var(--accent); font-weight: 700; min-height: 0; }
 input[type=text], input[type=search], input[type=number], input[type=date], input[type=url], input:not([type]), select, textarea {
   width: 100%; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--label);
@@ -816,3 +817,31 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 .used-up { margin-top: 12px; }
 .used-up > summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
 .used-up .yarn-card { opacity: .75; }
+
+/* In-app confirm/alert */
+.confirm-sheet p { margin: 0 0 10px; white-space: pre-line; }
+.confirm-sheet .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.confirm-sheet .sheet-actions button { min-width: 7.5rem; }
+
+/* Home: first steps and install hint */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.start-card, .install-card {
+  margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+}
+.start-card .title-row h2, .install-card .title-row h2 { margin: 0; font-size: 1.2rem; }
+.install-card { border-style: dashed; border-color: var(--sepia); background: var(--warn-bg); }
+.install-card p { margin: 6px 0; }
+.start-steps { list-style: none; padding: 0; margin: 8px 0; }
+.start-steps li { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.start-steps li.done { color: var(--muted, #777); }
+.start-mark { width: 22px; height: 22px; flex: none; border: 1.5px solid var(--ink); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
+.start-steps li.done .start-mark { background: var(--ink); color: var(--accent-ink); }
+
+/* Recipe page: one primary action, helpers in a row, rare choices as links */
+.recipe-actions a.button.video { background: var(--card); border-color: var(--ink); color: var(--ink); margin: 0; }
+.recipe-more { margin: 0 0 14px; text-align: center; }
+.recipe-more button.link { padding-left: 0; padding-right: 0; }
+.recipe-more a { color: var(--accent); font-weight: 700; }
+/* Tabs size to their words so «Handleliste» is never cut on a narrow phone. */
+.segmented a { flex: 1 1 auto; white-space: nowrap; }
+.start-steps a { color: var(--accent); font-weight: 700; text-decoration: none; }

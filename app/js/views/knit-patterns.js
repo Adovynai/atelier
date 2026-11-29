@@ -4,7 +4,7 @@
 //   #/recipes/ny             new pattern
 //   #/recipes/<id>           pattern: pick a size, see amounts, needles, text with that size picked out
 //   #/recipes/<id>/rediger   edit
-import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast } from '../ui.js';
+import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog } from '../ui.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb } from '../attachments.js';
@@ -75,7 +75,7 @@ async function renderList(root, initialQuery = '') {
     const groups = Object.keys(CATEGORIES).map((c) => [c, shown.filter((p) => (CATEGORIES[p.category] ? p.category : 'anna') === c)]).filter(([, g]) => g.length);
     mount(list, groups.length
       ? groups.map(([c, g]) => h('section', {}, h('h2', { class: 'group-title' }, CATEGORIES[c]), g.map(row)))
-      : h('p', { class: 'empty' }, patterns.length ? 'Ingen treff.' : 'Ingen mønster enno. Trykk «+ Nytt mønster» og skriv inn det viktigaste – storleikar, garn, pinnar – og legg ved PDF-en.'));
+      : h('p', { class: 'empty' }, patterns.length ? 'Ingen treff.' : 'Ingen mønster enno. Trykk «+ Nytt mønster» → «Hent frå fil» for å legge inn eit mønster du har fått laga om til JSON, eller «Skriv inn sjølv».'));
   }
 
   const search = h('input', { type: 'search', placeholder: 'Søk i mønster, garn og notat …', value: initialQuery, oninput: (e) => { q = fold(e.target.value.trim()); draw(); } });
@@ -122,7 +122,7 @@ async function renderPattern(root, id) {
             h('dd', {}, [y.yarnName, amountLabel(y, pick)].filter(Boolean).join(' – ')))),
           (p.needles || []).map((x) => h('div', { class: 'fact' }, h('dt', {}, x.label || 'Pinne'),
             h('dd', {}, [x.mm && `${fmt(x.mm, 2)} mm`, x.cm && `${fmt(x.cm, 0)} cm`].filter(Boolean).join(' · ')))),
-          p.gauge ? h('div', { class: 'fact' }, h('dt', {}, 'Fasthet'), h('dd', {}, p.gauge)) : null)) : null,
+          p.gauge ? h('div', { class: 'fact' }, h('dt', {}, 'Strikkefastleik'), h('dd', {}, p.gauge)) : null)) : null,
       hasLib ? readinessCard(rd, { sizeLabel: sizes[pick] || '' }) : null,
       (p.sections || []).map((s) => h('details', { class: 'component knit-section', open: (p.sections || []).length <= 2 },
         h('summary', {}, s.name || 'Del'), sizedText(s.text, sizes, pick))),
@@ -135,7 +135,7 @@ async function renderPattern(root, id) {
   pdfIn.addEventListener('change', async () => {
     const f = pdfIn.files[0]; pdfIn.value = '';
     if (!f) return;
-    try { await attachPdf(f, [id]); rerender(); } catch (e) { alert('PDF-en vart ikkje lagd ved: ' + e.message); }
+    try { await attachPdf(f, [id]); rerender(); } catch (e) { await alertDialog('PDF-en vart ikkje lagd ved: ' + e.message); }
   });
   const pdfSection = h('section', { class: 'pattern-pdf' },
     h('h2', {}, 'Mønster-PDF'),
@@ -144,7 +144,7 @@ async function renderPattern(root, id) {
       h('div', { class: 'row' },
         h('button', { onclick: () => openPdf(att) }, 'Opne PDF'),
         canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Opne i annan app') : null,
-        h('button', { class: 'link', onclick: async () => { if (confirm('Fjerne PDF-en frå dette mønsteret?')) { await detach(id); rerender(); } } }, 'Fjern'))]
+        h('button', { class: 'link', onclick: async () => { if (await confirmDialog('Fjerne PDF-en frå dette mønsteret?', { ok: 'Fjern', cancel: 'Behald', danger: true })) { await detach(id); rerender(); } } }, 'Fjern'))]
     : att ? [h('p', { class: 'small' }, `«${att.name}» er ikkje på denne telefonen (tryggleikskopien var utan PDF-ar).`), h('button', { onclick: () => pdfIn.click() }, 'Legg til PDF-en att')]
     : [h('p', { class: 'muted small' }, 'Legg ved PDF-en, så har du diagram og bilete for handa. Han blir lagra berre på telefonen.'), h('button', { onclick: () => pdfIn.click() }, 'Legg ved PDF …')],
     pdfIn);
@@ -164,8 +164,9 @@ async function renderPattern(root, id) {
     h('h1', {}, p.name || 'Utan namn'),
     p.source || p.url ? h('p', { class: 'small' }, p.source || '', p.url && safeUrl(p.url) ? [p.source ? ' · ' : '', h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›')] : null) : null,
     h('div', { class: 'recipe-actions main' },
-      h('button', { class: 'primary', onclick: async () => { const pid = await startKnitProject(p, { sizeIndex: pick }); if (pid) go(`#/plan/${pid}`); } }, 'Byrj å strikke'),
-      h('button', { onclick: async () => { if (await inspirationFromRecipe(p)) toast('Lagra til inspirasjon.'); } }, 'Lagre til inspirasjon')),
+      h('button', { class: 'primary', onclick: async () => { const pid = await startKnitProject(p, { sizeIndex: pick }); if (pid) go(`#/plan/${pid}`); } }, 'Byrj å strikke')),
+    h('p', { class: 'recipe-more small' },
+      h('button', { class: 'link', onclick: async () => { if (await inspirationFromRecipe(p)) toast('Lagra til inspirasjon.'); } }, 'Lagre til inspirasjon')),
     body,
     pdfSection,
     p.notes ? h('section', { class: 'card' }, h('h2', {}, 'Om mønsteret'), h('p', { class: 'pre' }, p.notes)) : null,
@@ -222,7 +223,7 @@ async function renderEditor(root, id) {
   const photoIn = h('input', { type: 'file', accept: 'image/*' });
   const save = async () => {
     const sizes = parseSizes(sizesIn.value);
-    if (!(p.name || '').trim()) { alert('Mønsteret må ha eit namn.'); return; }
+    if (!(p.name || '').trim()) { await alertDialog('Mønsteret må ha eit namn.'); return; }
     let photoId = p.photoId || null;
     if (hasFile(photoIn.files[0])) { if (photoId) await deletePhotos([photoId]); photoId = await savePhoto(await downscale(photoIn.files[0])); }
     const rec = {
@@ -234,12 +235,12 @@ async function renderEditor(root, id) {
       sizePick: Math.min(p.sizePick || 0, Math.max(0, sizes.length - 1)), updatedAt: Date.now(),
     };
     const bad = [...rec.yarns.map((y) => y.amounts?.length), ...rec.measures.map((m) => m.values?.length)].filter((c) => c > 1 && sizes.length && c !== sizes.length);
-    if (bad.length && !confirm(`Mønsteret har ${sizes.length} storleikar, men nokre mengder eller mål har eit anna tal verdiar. Lagre likevel?`)) return;
+    if (bad.length && !await confirmDialog(`Mønsteret har ${sizes.length} storleikar, men nokre mengder eller mål har eit anna tal verdiar. Lagre likevel?`, { ok: 'Lagre likevel', cancel: 'Gå tilbake' })) return;
     await db.put('recipes', rec);
     go(`#/recipes/${rec.id}`);
   };
   const del = async () => {
-    if (!confirm(`Slette «${p.name}»? Prosjekt som er strikka etter det, beheld kopien sin.`)) return;
+    if (!await confirmDialog(`Slette «${p.name}»? Prosjekt som er strikka etter det, beheld kopien sin.`, { ok: 'Slett', cancel: 'Behald', danger: true })) return;
     await detach(p.id);
     if (p.photoId) await deletePhotos([p.photoId]);
     await db.del('recipes', p.id);
@@ -257,7 +258,7 @@ async function renderEditor(root, id) {
       field('Lenke', input(p, 'url', { type: 'url', placeholder: 'https://…' })),
       field(p.photoId ? 'Bytt bilete' : 'Bilete', photoIn),
       field('Storleikar', sizesIn, 'Skil med komma. Mengder og mål under blir skrivne i same rekkjefølgje.'),
-      field('Strikkefasthet', input(p, 'gauge', { placeholder: 't.d. 22 m × 30 p på p 4 = 10 × 10 cm' })),
+      field('Strikkefastleik', input(p, 'gauge', { placeholder: 't.d. 22 m × 30 p på p 4 = 10 × 10 cm' })),
 
       h('h2', {}, 'Garn'), lists.yarns,
       h('button', { type: 'button', class: 'link', onclick: () => { p.yarns.push(blankYarn()); drawYarns(); } }, '+ Garn'),

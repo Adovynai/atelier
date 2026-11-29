@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, downscale, hasFile, safeUrl } from '../ui.js';
+import { h, mount, pageHeader, downscale, hasFile, safeUrl, confirmDialog } from '../ui.js';
 import { db, uid, slugRole } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { materialsOf, componentsOf } from '../model.js';
@@ -70,7 +70,7 @@ export async function renderEditor(root, id, { technique: asTechnique = false } 
         i > 0 ? h('button', { type: 'button', class: 'link', onclick: () => { comps.splice(i - 1, 0, comps.splice(i, 1)[0]); drawComps(); } }, '↑ Flytt opp') : null,
         i < comps.length - 1 ? h('button', { type: 'button', class: 'link', onclick: () => { comps.splice(i + 1, 0, comps.splice(i, 1)[0]); drawComps(); } }, '↓ Flytt ned') : null,
         h('span', { class: 'spacer' }),
-        h('button', { type: 'button', class: 'link danger', onclick: () => { if (!c.name || confirm(`Fjerne «${c.name}»?`)) { comps.splice(i, 1); drawComps(); } } }, 'Fjern'))),
+        h('button', { type: 'button', class: 'link danger', onclick: async () => { if (!c.name || await confirmDialog(`Fjerne «${c.name}»?`, { ok: 'Fjern', cancel: 'Behald', danger: true })) { comps.splice(i, 1); drawComps(); } } }, 'Fjern'))),
     ),
     h('button', { type: 'button', onclick: () => { comps.push({ id: '', name: '', qty: '1', facts: '', instructions: '', pages: '', warning: '', roles: [], techniques: [] }); drawComps(); } }, '+ Legg til del'));
   }
@@ -114,7 +114,7 @@ export async function renderEditor(root, id, { technique: asTechnique = false } 
   }
 
   async function remove() {
-    if (!confirm(`Slette «${r.name}»? Prosjekt som er laga frå den beheld kopien sin.`)) return;
+    if (!await confirmDialog(`Slette «${r.name}»? Prosjekt som er laga frå den beheld kopien sin.`, { ok: 'Slett', cancel: 'Behald', danger: true })) return;
     await db.del('recipes', r.id);
     if (r.photoId) await deletePhotos([r.photoId]);
     await detach(r.id);
@@ -186,7 +186,7 @@ function renderTechniqueEditor(root, r, existing) {
     location.hash = `#/recipes/${rid}`;
   }
   async function remove() {
-    if (!confirm(`Slette «${r.name}»? Notata dine til teknikken blir ikkje sletta.`)) return;
+    if (!await confirmDialog(`Slette «${r.name}»? Notata dine til teknikken blir ikkje sletta.`, { ok: 'Slett', cancel: 'Behald', danger: true })) return;
     await db.del('recipes', r.id);
     if (r.photoId) await deletePhotos([r.photoId]);
     location.replace('#/recipes');
