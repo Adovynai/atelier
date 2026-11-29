@@ -11,6 +11,7 @@ import { textSizeButton } from './recipes.js';
 import { editEntry, sortedEntries, entryHref, firstPhoto } from './journal.js';
 import { inspirationList, renderInspiration, editInspiration } from './inspiration.js';
 import { afterProjectStart, tidyAfter, recheck } from '../shopping-core.js';
+import { usedSection, freezeUsed } from '../used.js';
 import {
   isKnit, fmt, snapshotOf, knitProgress, libraryContext, readiness, amountLabel, forSize, sizedText,
 } from '../knit.js';
@@ -78,7 +79,7 @@ export async function scratchProject(defaults = {}) {
 }
 
 async function newKnitProject() {
-  const patterns = (await db.all('recipes')).filter(isKnit).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nn'));
+  const patterns = (await db.all('recipes')).filter(isKnit).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
   const choice = await chooseDialog({
     title: 'Nytt prosjekt',
     options: [...patterns.map((p) => ({ value: p.id, label: p.name, hint: (p.sizes || []).join(' · ') })), { value: '', label: 'Utan mønster', hint: 'Berre namn og delar' }],
@@ -99,6 +100,7 @@ async function finishKnit(p) {
   });
   if (!choice) return false;
   await db.put('projects', { ...p, status: 'done', finishedAt: Date.now(), updatedAt: Date.now() });
+  await freezeUsed(await db.get('projects', p.id));
   await tidyAfter({ projectId: p.id });
   if (choice === 'journal') {
     const r = await editEntry({ projectId: p.id, title: p.name, text: '' });
@@ -125,7 +127,7 @@ async function renderList(root, tab) {
       pid ? photoImg(pid, { class: 'project-thumb' }) : h('span', { class: 'active-icon', 'aria-hidden': 'true' }, pr.count ? `${pr.finished}/${pr.count}` : '·'),
       h('span', { class: 'pc-main' },
         h('strong', {}, p.name || 'Utan namn'),
-        h('span', { class: 'muted small' }, [p.sizeLabel, p.snapshot?.recipeName, p.status === 'done' && p.finishedAt ? `ferdig ${new Date(p.finishedAt).toLocaleDateString('nn-NO')}` : pr.next ? `neste: ${pr.next.name}` : ''].filter(Boolean).join(' · '))));
+        h('span', { class: 'muted small' }, [p.sizeLabel, p.snapshot?.recipeName, p.status === 'done' && p.finishedAt ? `ferdig ${new Date(p.finishedAt).toLocaleDateString(['nn-NO', 'nb-NO'])}` : pr.next ? `neste: ${pr.next.name}` : ''].filter(Boolean).join(' · '))));
   };
   let body;
   if (tab === 'inspiration') body = await inspirationList();
@@ -197,7 +199,7 @@ async function renderProject(root, id) {
     if (v === 'delete') { await tidyAfter({ projectId: id, verb: 'sletta' }); await db.del('projects', id); go('#/plan'); return; }
     const patch = { name: v.name || p.name, status: v.status };
     if (sizes.length) { patch.sizeIndex = +v.size; patch.sizeLabel = sizes[+v.size]; } else patch.sizeLabel = v.sizeLabel;
-    if (v.status === 'done' && p.status !== 'done') patch.finishedAt = Date.now();
+    if (v.status === 'done' && p.status !== 'done') { patch.finishedAt = Date.now(); Object.assign(p, patch); patch.used = await freezeUsed({ ...p, status: 'done' }); }
     if (v.status === 'active') patch.finishedAt = null;
     save(patch);
   };
@@ -217,6 +219,7 @@ async function renderProject(root, id) {
       rd.needles.map((x) => h('div', { class: `need ${x.ok ? '' : 'short'}` }, h('div', { class: 'need-main' }, h('strong', {}, x.row.label || 'Pinne'),
         h('span', { class: 'need-status' }, `${fmt(x.row.mm, 2)} mm${x.row.cm ? ` · ${fmt(x.row.cm, 0)} cm` : ''} – ${x.ok ? `har: ${x.matches.map((m) => m.text).join(', ')}` : 'ikkje i biblioteket'}`)))),
       p.status === 'active' && rd.state !== 'ok' ? h('button', { onclick: async () => { await recheck({ projectId: id }); } }, 'Til handlelista') : null) : null,
+    p.status === 'done' ? await usedSection(p, { open: true }) : null,
     (snap.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, `Mål · ${p.sizeLabel}`),
       h('dl', { class: 'facts' }, snap.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, si) ? `${String(forSize(m.values, si)).replace('.', ',')} cm` : '–'))))) : null,
     h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { await db.put('projects', { ...p, notes: notesBox.value, updatedAt: Date.now() }); toast('Lagra.'); } }, 'Lagre notat')),

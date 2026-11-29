@@ -174,6 +174,7 @@ export async function onBought(line) {
         { name: 'colourName', label: 'Farge', value: d.colourName },
         { name: 'colourCode', label: 'Fargenummer', value: d.colourCode },
         { name: 'lot', label: 'Fargeparti', value: d.lot, placeholder: 'Står på banderolen' },
+        { name: 'shop', label: 'Kjøpt hos (valfritt)', placeholder: 't.d. Husfliden' },
         per ? { name: 'amount', label: `Kor mange nøste (à ${fmt(per)} g)?`, inputmode: 'decimal', value: d.balls ? String(d.balls) : '1' }
           : { name: 'amount', label: 'Kor mange gram?', inputmode: 'decimal', value: d.grams ? String(d.grams) : '' },
       ],
@@ -185,8 +186,8 @@ export async function onBought(line) {
     const grams = knit.n(v.amount) * (per || 1);
     const stock = (await db.all('yarnStock')).filter((k) => k.yarnId === y.id);
     const same = stock.find((k) => (k.colourCode || '') === v.colourCode && (k.lot || '') === v.lot && (k.colourName || '') === v.colourName);
-    if (same) await db.put('yarnStock', { ...same, grams: (same.grams || 0) + grams, updatedAt: Date.now() });
-    else await db.put('yarnStock', { id: uid(), yarnId: y.id, colourName: v.colourName, colourCode: v.colourCode, lot: v.lot, color: '', grams, photoId: null, notes: '', updatedAt: Date.now() });
+    if (same) await db.put('yarnStock', { ...same, grams: (same.grams || 0) + grams, shop: v.shop || same.shop, updatedAt: Date.now() });
+    else await db.put('yarnStock', { id: uid(), yarnId: y.id, colourName: v.colourName, colourCode: v.colourCode, lot: v.lot, shop: v.shop, color: '', grams, photoId: null, notes: '', updatedAt: Date.now() });
     toast('Lagt i garnhylla.');
   } else if (line.kind === 'needle') {
     const choice = await chooseDialog({ title: 'Kjøpt', options: [{ value: 'add', label: 'Legg til i pinnane', hint: line.text }, { value: 'tick', label: 'Berre kryss av' }] });

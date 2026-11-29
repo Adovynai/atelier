@@ -12,6 +12,20 @@ const nr = (v, d = 0) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d)
 const bool = (v) => (typeof v === 'boolean' ? v : undefined);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+/** Frozen «materials used» details: plain data only, strings capped, at most a few levels deep. */
+const cleanUsed = (u) => {
+  if (!u || typeof u !== 'object') return undefined;
+  const walk = (v, depth) => {
+    if (depth > 5) return undefined;
+    if (typeof v === 'string') return v.slice(0, 4000);
+    if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+    if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) return v.slice(0, 60).map((x) => walk(x, depth + 1));
+    if (typeof v === 'object') return Object.fromEntries(Object.entries(v).slice(0, 40).filter(([k]) => /^[A-Za-z]{1,30}$/.test(k)).map(([k, x]) => [k, walk(x, depth + 1)]));
+    return undefined;
+  };
+  return walk(u, 0);
+};
 const date = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const ts = (v) => (Number.isFinite(+v) && +v > 0 ? +v : undefined);
 const ids = (v) => arr(v).filter(idOk);
@@ -25,7 +39,7 @@ const STATUS = ['idea', 'active', 'done'];
 export const clean = {
   bead: (b) => ({
     id: id(b.id), name: str(b.name, 200), color: safeColor(b.color) || '', size: str(b.size || '11/0', 40),
-    finish: str(b.finish, 200), maker: str(b.maker, 200), code: str(b.code, 100),
+    finish: str(b.finish, 200), maker: str(b.maker, 200), code: str(b.code, 100), shop: str(b.shop, 200),
     level: oneOf(b.level, LEVELS, 'unknown'), grams: b.grams === '' || b.grams == null ? '' : nr(b.grams),
     gramsLevel: oneOf(b.gramsLevel, LEVELS, undefined),
     location: typeof b.location === 'string' && /^[A-Z]\d{1,2}$/.test(b.location) ? b.location : '',
@@ -93,14 +107,14 @@ export const clean = {
     counters: arr(p.counters).map((c) => ({ id: id(c.id) || 'c', name: str(c.name, 120), max: Math.max(0, Math.round(nr(c.max))), follow: !!c.follow, value: Math.max(0, Math.round(nr(c.value))) })).slice(0, 20),
     reminders: arr(p.reminders).map((r) => ({ id: id(r.id) || 'r', sectionId: id(r.sectionId) || '_', text: str(r.text, 300), every: Math.max(1, Math.round(nr(r.every, 1))), from: Math.max(0, Math.round(nr(r.from))) })).slice(0, 40),
     colours: Object.fromEntries(Object.entries(p.colours && typeof p.colours === 'object' ? p.colours : {}).filter(([k, v]) => idOk(k) && idOk(v))),
-    items: [], inspirationId: id(p.inspirationId) || undefined,
+    items: [], inspirationId: id(p.inspirationId) || undefined, used: cleanUsed(p.used),
     createdAt: ts(p.createdAt), finishedAt: ts(p.finishedAt) || null, updatedAt: ts(p.updatedAt),
   }),
   note: (n) => ({ id: id(n.id), recipeId: id(n.recipeId), componentId: id(n.componentId) || '', text: str(n.text, 10000), updatedAt: ts(n.updatedAt) }),
   project: (p) => ({
     id: id(p.id), name: str(p.name, 200), status: oneOf(p.status, STATUS, 'active'), notes: str(p.notes, 10000),
     items: arr(p.items).map((i) => ({ id: id(i.id) || `i-${Math.random().toString(36).slice(2)}`, text: str(i.text, 400), done: !!i.done, recipeId: id(i.recipeId) || undefined })),
-    recipeId: id(p.recipeId) || undefined, qty: Math.max(1, Math.round(nr(p.qty, 1))),
+    recipeId: id(p.recipeId) || undefined, qty: Math.max(1, Math.round(nr(p.qty, 1))), used: cleanUsed(p.used),
     assignments: Object.fromEntries(Object.entries(p.assignments || {}).filter(([k, v]) => idOk(k) && idOk(v))),
     counts: Object.fromEntries(Object.entries(p.counts || {}).filter(([k]) => idOk(k)).map(([k, v]) => [k, Math.max(0, Math.round(nr(v)))])),
     snapshot: p.snapshot ? {
@@ -122,7 +136,7 @@ export const clean = {
   }),
   yarnStock: (k) => ({
     id: id(k.id), yarnId: id(k.yarnId) || null, colourCode: str(k.colourCode, 60), colourName: str(k.colourName, 120), color: safeColor(k.color) || '',
-    lot: str(k.lot, 60), grams: Math.max(0, nr(k.grams)), photoId: id(k.photoId) || null, purchased: str(k.purchased, 20), notes: str(k.notes, 4000), updatedAt: ts(k.updatedAt),
+    lot: str(k.lot, 60), shop: str(k.shop, 200), grams: Math.max(0, nr(k.grams)), photoId: id(k.photoId) || null, purchased: str(k.purchased, 20), notes: str(k.notes, 4000), updatedAt: ts(k.updatedAt),
   }),
   needle: (n) => ({
     id: id(n.id), kind: oneOf(n.kind, ['circular', 'dpn', 'set', 'straight', 'crochet', 'other'], 'other'), mm: nr(n.mm) || undefined, cm: nr(n.cm) || undefined,
@@ -154,6 +168,7 @@ export const clean = {
     textSize: oneOf(s.textSize, ['normal', 'stor', 'ekstra'], 'normal'), seasonal: s.seasonal !== false,
     techniquesSeeded: !!s.techniquesSeeded, backupPdfs: !!s.backupPdfs,
     lastAtelier: s.lastAtelier === 'strikk' ? 'strikk' : 'perler', showBoth: s.showBoth === true,
+    colourChoices: Object.fromEntries(Object.entries(s.colourChoices && typeof s.colourChoices === 'object' ? s.colourChoices : {}).filter(([k, v]) => typeof k === 'string' && k.length <= 80 && idOk(v)).slice(0, 300)),
   }),
 };
 

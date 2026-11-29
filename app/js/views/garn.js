@@ -33,7 +33,7 @@ const n = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); retu
 const fmt = (x, d = 1) => (Number.isFinite(x) ? String(+x.toFixed(d)).replace('.', ',') : '');
 const numList = (s) => [...new Set(String(s || '').split(/[\s;/]+/).map(n).filter((x) => x > 0))].sort((a, b) => a - b);
 const listText = (a) => (a || []).map((x) => fmt(x, 2)).join(' ');
-const byName = (a, b) => (a.brand || '').localeCompare(b.brand || '', 'nn') || (a.name || '').localeCompare(b.name || '', 'nn');
+const byName = (a, b) => (a.brand || '').localeCompare(b.brand || '', 'nb') || (a.name || '').localeCompare(b.name || '', 'nb');
 const dec = (name, label, value, placeholder) => ({ name, label, inputmode: 'decimal', value: value ? fmt(value, 2) : '', placeholder });
 
 export function libraryHeader(active, action = null) {
@@ -110,6 +110,7 @@ async function editStock(yarn, k = {}) {
     { name: 'colourCode', label: 'Fargenummer', value: k.colourCode, placeholder: 't.d. 4219' },
     { name: 'color', label: 'Fargeprøve', type: 'color', value: k.color || NO_COLOR },
     { name: 'lot', label: 'Fargeparti', value: k.lot, placeholder: 'Står på banderolen' },
+    { name: 'shop', label: 'Kjøpt hos (valfritt)', value: k.shop, placeholder: 't.d. Husfliden' },
     perBall
       ? dec('balls', `Kor mange nøste (à ${fmt(perBall)} g)`, k.grams ? k.grams / perBall : 0, 't.d. 3 eller 2,5')
       : dec('grams', 'Gram', k.grams, 't.d. 150'),
@@ -124,7 +125,7 @@ async function editStock(yarn, k = {}) {
   const grams = perBall ? Math.round(n(v.balls) * perBall * 10) / 10 : n(v.grams);
   await db.put('yarnStock', {
     ...k, id: k.id || uid(), yarnId: yarn.id, colourName: v.colourName, colourCode: v.colourCode,
-    color: v.color && v.color !== NO_COLOR ? v.color : '', lot: v.lot, grams, photoId, notes: v.notes, updatedAt: Date.now(),
+    color: v.color && v.color !== NO_COLOR ? v.color : '', lot: v.lot, shop: v.shop, grams, photoId, notes: v.notes, updatedAt: Date.now(),
   });
   return true;
 }
@@ -179,7 +180,7 @@ async function renderYarn(root, id) {
   const yarn = await db.get('yarns', id);
   if (!yarn) { mount(root, ...libraryHeader('yarn'), h('p', { class: 'empty' }, 'Fann ikkje garnet.')); return; }
   const stock = (await db.all('yarnStock')).filter((k) => k.yarnId === id)
-    .sort((a, b) => (a.colourName || '').localeCompare(b.colourName || '', 'nn') || (a.lot || '').localeCompare(b.lot || ''));
+    .sort((a, b) => (a.colourName || '').localeCompare(b.colourName || '', 'nb') || (a.lot || '').localeCompare(b.lot || ''));
   const rerender = () => renderYarn(root, id);
   const total = stock.reduce((a, k) => a + (k.grams || 0), 0);
   const facts = [
@@ -288,7 +289,7 @@ let needleView = 'type';
 async function renderNeedles(root) {
   const items = await db.all('needles');
   const order = Object.keys(NEEDLE_KINDS);
-  items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (a.mm || 0) - (b.mm || 0) || (a.cm || 0) - (b.cm || 0) || (a.name || '').localeCompare(b.name || '', 'nn'));
+  items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (a.mm || 0) - (b.mm || 0) || (a.cm || 0) - (b.cm || 0) || (a.name || '').localeCompare(b.name || '', 'nb'));
   const edit = async (x) => { if (await editNeedle(x)) renderNeedles(root); };
   const row = (x) => h('button', { class: 'supply', onclick: () => edit(x) },
     h('span', { class: 'supply-main' },
@@ -366,7 +367,7 @@ async function renderSupplies(root) {
   const items = await db.all('supplies'); // this room's equipment only
   const order = Object.keys(KNIT_CATEGORIES);
   const cat = (s) => (KNIT_CATEGORIES[s.category] ? s.category : 'other');
-  items.sort((a, b) => order.indexOf(cat(a)) - order.indexOf(cat(b)) || (a.name || '').localeCompare(b.name || '', 'nn'));
+  items.sort((a, b) => order.indexOf(cat(a)) - order.indexOf(cat(b)) || (a.name || '').localeCompare(b.name || '', 'nb'));
   const edit = async (s) => { if (await editKnitSupply(s)) renderSupplies(root); };
   // Not checked → Har → Manglar → Har …
   const toggle = async (s) => { await db.put('supplies', { ...s, have: s.have !== true, updatedAt: Date.now() }); renderSupplies(root); };

@@ -20,7 +20,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 export function fmtDate(iso) {
   if (!iso) return '';
   const d = new Date(iso + 'T12:00:00');
-  return d.toLocaleDateString('nn-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(['nn-NO', 'nb-NO'], { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /**

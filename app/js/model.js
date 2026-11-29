@@ -2,7 +2,7 @@
 // bead estimates, readiness and shopping suggestions.
 import { db, slugRole } from './db.js';
 import { knitProgress } from './knit.js';
-import { getSettings } from './store.js';
+import { getSettings, saveSettings } from './store.js';
 
 export const LEVELS = { full: 'Full', half: 'Halv', low: 'Lite', empty: 'Tom', unknown: 'Ukjend' };
 const LEVEL_FACTOR = { full: 1, half: 0.5, low: 0.15, empty: 0 };
@@ -156,13 +156,54 @@ export function estimate(bead, settings) {
 }
 
 /** Bead for a role: the project's choice, else a guess by name. */
+// ---------- Finding the bead for a colour ----------
+// Recipes say «grøn», «lys rosa», «kvit»; her beads may be called «Grønn matt», «lyserosa», «Hvit AB» …
+// Both Nynorsk and Bokmål forms count, compounds are split, and her own earlier choices win.
+const COLOUR_WORDS = {
+  grønn: 'grøn', grønt: 'grøn', grøne: 'grøn', grønne: 'grøn', hvit: 'kvit', hvitt: 'kvit', hvite: 'kvit', kvitt: 'kvit', kvite: 'kvit',
+  sort: 'svart', svarte: 'svart', rød: 'raud', rødt: 'raud', røde: 'raud', raudt: 'raud', raude: 'raud',
+  gul: 'gul', gult: 'gul', gule: 'gul', blått: 'blå', blåe: 'blå', brunt: 'brun', brune: 'brun',
+  gullfarga: 'gull', gullfarget: 'gull', gullfarge: 'gull', gold: 'gull', sølvfarga: 'sølv', sølvfarget: 'sølv', silver: 'sølv',
+  orange: 'oransje', fiolett: 'lilla', purpur: 'lilla', rosa: 'rosa', rosé: 'rosa', lyst: 'lys', lyse: 'lys', mørkt: 'mørk', mørke: 'mørk',
+};
+export function colourKey(s) {
+  return String(s || '').toLowerCase().normalize('NFC').replace(/[-_/]+/g, ' ')
+    .replace(/\b(lyse?|mørke?)(?=[a-zæøå]{3,})/g, '$1 ')   // «lysegrøn» → «lyse grøn»
+    .split(/\s+/).filter(Boolean).map((w) => COLOUR_WORDS[w] || w).join(' ');
+}
+
+let colourChoices = {};
+/** Her own choices (colour → bead), remembered from projects. Loaded with the library. */
+export async function loadColourChoices() { colourChoices = (await getSettings()).colourChoices || {}; return colourChoices; }
+export async function rememberColourChoice(label, beadId) {
+  const key = colourKey(label);
+  if (!key) return;
+  const s = await getSettings();
+  const map = { ...(s.colourChoices || {}) };
+  if (beadId) map[key] = beadId; else delete map[key];
+  colourChoices = map;
+  await saveSettings({ colourChoices: map });
+}
+
+/** Bead for a colour: her earlier choice, else the best name match (exact, then «grøn matt», then «matt grøn»). */
 export function suggestBead(label, beads) {
-  const c = (label || '').toLowerCase().trim();
-  if (!c) return null;
-  const named = beads.filter((b) => b.name);
-  return named.find((b) => b.name.toLowerCase().trim() === c)
-    || named.find((b) => b.name.toLowerCase().startsWith(c + ' '))
-    || null;
+  const want = colourKey(label);
+  if (!want) return null;
+  const chosen = colourChoices[want] && beads.find((b) => b.id === colourChoices[want]);
+  if (chosen) return chosen;
+  const wantWords = want.split(' ');
+  const score = (b) => {
+    const name = colourKey(b.name);
+    if (!name) return 0;
+    if (name === want) return 3;
+    if (name.startsWith(want + ' ')) return 2;
+    const words = new Set(name.split(' '));
+    return wantWords.every((w) => words.has(w)) ? 1 : 0;
+  };
+  const stock = { full: 3, half: 2, low: 1, unknown: 1, empty: 0 };
+  const hits = beads.map((b) => ({ b, s: score(b) })).filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || (stock[b.b.level] ?? 1) - (stock[a.b.level] ?? 1));
+  return hits[0]?.b || null;
 }
 export const beadFor = (p, m, beads) => {
   const id = p?.assignments?.[m.role];
@@ -218,6 +259,7 @@ export function supplyStatus(need, supplies) {
 
 export async function libraryContext() {
   const [beads, supplies, settings] = await Promise.all([db.all('beads'), db.all('supplies'), getSettings()]);
+  colourChoices = settings.colourChoices || {};
   return { beads, supplies, settings };
 }
 

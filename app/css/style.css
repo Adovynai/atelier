@@ -807,3 +807,9 @@ button.choose-option { text-align: left; width: 100%; font: inherit; }
 /* Content in tick boxes is not a form label: no small caps. */
 html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .checklist label > span { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 1rem; }
 .shop-group h2 a { color: inherit; text-decoration: none; }
+/* Materials used in a project */
+.used > summary { cursor: pointer; padding: 2px 0; }
+.used-item { border-top: 1px dashed var(--line); padding: 6px 0; }
+.used-item > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.used-item .facts { margin: 6px 0; }
+.used-photo img { max-width: 160px; max-height: 160px; object-fit: cover; border: 1px solid var(--line); }

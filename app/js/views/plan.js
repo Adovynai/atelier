@@ -3,12 +3,13 @@ import { db, uid } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
   snapshotFor, ensureSnapshot, progressOf, readiness, READY, libraryContext, num, fmtLen, calibration,
-  roleHistory, estimate, LEVELS, suggestBead,
+  roleHistory, estimate, LEVELS, suggestBead, rememberColourChoice,
 } from '../model.js';
 import { editEntry, sortedEntries, mountedPhoto, entryHref, firstPhoto } from './journal.js';
 import { inspirationList, renderInspiration, editInspiration } from './inspiration.js';
 import { getSettings } from '../store.js';
 import { afterProjectStart, tidyAfter, recheck } from '../shopping-core.js';
+import { usedSection, freezeUsed } from '../used.js';
 
 export const STATUS = { active: 'Pågår', done: 'Ferdig' };
 const TABS = [['active', 'Pågår', ''], ['inspiration', 'Inspirasjon', 'inspirasjon'], ['done', 'Ferdige', 'ferdige']];
@@ -61,6 +62,7 @@ async function editMeta(p = { items: [], status: 'active' }) {
   const finishedAt = v.status === 'done' ? p.finishedAt || Date.now() : null;
   const { _action, ...fields } = v;
   await db.put('projects', { counts: {}, assignments: {}, uses: [], ...p, ...fields, id, finishedAt, createdAt: p.createdAt || Date.now(), updatedAt: Date.now() });
+  if (v.status === 'done' && p.status !== 'done') await freezeUsed(await db.get('projects', id));
   return id;
 }
 const newScratch = (defaults) => editMeta({ items: [], status: 'active', ...defaults }).then((r) => (r && r !== 'deleted' ? r : null));
@@ -165,6 +167,7 @@ export async function finishProject(p) {
   if (!choice) return false;
   Object.assign(p, { status: 'done', finishedAt: Date.now(), updatedAt: Date.now() });
   await db.put('projects', p);
+  p.used = await freezeUsed(p);
   await tidyAfter({ projectId: p.id });
   if (choice === 'journal') {
     const r = await editEntry({ projectId: p.id, title: p.name, text: '' });
@@ -354,7 +357,7 @@ async function renderList(root, tab, sub) {
             const cover = coverOf(entries, p);
             return h('a', { class: 'thumb done-plate', href: projectHref(p) },
               cover ? mountedPhoto(cover, false) : h('div', { class: 'plate-photo' }, h('div', { class: 'nophoto' }, h('span', {}, p.name || ''))),
-              h('span', { class: 'caption' }, h('strong', {}, p.name || 'Utan namn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nn-NO') : ''));
+              h('span', { class: 'caption' }, h('strong', {}, p.name || 'Utan namn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString(['nn-NO', 'nb-NO']) : ''));
           }))
           : h('p', { class: 'empty' }, 'Ferdige prosjekt hamnar her, med biletet frå dagboka.'),
     ];
@@ -472,6 +475,7 @@ async function renderProject(root, id) {
     if (v == null) return;
     const assignments = { ...(p.assignments || {}) };
     if (v) assignments[m.role] = v; else delete assignments[m.role];
+    await rememberColourChoice(m.color || m.label, v || null); // next recipe with this colour gets the same bead
     await save({ assignments });
     rerender();
   };
@@ -557,12 +561,11 @@ async function renderProject(root, id) {
     const cover = linked.find((e) => firstPhoto(e));
     body = [
       cover ? h('a', { class: 'plate post-mount', href: entryHref(cover) }, mountedPhoto(cover, true, 'post-photo')) : null,
-      h('p', { class: 'muted small' }, `Ferdig ${p.finishedAt ? new Date(p.finishedAt).toLocaleDateString('nn-NO') : ''}`),
+      h('p', { class: 'muted small' }, `Ferdig ${p.finishedAt ? new Date(p.finishedAt).toLocaleDateString(['nn-NO', 'nb-NO']) : ''}`),
       photos(),
       whereabouts(),
       (p.uses || []).length ? h('p', { class: 'small muted' }, `Buketten brukte ${p.uses.reduce((a, u) => a + u.n, 0)} blomar frå samlinga.`) : null,
-      rd.materials.length ? h('details', { class: 'steps' }, h('summary', {}, 'Perler som vart brukte'),
-        h('ul', { class: 'plain' }, rd.materials.map((m) => h('li', {}, h('span', { class: 'swatch', style: swatchStyle(m.bead?.color) }), ` ${m.label}${m.bead ? ` → ${m.bead.name}` : ''} · ca. ${num(m.grams)} g`)))) : null,
+      rd.materials.length ? await usedSection(p) : null,
       h('div', { class: 'row' },
         copyBtn('Lag ein til'),
         h('button', { onclick: async () => { await save({ status: 'active', finishedAt: null }); rerender(); } }, 'Opne att'),

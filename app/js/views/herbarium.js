@@ -8,7 +8,7 @@ import { sortedEntries, plateNo, firstPhoto } from './journal.js';
 import { DEDICATION } from '../dedication.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const longDate = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('nn-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const longDate = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString(['nn-NO', 'nb-NO'], { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
 // A neutral sprig for the cover (fixed colours, so it also works in the saved file).
 const SPRIG = `<svg class="sprig" viewBox="0 0 120 160" aria-hidden="true"><g fill="none" stroke="#7A5C3A" stroke-width="1.3">

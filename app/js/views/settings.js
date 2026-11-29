@@ -29,7 +29,7 @@ async function confirmImport(plan) {
     title: 'Hente fram tryggleikskopi?',
     options: [
       { value: 'copy', label: 'Lagre ein kopi først', hint: 'Tilrådd: tek vare på det som ligg i appen no, og hentar fram deretter' },
-      { value: 'restore', label: 'Gjenopprett utan kopi', hint: `Erstattar alt med kopien${s.exportedAt ? ` frå ${new Date(s.exportedAt).toLocaleDateString('nn-NO')}` : ''}: ${counts}` },
+      { value: 'restore', label: 'Gjenopprett utan kopi', hint: `Erstattar alt med kopien${s.exportedAt ? ` frå ${new Date(s.exportedAt).toLocaleDateString(['nn-NO', 'nb-NO'])}` : ''}: ${counts}` },
     ],
   });
   if (!choice) return false;
@@ -72,7 +72,7 @@ export async function render(root) {
     }
   });
 
-  const last = s.lastExport ? new Date(s.lastExport).toLocaleDateString('nn-NO') : 'aldri';
+  const last = s.lastExport ? new Date(s.lastExport).toLocaleDateString(['nn-NO', 'nb-NO']) : 'aldri';
   const changed = s.lastChangeAt && s.lastChangeAt > (s.lastExport || 0);
 
   mount(root,

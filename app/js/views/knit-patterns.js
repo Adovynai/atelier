@@ -51,7 +51,7 @@ const sizeOf = (p) => Math.min(Math.max(0, p.sizePick || 0), Math.max(0, (p.size
 let onlyReady = false;
 async function renderList(root, initialQuery = '') {
   const [all, lib] = await Promise.all([db.all('recipes'), libraryContext()]);
-  const patterns = all.filter(isKnit).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nn'));
+  const patterns = all.filter(isKnit).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
   const notes = (await db.all('notes')).filter((x) => patterns.some((p) => p.id === x.recipeId));
   let q = fold(initialQuery);
   const list = h('div', {});

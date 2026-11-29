@@ -1,5 +1,5 @@
 // Bump CACHE whenever app files change so installed copies update.
-const CACHE = 'atelier-v24';
+const CACHE = 'atelier-v26';
 importScripts('js/assets.js');
 const ASSETS = self.APP_ASSETS;
 

@@ -147,3 +147,10 @@
 - Avkryssing: garn kan leggjast i garnhylla (farge, parti, nøste førehandsutfylt), pinnar i pinnane, perler merkast fulle. «Berre kryss av» endrar ingenting i biblioteket.
 - Ferdig/sletta prosjekt eller sletta inspirasjon: spør om ukjøpte linjer skal fjernast.
 - Dei gamle, stadig utrekna «Forslag frå pågåande prosjekt» i perlerommet er erstatta av dette.
+
+## Perlefarge-søk og materialar i ferdige prosjekt – 29.11
+- Fargesøket (perle til ein farge i oppskrifta) jamfører no ord for ord og godtek både nynorsk og bokmål (grøn/grønn, kvit/hvit, raud/rød, svart/sort …), deler samansetningar («lysegrønn» = «lys grøn»), og finn «Grønn matt» for «grøn». Eksakt namn går føre; ved likt treff vinn perla med mest att.
+- Når ho vel perle til ein farge i eit prosjekt, hugsar appen valet (innstillinga `colourChoices`) og brukar same perle neste gong ei oppskrift har den fargen.
+- Nytt felt «Kjøpt hos» på perler og garnfargar.
+- Ferdige prosjekt viser «Perler/Garn og pinnar som vart brukte» med alt biblioteket veit (merke, kode, storleik, overflate, parti, kjøpt hos, fiber, vask, notat …). Detaljane blir frosne inn i prosjektet når det blir ferdig, så dei står att sjølv om garnet eller perla seinare blir sletta.
+- Datoar: `['nn-NO', 'nb-NO']` som reserve der nettlesaren ikkje kan nynorsk.

@@ -51,6 +51,7 @@ export async function editBead(bead, { rows, cols, beads }) {
       { name: 'finish', label: 'Overflate (valfritt)', value: bead.finish, placeholder: 'matt, AB, sølvfôra …' },
       { name: 'maker', label: 'Merke (valfritt)', value: bead.maker, placeholder: 't.d. Miyuki' },
       { name: 'code', label: 'Produktkode (valfritt)', value: bead.code, placeholder: 't.d. 11-0596' },
+      { name: 'shop', label: 'Kjøpt hos (valfritt)', value: bead.shop, placeholder: 't.d. Perlehuset, nettbutikk' },
       { name: 'grams', label: 'Vekt i gram (valfritt)', type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: bead.grams ?? '' },
       { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: bead.notes, placeholder: 'Kvar kjøpt …' },
     ],
@@ -69,7 +70,7 @@ export async function editBead(bead, { rows, cols, beads }) {
 
   const saved = {
     ...bead, name: v.name, color: v.color, level: v.level, location: v.location, size: v.size || '11/0',
-    finish: v.finish, maker: v.maker, code: v.code, grams, gramsLevel, notes: v.notes,
+    finish: v.finish, maker: v.maker, code: v.code, shop: v.shop, grams, gramsLevel, notes: v.notes,
     id: bead.id || `b-${uid()}`, updatedAt: Date.now(),
   };
   await db.put('beads', saved);

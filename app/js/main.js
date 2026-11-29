@@ -15,6 +15,7 @@ import { getSettings, saveSettings, applyLook } from './store.js';
 import { clearToast } from './ui.js';
 import { setAtelier, getAtelier } from './db.js';
 import { ensureTechniques } from './techniques.js';
+import { loadColourChoices } from './model.js';
 
 // Routes: #/ (home), #/journal, #/recipes, #/plan, #/beads, #/arbeid, #/settings.
 // Append /new (e.g. #/plan/new) to open the "new" form straight away.
@@ -49,6 +50,7 @@ getSettings()
     setAtelier(s.lastAtelier); applyLook(s);
   }).catch(() => {})
   .then(() => ensureTechniques().catch((e) => console.warn(e)))
+  .then(() => loadColourChoices().catch(() => {}))
   .then(route);
 
 // Ask the browser not to evict our data under storage pressure.

@@ -8,6 +8,6 @@ self.APP_ASSETS = [
   'js/assets.js', 'js/main.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/model.js', 'js/photos.js',
   'js/zip.js', 'js/attachments.js', 'js/techniques.js', 'js/dedication.js', 'js/seasons.js', 'js/ateliers.js', 'js/motifs.js', 'js/sanitize.js', 'js/backup.js',
   'js/views/home.js', 'js/views/journal.js', 'js/views/recipes.js', 'js/views/recipe-edit.js',
-  'js/views/plan.js', 'js/views/work.js', 'js/views/inspiration.js', 'js/views/exlibris.js', 'js/views/herbarium.js', 'js/views/garn.js', 'js/views/knit-patterns.js', 'js/views/knit-projects.js', 'js/knit.js', 'js/knit-import.js', 'js/shopping-core.js', 'js/views/beads.js', 'js/views/supplies.js',
+  'js/views/plan.js', 'js/views/work.js', 'js/views/inspiration.js', 'js/views/exlibris.js', 'js/views/herbarium.js', 'js/views/garn.js', 'js/views/knit-patterns.js', 'js/views/knit-projects.js', 'js/knit.js', 'js/knit-import.js', 'js/shopping-core.js', 'js/used.js', 'js/views/beads.js', 'js/views/supplies.js',
   'js/views/shopping.js', 'js/views/calc.js', 'js/views/settings.js',
 ];
