@@ -25,11 +25,15 @@ export const forSize = (list = [], i = 0) => (list.length === 1 ? list[0] : list
 // ---------- Size sequences in pattern text ----------
 // Norwegian patterns write all sizes in one go: «Legg opp 88 (96) 104 (112) m», «88-96-104-112 m» or «88/96/104/112».
 const NUM = String.raw`\d+(?:,\d+)?`;
+// One size's value inside a parenthesised run: a number, a half («2½»), or a list («3,2,1,1»), optionally ending in «.».
+const VAL = String.raw`(?:\d+(?:,\d+)*½?|½)\.?`;
 const DASHED = new RegExp(String.raw`${NUM}(?:\s?[-–/]\s?${NUM})+`, 'g');
-const PARENS = new RegExp(String.raw`${NUM}(?:\s*\(\s*${NUM}\s*\)(?:\s*${NUM})?)+`, 'g');
+// «88 (96) 104 (112)» and «(90) 96 (109) 115 (122)» – the run may start with a bracket.
+const PARENS = new RegExp(String.raw`(?:\(\s*${VAL}\s*\)\s*)?${VAL}(?:\s*\(\s*${VAL}\s*\)(?:\s*${VAL}(?![\d,½]))?)+|\(\s*${VAL}\s*\)\s*${VAL}(?![\d,½])`, 'g');
 const NUM_G = new RegExp(NUM, 'g');
+const VAL_G = new RegExp(VAL, 'g');
 
-/** Split a line into plain text and size sequences that have exactly `k` numbers. */
+/** Split a line into plain text and size sequences that have exactly `k` values. */
 export function sizeRuns(line, k) {
   if (k < 2) return [{ text: line }];
   const hits = [];
@@ -37,16 +41,18 @@ export function sizeRuns(line, k) {
     rx.lastIndex = 0;
     let m;
     while ((m = rx.exec(line))) {
-      let nums = m[0].match(NUM_G);
+      const tokRx = rx === PARENS ? VAL_G : NUM_G;
+      let nums = m[0].match(tokRx);
       const start = m.index;
       let end = m.index + m[0].length;
-      // «88 (96) 104 (112) 4 cm»: the trailing number is not a size.
+      // «88 (96) 104 (112) 4 cm»: a trailing number after the last size is not a size.
       if (rx === PARENS && nums.length > k) {
-        NUM_G.lastIndex = 0; let cut = 0, c = 0, mm;
-        while ((mm = NUM_G.exec(m[0])) && c < k) { cut = mm.index + mm[0].length; c++; }
+        tokRx.lastIndex = 0; let cut = 0, c = 0, mm;
+        while ((mm = tokRx.exec(m[0])) && c < k) { cut = mm.index + mm[0].length; c++; }
         const close = /^\s*\)/.exec(m[0].slice(cut));
         nums = nums.slice(0, k); end = start + cut + (close ? close[0].length : 0);
       }
+      nums = nums.map((x) => x.replace(/\.$/, ''));
       if (nums.length === k && !hits.some((x) => start < x.end && end > x.start)) hits.push({ start, end, nums });
     }
   }

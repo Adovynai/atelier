@@ -30,8 +30,10 @@ Reglar:
 - amounts og values: éin verdi per storleik, i same rekkjefølgje som sizes. unit er "g" eller "nøste" – bruk det mønsteret oppgjev.
 - Éi oppføring i yarns per farge eller garn. Éi oppføring i needles per pinnestorleik.
 - sections: delane i den rekkjefølgja dei blir strikka (t.d. Bol, Ermar, Bærestykke, Montering). Ta med heile teksten for kvar del, ordrett.
-- I teksten skal tala for alle storleikane stå slik mønsteret skriv dei, t.d. «Legg opp 160 (176) 192 (208) m» eller «160-176-192-208».
-- Diagram kan ikkje takast med; skriv «Sjå diagram A» der mønsteret viser til eit diagram.
+- I teksten skal tala for alle storleikane stå slik mønsteret skriv dei, t.d. «Legg opp 160 (176) 192 (208) m», «(90) 96 (109) 115 (122)» eller «160-176-192-208». Ikkje skriv dei om, og ikkje vel éin storleik.
+- Set saman linjer som er brotne midt i ei setning i PDF-en (to-spalta oppsett), slik at kvar instruksjon står samla på éi linje. Pass på at spaltene kjem i rett rekkjefølgje.
+- Overskrifter inne i ein del kan skrivast som «## Halskant» på eiga linje.
+- Diagram kan ikkje takast med; teksten skal berre vise til diagrammet slik mønsteret gjer.
 - Behald språket i mønsteret. Bruk punktum som desimalteikn i tal (3.5). Utelat felt du ikkje finn.`;
 
 export const YARN_PROMPT = `Les garnbanderolen på biletet og gjer det om til JSON for appen «Britas strikkestugu».
@@ -50,12 +52,15 @@ Svar berre med JSON, utan forklaring. Formatet:
   "care": "Handvask 30 °C",
   "colourName": "Djup raud",
   "colourCode": "4219",
-  "lot": "2231"
+  "lot": "2231",
+  "color": "#8e2a2a"
 }
 
 Reglar:
 - weightClass er éin av: lace, fingering, sport, dk, worsted, bulky, super – vel det som passar best ut frå meter per nøste og pinnestorleik.
 - colourCode er fargenummeret, lot er fargepartiet (parti / lot / dye lot).
+- color er ein omtrentleg hex-farge for fargeprøva i appen, ut frå biletet eller fargenamnet.
+- Skriv fiber og vask på norsk (nynorsk).
 - Bruk tal for ballGrams og ballMetres. Utelat felt du ikkje finn på banderolen.`;
 
 // ---------- reading ----------
@@ -120,7 +125,10 @@ export function parseYarns(text) {
       ballGrams: n(pick(o, 'ballGrams', 'gram')) || undefined, ballMetres: n(pick(o, 'ballMetres', 'meter', 'metres')) || undefined,
       needleMm: String(pick(o, 'needleMm', 'pinne', 'needles') || ''), gauge: String(pick(o, 'gauge', 'strikkefasthet') || ''), care: String(pick(o, 'care', 'vask') || ''),
     },
-    colour: { colourName: String(pick(o, 'colourName', 'colorName', 'farge') || ''), colourCode: String(pick(o, 'colourCode', 'colorCode', 'fargenummer') || ''), lot: String(pick(o, 'lot', 'parti', 'fargeparti') || '') },
+    colour: {
+      colourName: String(pick(o, 'colourName', 'colorName', 'farge') || ''), colourCode: String(pick(o, 'colourCode', 'colorCode', 'fargenummer') || ''),
+      lot: String(pick(o, 'lot', 'parti', 'fargeparti') || ''), color: /^#[0-9a-f]{6}$/i.test(String(o.color || o.hex || '')) ? String(o.color || o.hex).toLowerCase() : '',
+    },
   }));
 }
 
@@ -162,7 +170,7 @@ export async function addYarnFromLabel({ yarn, colour }) {
   const grams = Math.round(n(v.amount) * (y.ballGrams || 1) * 10) / 10;
   await db.put('yarns', { ...y, updatedAt: Date.now() });
   if (same) await db.put('yarnStock', { ...same, grams: (same.grams || 0) + grams, updatedAt: Date.now() });
-  else await db.put('yarnStock', { id: uid(), yarnId: y.id, ...colour, color: '', grams, photoId: null, notes: '', updatedAt: Date.now() });
+  else await db.put('yarnStock', { id: uid(), yarnId: y.id, ...colour, grams, photoId: null, notes: '', updatedAt: Date.now() });
   return y.id;
 }
 
