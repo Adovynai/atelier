@@ -1,5 +1,5 @@
 import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold } from '../ui.js';
-import { db, uid } from '../db.js';
+import { db, uid, getAtelier } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 
 /** First photo id of an entry (or a recipe's photoId). */
@@ -89,7 +89,7 @@ export async function render(root, arg) {
       h('span', { class: 'label-title' }, e.title || 'Utan tittel'),
       e.text ? h('p', { class: 'clamp' }, e.text) : null));
   function draw() {
-    if (!entries.length) { mount(list, h('p', { class: 'empty' }, 'Ingen innlegg enno. Skriv eit etter ei perleøkt, gjerne med bilete av resultatet.')); return; }
+    if (!entries.length) { mount(list, h('p', { class: 'empty' }, getAtelier() === 'strikk' ? 'Ingen innlegg enno. Skriv om noko du har strikka, gjerne med bilete.' : 'Ingen innlegg enno. Skriv eit etter ei perleøkt, gjerne med bilete av resultatet.')); return; }
     const f = fold(q.trim());
     const hits = entries.map((e, i) => [e, i]).filter(([, i]) => !f || hay[i].includes(f));
     mount(list,

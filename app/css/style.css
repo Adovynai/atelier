@@ -774,9 +774,9 @@ a.card.yarn-card { display: flex; gap: 12px; align-items: center; padding: 10px 
 .row-tools { display: flex; gap: 8px; white-space: nowrap; padding-bottom: 8px; }
 .part-check { padding: 6px 0; border-top: 1px dashed var(--line); }
 .need.short .need-status { color: var(--danger); }
-.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
-.thumbs .thumb { width: 72px; height: 72px; overflow: hidden; display: grid; place-items: center; border: 1px solid var(--line); background: var(--label); }
-.thumbs .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.knit-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.knit-thumb { width: 72px; height: 72px; overflow: hidden; display: grid; place-items: center; border: 1px solid var(--line); background: var(--label); }
+.knit-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .section-chips { margin: 4px 0 8px; }
 .counter-card { text-align: center; padding: 12px; }
 .row-count { font-size: 4.5rem; line-height: 1; font-variant-numeric: tabular-nums; font-family: var(--serif); margin: 4px 0 10px; }
@@ -797,3 +797,10 @@ a.card.yarn-card { display: flex; gap: 12px; align-items: center; padding: 10px 
 .prompt-help summary { cursor: pointer; font-weight: 700; }
 .prompt-help p { margin: 6px 0 8px; }
 button.choose-option { text-align: left; width: 100%; font: inherit; }
+
+/* Photos never larger than the screen: the whole photo is shown inside the mount (29.11). */
+.feature .plate-photo { aspect-ratio: auto; height: min(46vh, 400px); max-height: none; }
+.entry-plate .plate-photo { aspect-ratio: auto; height: min(40vh, 340px); }
+.feature .plate-photo > img, .entry-plate .plate-photo > img { object-fit: contain; }
+.post-photo { max-height: 62vh; }
+.yarn-photo img { max-height: 40vh; object-fit: contain; background: var(--label); }

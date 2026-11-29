@@ -119,7 +119,7 @@ async function renderList(root, tab) {
     const pr = knitProgress(p);
     const pid = cover(p);
     return h('a', { class: 'card project-card', href: `#/plan/${p.id}` },
-      pid ? photoImg(pid, { class: 'thumb-sm' }) : h('span', { class: 'active-icon', 'aria-hidden': 'true' }, pr.count ? `${pr.finished}/${pr.count}` : '·'),
+      pid ? photoImg(pid, { class: 'project-thumb' }) : h('span', { class: 'active-icon', 'aria-hidden': 'true' }, pr.count ? `${pr.finished}/${pr.count}` : '·'),
       h('span', { class: 'pc-main' },
         h('strong', {}, p.name || 'Utan namn'),
         h('span', { class: 'muted small' }, [p.sizeLabel, p.snapshot?.recipeName, p.status === 'done' && p.finishedAt ? `ferdig ${new Date(p.finishedAt).toLocaleDateString('nn-NO')}` : pr.next ? `neste: ${pr.next.name}` : ''].filter(Boolean).join(' · '))));
@@ -218,7 +218,7 @@ async function renderProject(root, id) {
     h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { await db.put('projects', { ...p, notes: notesBox.value, updatedAt: Date.now() }); toast('Lagra.'); } }, 'Lagre notat')),
     h('section', { class: 'card' },
       h('div', { class: 'title-row' }, h('h2', {}, 'I strikkeboka'), h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: id, title: p.name, text: '' })) rerender(); } }, '+ Skriv')),
-      photos.length ? h('div', { class: 'thumbs' }, photos.map((e) => h('a', { href: entryHref(e), class: 'thumb' }, firstPhoto(e) ? photoImg(firstPhoto(e)) : h('span', { class: 'small' }, e.title || 'Innlegg'))))
+      photos.length ? h('div', { class: 'knit-thumbs' }, photos.map((e) => h('a', { href: entryHref(e), class: 'knit-thumb' }, firstPhoto(e) ? photoImg(firstPhoto(e)) : h('span', { class: 'small' }, e.title || 'Innlegg'))))
         : h('p', { class: 'muted small' }, 'Ingenting enno. Bilete undervegs er fine å ha seinare.')));
 }
 

@@ -21,7 +21,7 @@ export async function editInspiration(i = {}) {
     fields: [
       { name: 'title', label: getAtelier() === 'strikk' ? 'Tittel' : 'Blome eller tittel', value: i.title, placeholder: getAtelier() === 'strikk' ? 't.d. Kofte med rosebord' : 't.d. Ranunkel' },
       { name: 'photo', label: i.photoId ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*' },
-      { name: 'note', label: 'Notat', type: 'textarea', rows: 3, value: i.note, placeholder: 't.d. Til ein vårbukett' },
+      { name: 'note', label: 'Notat', type: 'textarea', rows: 3, value: i.note, placeholder: getAtelier() === 'strikk' ? 't.d. Til Ingrid i 4 års-storleik' : 't.d. Til ein vårbukett' },
       { name: 'url', label: 'Lenke', type: 'url', value: i.url, placeholder: 'https://…' },
       { name: 'recipeId', label: getAtelier() === 'strikk' ? 'Mønster' : 'Oppskrift', type: 'select', options, value: i.recipeId || '' },
     ],
@@ -53,7 +53,7 @@ export async function inspirationFromRecipe(r) {
   const v = await formDialog({
     title: 'Lagre til inspirasjon',
     intro: `«${r.name}» blir lagd i inspirasjonssamlinga. Ingenting blir rekna som eit prosjekt før du byrjar.`,
-    fields: [{ name: 'note', label: 'Notat (valfritt)', type: 'textarea', rows: 3, placeholder: 't.d. Prøve dei nye blå perlene' }],
+    fields: [{ name: 'note', label: 'Notat (valfritt)', type: 'textarea', rows: 3, placeholder: getAtelier() === 'strikk' ? 't.d. I det kvite Suri-garnet, storleik M' : 't.d. Prøve dei nye blå perlene' }],
     submitLabel: 'Lagre',
   });
   if (!v) return null;
