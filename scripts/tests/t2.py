@@ -1,6 +1,14 @@
 import asyncio, json, zipfile
 from playwright.async_api import async_playwright
 U='http://localhost:8765/'
+
+async def skip_shop(pg):
+    """Close the «Manglar du noko?» shopping question if it comes up."""
+    try:
+        await pg.wait_for_selector('dialog[open] button:has-text("Ikkje no")', timeout=1500)
+        await pg.click('dialog[open] button:has-text("Ikkje no")'); await pg.wait_for_timeout(300)
+    except Exception:
+        pass
 BUNDLE=__import__('os').environ['REPO'] + '/private/henri-purnell-oppskrifter.json'
 DUMP = """() => new Promise(res => { const q = indexedDB.open('beadwork'); q.onsuccess = async () => { const d=q.result; const out={};
   for (const s of d.objectStoreNames) out[s] = await new Promise(r => { const t=d.transaction(s).objectStore(s).getAll(); t.onsuccess=()=>r(t.result.map(x => { if (x.blob) { x.blob = x.blob.size; } return x; })); }); d.close(); res(out); }; })"""
@@ -58,7 +66,7 @@ async def main():
         await shot('usemine')
 
         # inspiration from recipe and standalone
-        await pg.goto(U+'#/recipes/hp-valmue'); await pg.click('text=Lagre til inspirasjon'); await pg.fill('dialog textarea', 'Til ein sommerbukett'); await pg.click('dialog button.primary'); await pg.wait_for_selector('.inspo-detail')
+        await pg.goto(U+'#/recipes/hp-valmue'); await pg.click('text=Lagre til inspirasjon'); await pg.fill('dialog textarea', 'Til ein sommerbukett'); await pg.click('dialog button.primary'); await skip_shop(pg); await pg.wait_for_selector('.inspo-detail')
         print('4 inspo from recipe:', (await T())[:260].replace('\n',' | '))
         await pg.goto(U+'#/plan/inspirasjon'); await pg.click('text=+ Ny inspirasjon')
         await pg.fill('dialog input[name=title]', 'Ranunkel'); await pg.set_input_files('dialog input[name=photo]','/tmp/p2.jpg'); await pg.fill('dialog textarea','Til ein vårbukett'); await pg.fill('dialog input[name=url]','javascript:alert(1)')
@@ -68,7 +76,7 @@ async def main():
         print('4 grid:', await pg.locator('.inspo-plate').count())
 
         # project, undo, typed count, substitution, duplicate
-        await pg.goto(U+'#/recipes/hp-prestekrage'); await pg.click('text=Byrj å lage'); await pg.fill('dialog input[name=qty]','2'); await pg.click('dialog button.primary'); await pg.wait_for_selector('.work-card')
+        await pg.goto(U+'#/recipes/hp-prestekrage'); await pg.click('text=Byrj å lage'); await pg.fill('dialog input[name=qty]','2'); await pg.click('dialog button.primary'); await skip_shop(pg); await pg.wait_for_selector('.work-card')
         pid = (await pg.evaluate('location.hash')).split('/')[-1]
         await pg.click('.big-counter button:has-text("+")'); await pg.wait_for_timeout(400)
         print('5 toast after plain + (expect 0):', await pg.locator('.toast').count())
@@ -88,13 +96,13 @@ async def main():
         print('5 history in picker:', await pg.locator('dialog h3').first.inner_text()); await pg.click('dialog button:has-text("Avbryt")')
 
         # collection + bouquet uses
-        await pg.goto(U+'#/recipes/hp-pyntekurv'); await pg.click('text=Byrj å lage'); await pg.fill('dialog input[name=qty]','5'); await pg.click('dialog button.primary'); await pg.wait_for_selector('.work-card')
+        await pg.goto(U+'#/recipes/hp-pyntekurv'); await pg.click('text=Byrj å lage'); await pg.fill('dialog input[name=qty]','5'); await pg.click('dialog button.primary'); await skip_shop(pg); await pg.wait_for_selector('.work-card')
         fid = (await pg.evaluate('location.hash')).split('/')[-1]
         await pg.goto(U+f'#/plan/{fid}'); await pg.click('text=Merk som ferdig'); await pg.click('.choose-option:has-text("ikkje no")'); await pg.wait_for_selector('text=Kvar er blomane no?')
         await pg.click('button:has-text("Hald oversikt")'); await pg.wait_for_timeout(600)
         await pg.click('button:has-text("Gitt bort")'); await pg.fill('dialog input[name=n]','1'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(300)
         print('6 flower:', await T('.whereabouts p'))
-        await pg.goto(U+'#/recipes/hp-garden-bouquet'); await pg.click('text=Byrj å lage'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(800)
+        await pg.goto(U+'#/recipes/hp-garden-bouquet'); await pg.click('text=Byrj å lage'); await pg.click('dialog button.primary'); await skip_shop(pg); await pg.wait_for_timeout(800)
         bid = (await pg.evaluate('location.hash')).split('/')[-1]
         await pg.goto(U+f'#/plan/{bid}'); await pg.wait_for_selector('.counter-list')
         btn = pg.locator('button:has-text("Bruk ferdige")')

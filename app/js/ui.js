@@ -28,7 +28,7 @@ export function fmtDate(iso) {
  * 'delete' if the delete button was used, or null if cancelled.
  * Field types: text (default), textarea, select, color, date, number, file.
  */
-export function formDialog({ title, fields, submitLabel = 'Lagre', onDelete = false, extraSubmit = [], intro = null }) {
+export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel = 'Avbryt', onDelete = false, extraSubmit = [], intro = null }) {
   return new Promise((resolve) => {
     const form = h('form', { class: 'form' }, h('h2', {}, title), intro ? h('p', { class: 'muted small' }, intro) : null);
     let action = 'save';
@@ -79,7 +79,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', onDelete = fa
     form.append(h('div', { class: 'actions' },
       onDelete ? h('button', { type: 'button', class: 'danger', onclick: () => { if (confirm('Vil du slette dette?')) done('delete'); } }, 'Slett') : null,
       h('span', { class: 'spacer' }),
-      h('button', { type: 'button', onclick: () => done(null) }, 'Avbryt'),
+      h('button', { type: 'button', onclick: () => done(null) }, cancelLabel),
       extraSubmit.map((x) => h('button', { type: 'submit', onclick: () => { action = x.action; } }, x.label)),
       h('button', { type: 'submit', class: 'primary', onclick: () => { action = 'save'; } }, submitLabel)));
 

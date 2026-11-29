@@ -1,6 +1,14 @@
 import asyncio
 from playwright.async_api import async_playwright
 U='http://localhost:8765/'
+
+async def skip_shop(pg):
+    """Close the «Manglar du noko?» shopping question if it comes up."""
+    try:
+        await pg.wait_for_selector('dialog[open] button:has-text("Ikkje no")', timeout=1500)
+        await pg.click('dialog[open] button:has-text("Ikkje no")'); await pg.wait_for_timeout(300)
+    except Exception:
+        pass
 BUNDLE=__import__('os').environ['REPO'] + '/private/henri-purnell-oppskrifter.json'
 async def main():
     async with async_playwright() as p:
@@ -33,7 +41,7 @@ async def main():
         await pg.goto(U+'#/recipes'); await pg.wait_for_timeout(500); print('use-mine visible (1 bead):', await pg.locator('text=Bruk det eg har').count())
         await pg.goto(U+'#/recipes/hp-prestekrage'); await pg.wait_for_selector('.recipe-detail'); print('ready line:', await pg.inner_text('.ready-line'))
         # work mode: angre only on complete; photo
-        await pg.click('text=Byrj å lage'); await pg.click('dialog button.primary'); await pg.wait_for_selector('.work-card')
+        await pg.click('text=Byrj å lage'); await pg.click('dialog button.primary'); await skip_shop(pg); await pg.wait_for_selector('.work-card')
         await pg.click('.big-counter button:has-text("+")'); await pg.wait_for_timeout(300); print('toast completing 1/1:', await pg.locator('.toast').count())
         await pg.evaluate("document.querySelector('.toast')?.remove()")
         for _ in range(2): await pg.click('button[aria-label="Neste del"]'); await pg.wait_for_timeout(300)

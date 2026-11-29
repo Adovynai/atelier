@@ -1,4 +1,5 @@
 import { h, mount, fmtDate } from '../ui.js';
+import { shoppingHref } from '../shopping-core.js';
 import { db, getAtelier } from '../db.js';
 import { backupOverdue, getSettings, switchAtelier } from '../store.js';
 import { ATELIERS } from '../ateliers.js';
@@ -135,7 +136,7 @@ export async function render(root) {
     h('p', { class: 'quick-links' },
       h('a', { href: '#/plan/inspirasjon' }, w.inspiration),
       ' · ',
-      h('a', { href: '#/beads/handleliste' }, w.shopping)),
+      h('a', { href: shoppingHref() }, w.shopping)),
 
     h('footer', { class: 'home-footer' },
       h('a', { href: '#/settings' }, w.settings),

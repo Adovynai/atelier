@@ -3,6 +3,7 @@
 // recipe's readiness as a hint; «Begynn å lage» turns it into a project.
 import { h, mount, formDialog, downscale, hasFile, safeUrl, fmtDate } from '../ui.js';
 import { db, uid, getAtelier } from '../db.js';
+import { afterInspirationSaved, tidyAfter } from '../shopping-core.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { libraryContext, recipeReadiness, readinessLists, READY } from '../model.js';
 
@@ -29,6 +30,7 @@ export async function editInspiration(i = {}) {
   });
   if (!v) return null;
   if (v === 'delete') {
+    await tidyAfter({ inspirationId: i.id, verb: 'sletta' });
     await db.del('inspiration', i.id);
     if (i.photoId) await deletePhotos([i.photoId]);
     return 'deleted';
@@ -45,6 +47,7 @@ export async function editInspiration(i = {}) {
     ...i, id, title, note: v.note, url: safeUrl(v.url) || '', recipeId: v.recipeId || null, photoId,
     createdAt: i.createdAt || Date.now(), updatedAt: Date.now(),
   });
+  if (v.recipeId && v.recipeId !== i.recipeId) await afterInspirationSaved(id, await db.get('recipes', v.recipeId));
   return id;
 }
 
@@ -59,6 +62,7 @@ export async function inspirationFromRecipe(r) {
   if (!v) return null;
   const id = `i-${uid()}`;
   await db.put('inspiration', { id, title: r.name, note: v.note, url: '', recipeId: r.id, photoId: null, createdAt: Date.now(), updatedAt: Date.now() });
+  await afterInspirationSaved(id, r);
   return id;
 }
 

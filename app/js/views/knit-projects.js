@@ -10,6 +10,7 @@ import { getSettings } from '../store.js';
 import { textSizeButton } from './recipes.js';
 import { editEntry, sortedEntries, entryHref, firstPhoto } from './journal.js';
 import { inspirationList, renderInspiration, editInspiration } from './inspiration.js';
+import { afterProjectStart, tidyAfter, recheck } from '../shopping-core.js';
 import {
   isKnit, fmt, snapshotOf, knitProgress, libraryContext, readiness, amountLabel, forSize, sizedText,
 } from '../knit.js';
@@ -49,6 +50,7 @@ export async function startKnitProject(pattern, extra = {}) {
     sizeIndex: si, sizeLabel: sizes[si] || '', snapshot, done: [], rows: {}, counters: [], reminders: [], colours: {},
     current: snapshot.sections[0]?.id || null, items: [], createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null, ...rest,
   });
+  await afterProjectStart(id);
   return id;
 }
 
@@ -97,6 +99,7 @@ async function finishKnit(p) {
   });
   if (!choice) return false;
   await db.put('projects', { ...p, status: 'done', finishedAt: Date.now(), updatedAt: Date.now() });
+  await tidyAfter({ projectId: p.id });
   if (choice === 'journal') {
     const r = await editEntry({ projectId: p.id, title: p.name, text: '' });
     if (r === 'saved') { const e = (await sortedEntries()).find((x) => x.projectId === p.id); if (e) { go(entryHref(e)); return true; } }
@@ -191,7 +194,7 @@ async function renderProject(root, id) {
       ],
     });
     if (!v) return;
-    if (v === 'delete') { await db.del('projects', id); go('#/plan'); return; }
+    if (v === 'delete') { await tidyAfter({ projectId: id, verb: 'sletta' }); await db.del('projects', id); go('#/plan'); return; }
     const patch = { name: v.name || p.name, status: v.status };
     if (sizes.length) { patch.sizeIndex = +v.size; patch.sizeLabel = sizes[+v.size]; } else patch.sizeLabel = v.sizeLabel;
     if (v.status === 'done' && p.status !== 'done') patch.finishedAt = Date.now();
@@ -212,7 +215,8 @@ async function renderProject(root, id) {
     yarnRows.length || rd.needles.length ? h('section', { class: 'card' }, h('h2', {}, 'Garn og pinnar'),
       yarnRows,
       rd.needles.map((x) => h('div', { class: `need ${x.ok ? '' : 'short'}` }, h('div', { class: 'need-main' }, h('strong', {}, x.row.label || 'Pinne'),
-        h('span', { class: 'need-status' }, `${fmt(x.row.mm, 2)} mm${x.row.cm ? ` · ${fmt(x.row.cm, 0)} cm` : ''} – ${x.ok ? `har: ${x.matches.map((m) => m.text).join(', ')}` : 'ikkje i biblioteket'}`))))) : null,
+        h('span', { class: 'need-status' }, `${fmt(x.row.mm, 2)} mm${x.row.cm ? ` · ${fmt(x.row.cm, 0)} cm` : ''} – ${x.ok ? `har: ${x.matches.map((m) => m.text).join(', ')}` : 'ikkje i biblioteket'}`)))),
+      p.status === 'active' && rd.state !== 'ok' ? h('button', { onclick: async () => { await recheck({ projectId: id }); } }, 'Til handlelista') : null) : null,
     (snap.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, `Mål · ${p.sizeLabel}`),
       h('dl', { class: 'facts' }, snap.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, si) ? `${String(forSize(m.values, si)).replace('.', ',')} cm` : '–'))))) : null,
     h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { await db.put('projects', { ...p, notes: notesBox.value, updatedAt: Date.now() }); toast('Lagra.'); } }, 'Lagre notat')),

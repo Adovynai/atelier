@@ -79,7 +79,7 @@ export async function editBead(bead, { rows, cols, beads }) {
 export async function render(root, arg, rest = []) {
   if (arg === 'utstyr' || arg === 'utstyr-new') return renderSupplies(root, arg === 'utstyr-new');
   if (arg === 'omregning') return renderCalc(root);
-  if (arg === 'handleliste') return renderShopping(root);
+  if (arg === 'handleliste') return renderShopping(root, libraryHeader('shopping'));
   if (arg === 'finn') return renderFinder(root, rest[0] || '');
   return renderGrid(root);
 }

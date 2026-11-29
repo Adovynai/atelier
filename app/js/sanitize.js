@@ -139,7 +139,12 @@ export const clean = {
     id: id(a.id), name: str(a.name, 300) || 'mønster.pdf', size: Math.max(0, Math.round(nr(a.size))),
     type: 'application/pdf', recipeIds: ids(a.recipeIds), createdAt: ts(a.createdAt),
   }),
-  shopping: (s) => ({ id: id(s.id), text: str(s.text, 400), done: !!s.done, createdAt: ts(s.createdAt) }),
+  shopping: (s) => ({
+    id: id(s.id), text: str(s.text, 400), done: !!s.done, createdAt: ts(s.createdAt), doneAt: ts(s.doneAt) || undefined,
+    projectId: id(s.projectId) || null, inspirationId: id(s.inspirationId) || null,
+    kind: oneOf(s.kind, ['yarn', 'needle', 'bead', 'supply', 'other'], 'other'), key: str(s.key, 300) || undefined,
+    data: s.data && typeof s.data === 'object' ? JSON.parse(JSON.stringify(s.data, (k, v) => (typeof v === 'string' ? v.slice(0, 300) : v))) : undefined,
+  }),
   settings: (s) => ({
     id: 'app', rows: Math.min(26, Math.max(1, Math.round(nr(s.rows, 6)))), cols: Math.min(30, Math.max(1, Math.round(nr(s.cols, 10)))),
     lastExport: ts(s.lastExport) || null, firstUse: ts(s.firstUse) || null, lastChangeAt: ts(s.lastChangeAt) || null,

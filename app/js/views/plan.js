@@ -8,6 +8,7 @@ import {
 import { editEntry, sortedEntries, mountedPhoto, entryHref, firstPhoto } from './journal.js';
 import { inspirationList, renderInspiration, editInspiration } from './inspiration.js';
 import { getSettings } from '../store.js';
+import { afterProjectStart, tidyAfter, recheck } from '../shopping-core.js';
 
 export const STATUS = { active: 'Pågår', done: 'Ferdig' };
 const TABS = [['active', 'Pågår', ''], ['inspiration', 'Inspirasjon', 'inspirasjon'], ['done', 'Ferdige', 'ferdige']];
@@ -39,6 +40,7 @@ export async function projectFromRecipe(r, extra = {}) {
     recipeId: r.id, qty, snapshot: await snapshotFor(r), counts: {}, assignments: {}, items: [], uses: [],
     createdAt: Date.now(), updatedAt: Date.now(), finishedAt: null, ...extra,
   });
+  await afterProjectStart(id);
   return id;
 }
 
@@ -54,7 +56,7 @@ async function editMeta(p = { items: [], status: 'active' }) {
     onDelete: !!p.id,
   });
   if (!v) return null;
-  if (v === 'delete') { await db.del('projects', p.id); return 'deleted'; }
+  if (v === 'delete') { await tidyAfter({ projectId: p.id, verb: 'sletta' }); await db.del('projects', p.id); return 'deleted'; }
   const id = p.id || uid();
   const finishedAt = v.status === 'done' ? p.finishedAt || Date.now() : null;
   const { _action, ...fields } = v;
@@ -163,6 +165,7 @@ export async function finishProject(p) {
   if (!choice) return false;
   Object.assign(p, { status: 'done', finishedAt: Date.now(), updatedAt: Date.now() });
   await db.put('projects', p);
+  await tidyAfter({ projectId: p.id });
   if (choice === 'journal') {
     const r = await editEntry({ projectId: p.id, title: p.name, text: '' });
     if (r === 'saved') {
@@ -487,7 +490,7 @@ async function renderProject(root, id) {
     rd.supplies.length ? [h('p', { class: 'muted small needs-sub' }, 'Tråd og utstyr'), rd.supplies.map(supplyRow)] : null,
     h('div', { class: 'row' },
       rd.materials.length ? h('a', { class: 'button', href: `#/beads/finn/p-${p.id}` }, 'Finn perlene') : null,
-      rd.state !== 'ok' ? h('a', { class: 'button', href: '#/beads/handleliste' }, 'Handlelista') : null)));
+      rd.state !== 'ok' ? h('button', { onclick: () => recheck({ projectId: p.id }) }, 'Til handlelista') : null)));
 
   const photos = () => h('section', { class: 'project-photos' },
     h('div', { class: 'title-row' },

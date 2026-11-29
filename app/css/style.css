@@ -804,3 +804,6 @@ button.choose-option { text-align: left; width: 100%; font: inherit; }
 .feature .plate-photo > img, .entry-plate .plate-photo > img { object-fit: contain; }
 .post-photo { max-height: 62vh; }
 .yarn-photo img { max-height: 40vh; object-fit: contain; background: var(--label); }
+/* Content in tick boxes is not a form label: no small caps. */
+html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .checklist label > span { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 1rem; }
+.shop-group h2 a { color: inherit; text-decoration: none; }

@@ -7,6 +7,7 @@ import { h, mount, formDialog, chooseDialog, pageHeader, downscale, hasFile, saf
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg } from '../photos.js';
 import { band } from '../motifs.js';
+import { renderShopping } from './shopping.js';
 import { importSheet, parseYarns, addYarnFromLabel, YARN_PROMPT } from '../knit-import.js';
 
 /** «+ Nytt garn»: from a yarn label turned into JSON (the usual way), or by hand. */
@@ -42,7 +43,8 @@ export function libraryHeader(active, action = null) {
     h('nav', { class: 'segmented', 'aria-label': 'Garn og pinnar' },
       tab('#/garn', 'yarn', 'Garn'),
       tab('#/garn/pinnar', 'needles', 'Pinnar'),
-      tab('#/garn/utstyr', 'supplies', 'Utstyr')),
+      tab('#/garn/utstyr', 'supplies', 'Utstyr'),
+      tab('#/garn/handleliste', 'shopping', 'Handleliste')),
   ];
 }
 
@@ -50,6 +52,7 @@ export async function render(root, arg, rest = []) {
   if (arg === 'y' && rest[0]) return renderYarn(root, rest[0]);
   if (arg === 'pinnar') return renderNeedles(root);
   if (arg === 'utstyr') return renderSupplies(root);
+  if (arg === 'handleliste') return renderShopping(root, libraryHeader('shopping'));
   return renderShelf(root);
 }
 

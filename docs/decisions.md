@@ -132,3 +132,18 @@
 - Strikkemodus: stor omgangsteljar per del, ekstra teljarar (valfri rapportlengd, kan følgje omgangsteljaren), påminningar «kvar N. omgang», teksten for delen med storleiken utheva, PDF, hald skjermen på.
 - Perlerør: fast 23 g 11/0 per fullt rør; innstillinga er fjerna. Overslaget gjeld berre perler som står i stasjonen.
 - Ikkje gjort (steg 3): setje av garn til prosjekt og trekkje frå garnhylla når det er ferdig.
+
+## Mønster og garn frå fil – 29.11
+- «+ Nytt mønster» og «+ Nytt garn» gjev tre val: Hent frå fil, Lim inn tekst, Skriv inn sjølv (same mønster som «+ Ny» i herbariet).
+- Fila/teksten er JSON laga av ChatGPT eller Claude frå mønster-PDF-en eller eit bilete av garnbanderolen. Appen brukar ingen KI sjølv; han tilbyr berre instruksjonen («Kopier instruksjonen») og les svaret. «Lim inn tekst» er med fordi det er enklare enn å lagre ei fil på telefonen.
+- Lesaren tolererer tekst og ```json-blokker rundt JSON-en, og nokre norske feltnamn. Garn i mønsteret blir kopla til garn i garnhylla med same namn.
+- Garnbanderole: finn eller lagar garnet, spør kor mange nøste, og legg dei til same farge og parti viss det finst frå før.
+- Format og instruksjonar: `app/js/knit-import.js` (PATTERN_PROMPT, YARN_PROMPT).
+
+## Handleliste i begge rom – 29.11
+- Same handleliste i perlerommet og strikkestugu (`views/shopping.js`, `shopping-core.js`): faste linjer gruppert per pågåande prosjekt (med «Sjekk på nytt»), inspirasjon (samanfalda), «Anna» og «Utstyr som manglar».
+- Når eit prosjekt startar, spør appen kva som manglar (alt kryssa av). Når eit mønster/ei oppskrift blir lagra til inspirasjon, same spørsmål, men ingenting kryssa av. Linjer frå inspirasjonen flyttar over til prosjektet når det blir starta.
+- Garn blir runda opp til heile nøste; har ho fargen frå før, står partiet på linja («helst parti …»).
+- Avkryssing: garn kan leggjast i garnhylla (farge, parti, nøste førehandsutfylt), pinnar i pinnane, perler merkast fulle. «Berre kryss av» endrar ingenting i biblioteket.
+- Ferdig/sletta prosjekt eller sletta inspirasjon: spør om ukjøpte linjer skal fjernast.
+- Dei gamle, stadig utrekna «Forslag frå pågåande prosjekt» i perlerommet er erstatta av dette.

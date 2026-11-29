@@ -2,6 +2,14 @@
 import asyncio, zipfile, json, os
 from playwright.async_api import async_playwright
 U='http://localhost:8765/'
+
+async def skip_shop(pg):
+    """Close the «Manglar du noko?» shopping question if it comes up."""
+    try:
+        await pg.wait_for_selector('dialog[open] button:has-text("Ikkje no")', timeout=1500)
+        await pg.click('dialog[open] button:has-text("Ikkje no")'); await pg.wait_for_timeout(300)
+    except Exception:
+        pass
 TXT = "## Vrangbord\nLegg opp 160 (176) 192 (208) m på rundpinne 3.\n• Strikk 2 r, 2 vr i 4-4-5-5 cm.\nAuk 8 (8) 10 (10) m jamt fordelt."
 async def main():
     errors=[]
@@ -33,7 +41,7 @@ async def main():
         print('facts:', (await pg.locator('section.card .facts').first.inner_text()).replace('\n',' '))
         print('readiness:', (await pg.locator('.readiness').inner_text()).replace('\n',' | '))
         # project
-        await pg.click('text=Byrj å strikke'); await pg.fill('dialog input[name=name]','Lusekofte til Ingrid'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(800)
+        await pg.click('text=Byrj å strikke'); await pg.fill('dialog input[name=name]','Lusekofte til Ingrid'); await pg.click('dialog button.primary'); await skip_shop(pg); await pg.wait_for_timeout(800)
         print('project:', (await pg.locator('h1').inner_text()), '|', await pg.locator('.eyebrow').inner_text())
         await pg.click('text=Vel farge frå garnhylla'); await pg.click('.choose-option:has-text("Natur")'); await pg.wait_for_timeout(500)
         print('yarn row:', (await pg.locator('.need').first.inner_text()).replace('\n',' | '))
