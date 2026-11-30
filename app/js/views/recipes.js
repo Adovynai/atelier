@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast, alertDialog, confirmDialog, errText } from '../ui.js';
+import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast, alertDialog, confirmDialog, errText, shareLink } from '../ui.js';
 import { db } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
@@ -321,7 +321,7 @@ async function renderRecipe(root, id) {
       h('p', { class: 'small' }, `${att.name} · ${mb(att.size)}`),
       h('div', { class: 'row' },
         h('button', { onclick: () => openPdf(att) }, 'Opne PDF'),
-        canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Opne i annan app') : null,
+        canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Send til Mac-en eller annan app') : null,
         h('button', { class: 'link', onclick: async () => { if (await confirmDialog('Fjerne PDF-en frå denne oppskrifta?', { ok: 'Fjern', cancel: 'Behald', danger: true })) { await detach(r.id); rerender(); } } }, 'Fjern')),
       h('p', { class: 'muted small' }, 'Ligg berre på denne telefonen. Blir brukt av: ', `${att.recipeIds.length} oppskrift${att.recipeIds.length > 1 ? 'er' : ''}.`),
     ] : att ? [
@@ -359,7 +359,8 @@ async function renderRecipe(root, id) {
       // One obvious next step; the helpers beside it; the rarely used choices as quiet links.
       (materials.length && !technique) || video ? h('div', { class: 'recipe-actions' },
         materials.length && !technique ? h('a', { class: 'button', href: `#/beads/finn/r-${r.id}` }, 'Finn perlene') : null,
-        video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Sjå videoen') : null) : null,
+        video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Sjå videoen') : null,
+        video ? h('button', { class: 'video-mac', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send videoen til Mac-en') : null) : null,
       technique ? null : h('p', { class: 'recipe-more small' },
         h('button', { class: 'link', onclick: async () => { const iid = await inspirationFromRecipe(r); if (iid) location.hash = `#/plan/inspirasjon/${iid}`; } }, 'Lagre til inspirasjon'),
         comps.length ? [h('span', { class: 'muted', 'aria-hidden': 'true' }, ' · '), h('a', { href: `#/arbeid/r-${r.id}` }, 'Prøv i arbeidsmodus utan prosjekt')] : null),

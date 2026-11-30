@@ -1,5 +1,5 @@
 // Bump CACHE whenever app files change so installed copies update (scripts/check-release.py checks this).
-const CACHE = 'atelier-v38';
+const CACHE = 'atelier-v39';
 const PREFIX = 'atelier-'; // only our own caches: the origin (adovynai.github.io) is shared with other pages
 importScripts('js/assets.js');
 const ASSETS = self.APP_ASSETS;

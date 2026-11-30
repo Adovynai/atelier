@@ -855,3 +855,7 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 .selftest-list li.ok .selftest-mark { color: var(--ink); }
 .selftest-list li.warn .selftest-mark { color: var(--sepia, #8a6d3b); }
 .selftest-list li.bad .selftest-mark, .selftest-list li.bad strong { color: var(--danger); }
+/* «Send til Mac-en» */
+.recipe-actions button.video-mac { flex-basis: 100%; }
+.work-video { margin: 4px 0 8px; }
+.work-video a { color: var(--accent); font-weight: 700; }

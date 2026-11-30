@@ -1,4 +1,4 @@
-import { h, mount, richText, formDialog, swatchStyle, toast, askNumber } from '../ui.js';
+import { h, mount, richText, formDialog, swatchStyle, toast, askNumber, shareLink, safeUrl } from '../ui.js';
 import { db } from '../db.js';
 import { snapshotFor, ensureSnapshot, progressOf, totalOf, beadFor, convertFact, calibration, materialsOf } from '../model.js';
 import { projectFromRecipe, finishProject } from './plan.js';
@@ -156,6 +156,10 @@ export async function render(root, arg) {
       h('div', { class: 'work-top' },
         h('a', { class: 'back', href: backHref(), title: project?.name || recipe?.name || '' }, project ? '‹ Prosjektet' : '‹ Oppskrifta'),
         h('span', {}, 'wakeLock' in navigator ? wakeBtn : null, textSizeButton(settings.textSize))),
+      // While her hands are busy: the video on the Mac's big screen, the counters here.
+      safeUrl(recipe?.video) ? h('p', { class: 'work-video small' },
+        h('a', { href: safeUrl(recipe.video), target: '_blank', rel: 'noopener noreferrer' }, '▶ Video'), ' · ',
+        h('button', { class: 'link small', onclick: () => shareLink(safeUrl(recipe.video), `${recipe.name} – video`) }, 'Send til Mac-en')) : null,
       !project ? h('p', { class: 'notice small' }, 'Du jobbar rett frå oppskrifta – teljarane blir lagra berre mens appen er open. ',
         h('button', {
           class: 'link', onclick: async () => {

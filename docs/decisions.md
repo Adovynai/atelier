@@ -243,3 +243,8 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Gullkanten i originalen følgde ein vanleg avrunda firkant, ikkje iPhone-forma: etter iPhone si avskjering vart han tynn langs sidene og tjukk i hjørna, og nokre gjennomsiktige pikslar i hjørna ville blitt svarte. Kanten er difor teikna på nytt etter iPhone-forma (superellipse), 2,5 % brei, og startar litt utanfor iPhone-kanten så maska alltid skjer i gull: jamn ramme rundt heile ikonet. Ingen gjennomsiktige pikslar.
 - Android rundar til sirkel og ville skore ramma skeivt; Android-ikonet (`maskable`) er difor utan ramme.
 - `icon-180.png` (apple-touch-icon – iPhone viser ikkje SVG), `icon-192/512.png` (manifest), `icon-maskable-512.png` (Android, motivet på 84 % så det held seg innanfor sirkelen), `icon-32.png` (fana i nettlesaren). Kjelda ligg i `docs/design/` (original, med ny ramme og utan ramme, i 1024 px).
+
+## Mac-en som skjerm – 30.11
+- Telefonen er arbeidsbenken; Mac-en blir brukt til video og store sider. Ingen synkronisering (vurdert: lesekopi, synk via fil i iCloud Drive, automatisk synk via teneste – sjå samtalen 30.11; ingenting bygd). iPhone Mirroring er ikkje tilgjengeleg i EU og truleg heller ikkje i Noreg.
+- «Send videoen til Mac-en» på oppskriftssida, «Send til Mac-en» ved videoen i arbeidsmodus og ved lenka på strikkemønster: delingsarket (AirDrop opnar lenka i Safari på Mac-en). Utan delingsark blir lenka kopiert (Universal Clipboard).
+- PDF-knappen heiter no «Send til Mac-en eller annan app» (same delingsark, med fila).

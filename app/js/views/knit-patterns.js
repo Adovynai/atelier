@@ -4,7 +4,7 @@
 //   #/recipes/ny             new pattern
 //   #/recipes/<id>           pattern: pick a size, see amounts, needles, text with that size picked out
 //   #/recipes/<id>/rediger   edit
-import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog, errText } from '../ui.js';
+import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog, errText, shareLink } from '../ui.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb } from '../attachments.js';
@@ -145,7 +145,7 @@ async function renderPattern(root, id) {
       h('p', { class: 'small' }, `${att.name} · ${mb(att.size)}`),
       h('div', { class: 'row' },
         h('button', { onclick: () => openPdf(att) }, 'Opne PDF'),
-        canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Opne i annan app') : null,
+        canSharePdf() ? h('button', { onclick: () => sharePdf(att) }, 'Send til Mac-en eller annan app') : null,
         h('button', { class: 'link', onclick: async () => { if (await confirmDialog('Fjerne PDF-en frå dette mønsteret?', { ok: 'Fjern', cancel: 'Behald', danger: true })) { await detach(id); rerender(); } } }, 'Fjern'))]
     : att ? [h('p', { class: 'small' }, `«${att.name}» er ikkje på denne telefonen (tryggleikskopien var utan PDF-ar).`), h('button', { onclick: () => pdfIn.click() }, 'Legg til PDF-en att')]
     : [h('p', { class: 'muted small' }, 'Legg ved PDF-en, så har du diagram og bilete for handa. Han blir lagra berre på telefonen.'), h('button', { onclick: () => pdfIn.click() }, 'Legg ved PDF …')],
@@ -164,7 +164,8 @@ async function renderPattern(root, id) {
     p.photoId ? h('div', { class: 'plate post-mount' }, h('div', { class: 'plate-photo' }, photoImg(p.photoId, { class: 'post-photo' }))) : null,
     h('p', { class: 'eyebrow' }, [CATEGORIES[p.category], p.designer].filter(Boolean).join(' · ')),
     h('h1', {}, p.name || 'Utan namn'),
-    p.source || p.url ? h('p', { class: 'small' }, p.source || '', p.url && safeUrl(p.url) ? [p.source ? ' · ' : '', h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›')] : null) : null,
+    p.source || p.url ? h('p', { class: 'small' }, p.source || '', p.url && safeUrl(p.url) ? [p.source ? ' · ' : '', h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›'),
+      ' · ', h('button', { class: 'link small', onclick: () => shareLink(safeUrl(p.url), p.name) }, 'Send til Mac-en')] : null) : null,
     h('div', { class: 'recipe-actions main' },
       h('button', { class: 'primary', onclick: async () => { const pid = await startKnitProject(p, { sizeIndex: pick }); if (pid) go(`#/plan/${pid}`); } }, 'Byrj å strikke')),
     h('p', { class: 'recipe-more small' },
