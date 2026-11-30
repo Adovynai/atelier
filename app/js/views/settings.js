@@ -45,7 +45,8 @@ async function confirmImport(plan) {
     s.cut ? `${n(s.cut, 'tekst', 'tekstar')} er lengre enn appen tek imot og blir korta.` : '',
   ].filter(Boolean);
   if (gaps.length && !(await confirmDialog(`Kopien er ikkje heilt fullstendig:\n\n${gaps.join('\n')}\n\nResten kan hentast fram som vanleg.`, { title: 'Hente fram likevel?', ok: 'Hent fram likevel', cancel: 'Avbryt' }))) return false;
-  const counts = Object.entries(s.counts).map(([k, v]) => `${v} ${k}`).join(', ');
+  const ONE = { oppskrifter: 'oppskrift', perler: 'perle', inspirasjonar: 'inspirasjon', pinnar: 'pinne', 'PDF-ar': 'PDF' };
+  const counts = Object.entries(s.counts).map(([k, v]) => `${v} ${v === 1 ? ONE[k] || k : k}`).join(', ');
   const choice = await chooseDialog({
     title: 'Hente fram tryggleikskopi?',
     options: [
