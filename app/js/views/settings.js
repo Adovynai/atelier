@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, chooseDialog, toast, alertDialog, confirmDialog } from '../ui.js';
+import { h, mount, pageHeader, chooseDialog, toast, alertDialog, confirmDialog, errText } from '../ui.js';
 import { getSettings, saveSettings, applyLook, TEXT_SIZES } from '../store.js';
 import { db } from '../db.js';
 import { mb } from '../attachments.js';
@@ -114,7 +114,7 @@ export async function render(root) {
       render(root);
     } catch (err) {
       status.textContent = '';
-      await alertDialog('Importen vart ikkje gjennomført, og ingenting er endra.\n\n' + err.message);
+      await alertDialog('Importen vart ikkje gjennomført, og ingenting er endra.\n\n' + errText(err));
     }
   });
 
@@ -177,7 +177,7 @@ export async function render(root) {
           : persisted === false ? 'Telefonen har ikkje lova å halde på dataa til appen. Bruk appen frå heimeskjermen og ta tryggleikskopi jamleg.' : '',
         est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-ar ${mb(pdfBytes)})` : ''}${est.quota ? ` av om lag ${mb(est.quota)} ledig for appen` : ''}.` : ''),
       persisted === false && navigator.storage?.persist ? h('button', { class: 'link', onclick: async () => { const ok = await navigator.storage.persist(); toast(ok ? 'Telefonen held no på dataa.' : 'Telefonen sa nei. Ta tryggleikskopi jamleg.'); render(root); } }, 'Be telefonen halde på dataa') : null,
-      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { await alertDialog(e.message); } } }, 'Last ned ein kopi av appen'),
+      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { await alertDialog(errText(e)); } } }, 'Last ned ein kopi av appen'),
       selfTestBlock()),
   );
 }

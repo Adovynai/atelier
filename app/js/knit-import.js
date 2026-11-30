@@ -1,7 +1,7 @@
 // Adding knitting patterns and yarn from a file or pasted text (usually JSON made by ChatGPT or Claude
 // from a pattern PDF or a photo of a yarn label). The app itself uses no AI: it only offers the
 // instruction to copy, and reads the JSON that comes back.
-import { h, toast, copyText, formDialog, fold, alertDialog } from './ui.js';
+import { h, toast, copyText, formDialog, fold, alertDialog, errText } from './ui.js';
 import { db, uid } from './db.js';
 import { clean } from './sanitize.js';
 import { CATEGORIES, n, fmt } from './knit.js';
@@ -201,7 +201,7 @@ export function importSheet({ title, fileHint, pasteHint, manualLabel, manualHin
   const dlg = h('dialog', { class: 'sheet' });
   const close = () => { dlg.close(); dlg.remove(); };
   const run = async (text) => {
-    try { await onText(text); } catch (err) { await alertDialog('Ingenting vart lagt til.\n\n' + err.message); }
+    try { await onText(text); } catch (err) { await alertDialog('Ingenting vart lagt til.\n\n' + errText(err)); }
   };
   const fileIn = h('input', { type: 'file', accept: '.json,application/json,text/plain,.txt', class: 'hidden' });
   fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; close(); if (!f) return; if (f.size > 3_000_000) { await alertDialog('Ingenting vart lagt til.\n\nFila er altfor stor til å vere eit mønster eller ein garnbanderole.'); return; } run(await f.text()); });

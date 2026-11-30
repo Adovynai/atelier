@@ -1,4 +1,4 @@
-import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold, alertDialog } from '../ui.js';
+import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold, alertDialog, errText } from '../ui.js';
 import { db, uid, getAtelier } from '../db.js';
 import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 
@@ -248,5 +248,5 @@ async function sharePlate(e, no) {
     const blob = await plateImage(e, no, v.notes);
     const r = await shareOrDownload(blob, `plansje-${no}.jpg`, e.title || 'Plansje');
     if (r === 'downloaded') toast('Biletet er lagra.');
-  } catch (err) { await alertDialog(err.message); }
+  } catch (err) { await alertDialog(errText(err)); }
 }

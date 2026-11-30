@@ -100,7 +100,7 @@ function storageTrouble(err) {
 // A save that fails (most often: the phone is full) must never pass unnoticed.
 addEventListener('unhandledrejection', (e) => {
   const err = e.reason;
-  if (!err || !/QuotaExceeded|UnknownError|AbortError|InvalidStateError|TransactionInactive/.test(`${err.name} ${err.message}`)) return;
+  if (!err || !/QuotaExceeded|UnknownError|AbortError|InvalidStateError|TransactionInactive/.test(`${err?.name} ${err?.message}`)) return;
   showSaveError(err);
 });
 

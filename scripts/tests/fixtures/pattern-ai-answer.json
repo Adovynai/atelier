@@ -1,0 +1,19 @@
+Her er JSON-fila:
+```json
+{
+  "type": "strikkemønster",
+  "name": "Fjellvottar",
+  "designer": "Rauma",
+  "category": "votter",
+  "source": "Rauma 340, side 4",
+  "sizes": ["Barn", "Dame", "Herre"],
+  "gauge": "27 m × 30 p på p 3 = 10 cm",
+  "yarns": [ { "label": "Botnfarge", "yarnName": "Sandnes Garn Peer Gynt", "unit": "nøste", "amounts": [1, 2, 2] },
+             { "label": "Mønsterfarge", "yarnName": "Finullgarn", "unit": "g", "amounts": [50, 50, 100] } ],
+  "needles": [ { "label": "Strømpepinnar", "mm": 3 }, { "label": "Strømpepinnar, vrangbord", "mm": 2.5 } ],
+  "measures": [ { "label": "Lengd", "values": [18, 24.5, 27] } ],
+  "sections": [ { "name": "Vrangbord", "text": "Legg opp 48 (56) 64 m på p 2,5. Strikk 2 r, 2 vr i 5 (6) 7 cm." },
+                { "name": "Hand", "text": "Skift til p 3 og strikk etter diagram A. Sjå diagram A." } ]
+}
+```
+Lykke til!

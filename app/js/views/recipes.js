@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast, alertDialog, confirmDialog } from '../ui.js';
+import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast, alertDialog, confirmDialog, errText } from '../ui.js';
 import { db } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
@@ -65,7 +65,7 @@ export function newRecipeSheet(onImported) {
       await plan.apply();
       toast(`${plan.summary.added.length + plan.summary.updated.length} oppskrifter lagde til eller oppdaterte.`);
       onImported?.();
-    } catch (err) { await alertDialog('Oppskriftene vart ikkje lagde til, og ingenting er endra.\n\n' + err.message); }
+    } catch (err) { await alertDialog('Oppskriftene vart ikkje lagde til, og ingenting er endra.\n\n' + errText(err)); }
   });
   dlg.append(h('div', { class: 'form choose' },
     h('h2', {}, 'Ny oppskrift'),
@@ -316,7 +316,7 @@ async function renderRecipe(root, id) {
       if (siblings.length && await confirmDialog(`Bruke same PDF òg for ${siblings.length} andre oppskrifter frå same kjelde?\n\n${siblings.map((x) => x.name).join(', ')}`, { ok: 'Ja, bruk han', cancel: 'Berre denne' })) ids = ids.concat(siblings.map((x) => x.id));
       await attachPdf(f, ids);
       rerender();
-    } catch (e) { await alertDialog('PDF-en vart ikkje lagd ved: ' + e.message); }
+    } catch (e) { await alertDialog('PDF-en vart ikkje lagd ved: ' + errText(e)); }
   });
   const pdfSection = technique && !att ? null : h('section', { class: 'pattern-pdf' },
     h('h2', {}, 'Originalmønster'),

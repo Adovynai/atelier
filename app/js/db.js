@@ -133,8 +133,9 @@ function open() {
       if (e.oldVersion > 0 && e.oldVersion < 4) migrateToV4(db, req.transaction); // also converts ideas
       else if (e.oldVersion === 4) migrateToV5(req.transaction);
     };
-    req.onsuccess = () => {
+    req.onsuccess = async () => {
       const handle = req.result;
+      await probeBlobs(handle);
       // A newer version opened elsewhere (another tab after an update): step aside so it can upgrade,
       // and reconnect on the next call.
       handle.onversionchange = () => { handle.close(); dbPromise = null; };
@@ -147,6 +148,75 @@ function open() {
   return dbPromise;
 }
 
+// ---------- Blobs ----------
+// Photos and PDFs are stored as Blobs (kept on disk by the browser, cheap to hold). Some WebKit
+// sessions can't store Blobs at all (private browsing, automation sessions): then they are stored
+// as raw bytes { blobData, blobType } instead, and turned back into Blobs on every read, so the
+// rest of the app always sees `rec.blob`.
+const BLOB_STORES = new Set(['photos', 'attachments']);
+let blobsOK = true;
+export const blobsStoredAsBlobs = () => blobsOK;
+function probeBlobs(handle) {
+  return new Promise((resolve) => {
+    if (globalThis.__noBlobs) { blobsOK = false; resolve(); return; } // tests: behave like a WebKit private session
+    try {
+      const tx = handle.transaction('photos', 'readwrite');
+      const st = tx.objectStore('photos');
+      st.put({ id: '__blobprobe', blob: new Blob(['x'], { type: 'text/plain' }) });
+      st.delete('__blobprobe');
+      tx.oncomplete = () => resolve();
+      tx.onerror = (e) => { e.preventDefault?.(); blobsOK = false; resolve(); };
+      tx.onabort = () => { blobsOK = false; resolve(); };
+    } catch { blobsOK = false; resolve(); }
+  });
+}
+const decode = (store, rec) => {
+  if (!rec || !BLOB_STORES.has(store) || !rec.blobData) return rec;
+  const { blobData, blobType, ...rest } = rec;
+  return { ...rest, blob: new Blob([blobData], { type: blobType || '' }) };
+};
+const decodeAll = (store, rows) => (BLOB_STORES.has(store) ? rows.map((r) => decode(store, r)) : rows);
+
+/**
+ * Without Blob support, a write that may carry Blobs runs in two steps: fn is first run against
+ * stand-in stores that only note the calls, the Blobs in what is to be saved are read into
+ * bytes (that needs await, which a transaction can't survive), and then the noted calls are
+ * replayed on a real transaction. Requests made later, in onsuccess handlers, go straight through.
+ */
+function recorder(names) {
+  const queue = [];
+  let live = null; // real stores once replaying
+  const stores = Object.fromEntries(names.map((name) => [name, new Proxy({}, {
+    get: (_, method) => (...args) => {
+      if (live) return live[name][method](...args);
+      const fake = { result: undefined, onsuccess: null, onerror: null };
+      queue.push({ name, method, args, fake });
+      return fake;
+    },
+  })]));
+  const blobsToBytes = async () => {
+    for (const q of queue) {
+      if (q.method !== 'put' || !BLOB_STORES.has(q.name)) continue;
+      const rec = q.args[0];
+      if (rec?.blob instanceof Blob) {
+        const { blob, ...rest } = rec;
+        q.args[0] = { ...rest, blobData: await blob.arrayBuffer(), blobType: blob.type };
+      }
+    }
+  };
+  const replay = (real) => {
+    live = real;
+    for (const q of queue) {
+      const r = real[q.name][q.method](...q.args);
+      if (r && (q.fake.onsuccess || q.fake.onerror)) {
+        r.onsuccess = () => { q.fake.result = r.result; q.fake.onsuccess?.call(q.fake); };
+        r.onerror = (e) => q.fake.onerror?.call(q.fake, e);
+      }
+    }
+  };
+  return { stores, blobsToBytes, replay };
+}
+
 /**
  * The one write path. fn(stores) queues requests on a readwrite transaction.
  * Tracked changes stamp settings.lastChangeAt in the same transaction, so the
@@ -156,27 +226,35 @@ function open() {
 function write(stores, fn, { track = true } = {}) {
   const tracked = track && stores.some((s) => !UNTRACKED.has(s));
   const all = tracked && !stores.includes('settings') ? [...stores, 'settings'] : stores;
-  return open().then((dbh) => new Promise((resolve, reject) => {
+  return open().then(async (dbh) => {
+    let rec = null;
+    if (!blobsOK && all.some((s) => BLOB_STORES.has(s))) {
+      rec = recorder(all);
+      fn(rec.stores);
+      await rec.blobsToBytes();
+    }
+    return new Promise((resolve, reject) => {
     const tx = dbh.transaction(all, 'readwrite');
     const map = Object.fromEntries(all.map((s) => [s, tx.objectStore(s)]));
     let out;
-    try { out = fn(map); } catch (err) { try { tx.abort(); } catch { /* already done */ } reject(err); return; }
+    try { if (rec) rec.replay(map); else out = fn(map); } catch (err) { try { tx.abort(); } catch { /* already done */ } reject(err); return; }
     if (tracked) {
       const g = map.settings.get('app');
       g.onsuccess = () => map.settings.put({ ...(g.result || {}), id: 'app', lastChangeAt: Date.now() });
     }
     tx.oncomplete = () => resolve(out instanceof IDBRequest ? out.result : undefined);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Lagringa vart avbrutt – ingenting vart endra.'));
-  }));
+    tx.onerror = (e) => reject(e?.target?.error || tx.error || new Error('Lagringa feila.'));
+    tx.onabort = (e) => reject(tx.error || e?.target?.error || new Error('Lagringa vart avbrutt – ingenting vart endra.'));
+    });
+  });
 }
 
 function read(store, fn) {
   return open().then((dbh) => new Promise((resolve, reject) => {
     const tx = dbh.transaction(store, 'readonly');
     const request = fn(tx.objectStore(store));
-    tx.oncomplete = () => resolve(request.result);
-    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => resolve(Array.isArray(request.result) ? decodeAll(store, request.result) : decode(store, request.result));
+    tx.onerror = (e) => reject(e?.target?.error || tx.error || new Error('Lagringa feila.'));
     tx.onabort = () => reject(tx.error || new Error('Lesinga vart avbroten.'));
   }));
 }
@@ -240,8 +318,8 @@ export const db = {
   snapshot: (stores) => open().then((dbh) => new Promise((resolve, reject) => {
     const tx = dbh.transaction(stores, 'readonly');
     const reqs = Object.fromEntries(stores.map((s) => [s, tx.objectStore(s).getAll()]));
-    tx.oncomplete = () => resolve(Object.fromEntries(stores.map((s) => [s, reqs[s].result])));
-    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => resolve(Object.fromEntries(stores.map((s) => [s, decodeAll(s, reqs[s].result)])));
+    tx.onerror = (e) => reject(e?.target?.error || tx.error || new Error('Lagringa feila.'));
     tx.onabort = () => reject(tx.error || new Error('Lesinga vart avbroten.'));
   })),
 };

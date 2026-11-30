@@ -224,3 +224,9 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Bilete som `createImageBitmap` ikkje kan lese, blir lesne via `<img>` (HEIC og andre format på iPhone).
 - Mindre minne ved kopi: bilete og PDF-ar går inn i ZIP-fila som blobane sjølve (berre CRC blir rekna på førehand), og ved gjenoppretting blir dei skorne ut av den valde fila i staden for å kopierast.
 - `scripts/pre-push`: ein push til `main` publiserer, så kroken spør («ja») og køyrer release-sjekken mot det som alt er publisert. Testane kan køyrast i WebKit med `BROWSER=webkit`.
+
+## WebKit – 30.11
+- Første køyring i WebKit (Playwright på laptopen) og ein eigen sjekk i WebKitGTK her viste at nokre WebKit-økter (privat nettlesing, automatiserte økter) ikkje kan lagre Blob i IndexedDB («Error preparing Blob/File data …»). Då feila import av oppskriftspakken, og ein nettlesar-boks frå feilmeldinga låste sida.
+- Appen prøver no ved oppstart om Blob kan lagrast. Kan han ikkje det, blir bilete og PDF-ar lagra som rådata (`blobData`, `blobType`) og gjort om til Blob ved kvar lesing, så resten av appen ser det same. Skriving med Blob går då i to steg (kall blir noterte, Blob lesne til bytes, kalla spelte av i ein ekte transaksjon). Vanleg Safari frå heimeskjermen lagrar Blob som før.
+- Feilmeldingar tåler at WebKit avviser med `null` (`errText`), og den eigentlege IndexedDB-feilen blir vist.
+- «Sjekk telefonen» seier frå om rådata-lagring. Test `s14` køyrer appen som om Blob ikkje kan lagrast (`window.__noBlobs`). Kvar test har no 10 minutt før han blir stoppa.

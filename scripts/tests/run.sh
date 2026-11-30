@@ -11,11 +11,11 @@ python3 ../check-release.py || exit 1
 python3 server.py 8765 "$REPO/app" & SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 1
-tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(smoke t2 t3 t4 t5 t6 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12 s13)
+tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(smoke t2 t3 t4 t5 t6 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12 s13 s14)
 fail=0
 for t in "${tests[@]}"; do
   echo "=== $t"
-  out=$(python3 "$t.py" 2>&1 | grep -v "agent-proxy\|accounts.google\|android.clients")
+  out=$(timeout 600 python3 "$t.py" 2>&1 | grep -v "agent-proxy\|accounts.google\|android.clients"; [ ${PIPESTATUS[0]} -eq 124 ] && echo "Traceback: $t timed out after 10 minutes")
   echo "$out"
   if echo "$out" | grep -q "Traceback" || echo "$out" | grep -Eq "errors( A| B)? \[.+\]"; then echo "!!! $t FAILED"; fail=1; fi
 done

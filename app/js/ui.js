@@ -212,6 +212,14 @@ export function richText(text = '') {
  * Resolves to true or false. Under test automation it falls back to the browser box, so the
  * end-to-end tests can answer it the same way as before.
  */
+/** An error as one readable line, whatever was thrown (WebKit can reject with null). */
+export function errText(e) {
+  if (!e) return 'Ukjend feil.';
+  const t = `${e.name || ''} ${e.message || ''}`;
+  if (/quota/i.test(t)) return 'Telefonen er full.';
+  return e.message || String(e);
+}
+
 /** A save failed: say so plainly, once, with what to do. */
 let saveErrorShown = 0;
 export function showSaveError(err) {

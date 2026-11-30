@@ -11,12 +11,12 @@ async def skip_shop(pg):
         pass
 BUNDLE=__import__('os').environ['REPO'] + '/private/henri-purnell-oppskrifter.json'
 DUMP = """() => new Promise(res => { const q = indexedDB.open('beadwork'); q.onsuccess = async () => { const d=q.result; const out={};
-  for (const s of d.objectStoreNames) out[s] = await new Promise(r => { const t=d.transaction(s).objectStore(s).getAll(); t.onsuccess=()=>r(t.result.map(x => { if (x.blob) { x.blob = x.blob.size; } return x; })); }); d.close(); res(out); }; })"""
+  for (const s of d.objectStoreNames) out[s] = await new Promise(r => { const t=d.transaction(s).objectStore(s).getAll(); t.onsuccess=()=>r(t.result.map(x => { if (x.blob) { x.blob = x.blob.size; } else if (x.blobData) { x.blob = x.blobData.byteLength; delete x.blobData; delete x.blobType; } return x; })); }); d.close(); res(out); }; })"""
 async def main():
     async with async_playwright() as p:
         b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width':390,'height':844}, accept_downloads=True)
-        await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin=U)
+        if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium': await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin=U)  # WebKit has no clipboard permissions
         pg = await ctx.new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type=='error' and errs.append(m.text))
         msgs=[]
@@ -115,7 +115,7 @@ async def main():
         # shopping copy
         await pg.goto(U+'#/beads/handleliste'); await pg.fill('.shop input[type=text]','Floristtape grøn'); await pg.click('.shop button:has-text("Legg til")'); await pg.wait_for_timeout(300)
         await pg.click('text=Kopier handlelista'); await pg.wait_for_timeout(300)
-        print('7 clipboard:', repr(await pg.evaluate('navigator.clipboard.readText()')))
+        print('7 clipboard:', repr(await pg.evaluate("navigator.clipboard.readText().catch(e => '(clipboard not readable here: ' + e.name + ')')")))
 
         # PDF attach
         await pg.goto(U+'#/recipes/hp-prestekrage'); await pg.wait_for_selector('.pattern-pdf')
@@ -139,7 +139,8 @@ async def main():
         await pg.goto(U+'#/herbarium'); await pg.wait_for_selector('.herb-form'); await pg.click('text=Førehandsvis og skriv ut'); await pg.wait_for_selector('.book-overlay')
         await pg.wait_for_timeout(800); print('9 pages:', await pg.locator('.book .page').count(), '| imgs:', await pg.locator('.book img').count())
         await pg.screenshot(path='/tmp/hd/v5-herb-preview.png')
-        await pg.emulate_media(media='print'); await pg.pdf(path='/tmp/hd/herbarium.pdf', prefer_css_page_size=True, print_background=True); await pg.emulate_media(media='screen')
+        if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium':  # only Chromium can print to PDF in tests
+            await pg.emulate_media(media='print'); await pg.pdf(path='/tmp/hd/herbarium.pdf', prefer_css_page_size=True, print_background=True); await pg.emulate_media(media='screen')
         await pg.click('.book-bar button:has-text("Lukk")')
         async with pg.expect_download() as dl2: await pg.click('text=Lagre som fil')
         f2 = await dl2.value; await f2.save_as('/tmp/hd/herbarium.html'); html=open('/tmp/hd/herbarium.html').read()

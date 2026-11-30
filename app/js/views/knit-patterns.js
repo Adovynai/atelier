@@ -4,7 +4,7 @@
 //   #/recipes/ny             new pattern
 //   #/recipes/<id>           pattern: pick a size, see amounts, needles, text with that size picked out
 //   #/recipes/<id>/rediger   edit
-import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog } from '../ui.js';
+import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog, errText } from '../ui.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb } from '../attachments.js';
@@ -137,7 +137,7 @@ async function renderPattern(root, id) {
   pdfIn.addEventListener('change', async () => {
     const f = pdfIn.files[0]; pdfIn.value = '';
     if (!f) return;
-    try { await attachPdf(f, [id]); rerender(); } catch (e) { await alertDialog('PDF-en vart ikkje lagd ved: ' + e.message); }
+    try { await attachPdf(f, [id]); rerender(); } catch (e) { await alertDialog('PDF-en vart ikkje lagd ved: ' + errText(e)); }
   });
   const pdfSection = h('section', { class: 'pattern-pdf' },
     h('h2', {}, 'Mønster-PDF'),

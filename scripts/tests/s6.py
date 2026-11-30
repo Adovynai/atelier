@@ -10,7 +10,7 @@ async def main():
     async with async_playwright() as p:
         b = await getattr(p, os.environ.get('BROWSER', 'chromium')).launch(executable_path=(os.environ.get('CHROME') or None) if os.environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width':390,'height':844}); pg = await ctx.new_page()
-        await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin=U.rstrip('/'))
+        if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium': await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin=U.rstrip('/'))  # WebKit has no clipboard permissions
         msgs=[]; pg.on('dialog', lambda d: (msgs.append(d.message), asyncio.ensure_future(d.accept()))); pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(U+'?rom=strikk#/garn'); await pg.wait_for_timeout(700)
         print('tabs:', await pg.locator('.segmented a').all_inner_texts())
@@ -38,7 +38,7 @@ async def main():
         print('groups:', [x.split('\n')[0] for x in await pg.locator('.shop-group').all_inner_texts()])
         print('lue lines:', await pg.locator('.shop-group').first.locator('li').all_inner_texts())
         print('inspo open?', await pg.locator('details.shop-group').first.evaluate('e=>e.open'))
-        await pg.click('button:has-text("Kopier handlelista")'); await pg.wait_for_timeout(300); print('copied:\n' + await pg.evaluate('navigator.clipboard.readText()'))
+        await pg.click('button:has-text("Kopier handlelista")'); await pg.wait_for_timeout(300); print('copied:\n' + await pg.evaluate("navigator.clipboard.readText().catch(e => '(clipboard not readable here: ' + e.name + ')')"))
         # tick yarn → add to shelf with dye lot
         await pg.locator('.shop-group').first.locator('li:has-text("Peer Gynt") input').check()
         await pg.click('.choose-option:has-text("Legg i garnhylla")'); print('lot prefilled:', await pg.input_value('dialog input[name=lot]'), '| balls:', await pg.input_value('dialog input[name=amount]'))

@@ -33,6 +33,7 @@ The script serves `app/` on http://localhost:8765 with caching turned off, copie
 | s10 | backups: lossless round trip of every store (long texts, many counters, photos, PDFs), «Fekk du lagra fila?», damaged files rejected without touching data, gap warnings, PDFs kept, empty backup, safety copy |
 | s11 | service worker on a temporary copy (`?sw=1`): offline start, update waits while a sheet is open, switches at a safe moment or next start, only `atelier-*` caches removed |
 | s12 | needle types/lengths, yarn per colour and dye lot, shared stock, unsure yarn names, size runs, room rules for single records, reserved ids, unsafe frozen links, counters, local date |
+| s14 | browsers that cannot store Blobs (WebKit private/automation sessions): photos and PDFs as bytes, backup round trip |
 | s13 | continuation pages for long notes in all three books; the iPhone NFC handoff screen |
 
 `run.sh` starts with `scripts/check-release.py` and stops if an app file is missing from `assets.js`, or if `app/` changed since the last commit without a new `CACHE` in `sw.js`.

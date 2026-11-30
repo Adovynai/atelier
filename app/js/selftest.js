@@ -1,6 +1,6 @@
 // «Sjekk telefonen»: a quick check of what the app depends on, on the phone it runs on.
 // Leaves nothing behind (the test photo is written and deleted in untracked transactions).
-import { db } from './db.js';
+import { db, blobsStoredAsBlobs } from './db.js';
 import { getSettings } from './store.js';
 import { downscale } from './ui.js';
 
@@ -42,7 +42,9 @@ export async function runSelfTest() {
     const back = await db.getRaw('photos', id);
     const same = back?.blob instanceof Blob && back.blob.size === blob.size;
     await db.tx(['photos'], (st) => st.photos.delete(id), { track: false });
-    return same ? ok('Lagring av bilete') : bad('Lagring av bilete', 'Biletet kom ikkje att likt.');
+    if (!same) return bad('Lagring av bilete', 'Biletet kom ikkje att likt.');
+    return blobsStoredAsBlobs() ? ok('Lagring av bilete')
+      : warn('Lagring av bilete', 'Nettlesaren tek ikkje imot bilete som filer (privat nettlesing?). Dei blir lagra som rådata i staden, som brukar meir minne.');
   }));
   out.push(await step('Bilete blir gjort mindre', async () => {
     const c = document.createElement('canvas'); c.width = 3000; c.height = 2000;
