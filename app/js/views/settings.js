@@ -13,8 +13,8 @@ export async function confirmBundle(plan) {
   const lines = [
     s.added.length ? `Nye: ${s.added.join(', ')}` : null,
     s.updated.length ? `Blir oppdaterte: ${s.updated.join(', ')}` : null,
-    s.unchanged ? `${s.unchanged} er uendret` : null,
-    s.skipped.length ? `Blir hoppa over fordi du har endra dei: ${s.skipped.join(', ')}` : null,
+    s.unchanged ? `${s.unchanged} er uendra` : null,
+    s.skipped.length ? `Blir hoppa over (du har endra dei, eller id-en er i bruk): ${s.skipped.join(', ')}` : null,
   ].filter(Boolean);
   if (!s.added.length && !s.updated.length) { await alertDialog(`«${s.name}»: ingenting nytt å legge til.\n\n${lines.join('\n')}`); return false; }
   return confirmDialog(`Legge til frå «${s.name}»?\n\n${lines.join('\n')}\n\nDine notat, prosjekt og alt anna blir verande.`, { ok: 'Legg til' });

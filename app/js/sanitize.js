@@ -13,7 +13,8 @@ const opt = (v, max) => (v == null || v === '' ? undefined : str(v, max));
 // Ids also become keys of plain objects (rows per part, colours per yarn row …): names that
 // objects already have (__proto__, constructor, toString …) are never accepted.
 const RESERVED = (v) => v === '__proto__' || Object.prototype.hasOwnProperty.call(Object.prototype, v);
-const idOk = (v) => typeof v === 'string' && /^[\w.:\-]{1,120}$/.test(v) && !RESERVED(v);
+// Colour roles are slugs of Norwegian colour names («grøn», «blå»), so æøåéü are allowed too.
+const idOk = (v) => typeof v === 'string' && /^[\w.:\-æøåéüÆØÅÉÜ]{1,120}$/.test(v) && !RESERVED(v);
 const id = (v) => (idOk(v) ? v : null);
 const nr = (v, d = 0) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d);
 const bool = (v) => (typeof v === 'boolean' ? v : undefined);
@@ -175,7 +176,7 @@ export const clean = {
     textSize: oneOf(s.textSize, ['normal', 'stor', 'ekstra'], 'normal'), seasonal: s.seasonal !== false,
     techniquesSeeded: !!s.techniquesSeeded, backupPdfs: !!s.backupPdfs,
     lastAtelier: s.lastAtelier === 'strikk' ? 'strikk' : 'perler', showBoth: s.showBoth === true,
-    dismissed: (Array.isArray(s.dismissed) ? s.dismissed : []).filter((x) => ['start-perler', 'start-strikk', 'install'].includes(x)),
+    dismissed: (Array.isArray(s.dismissed) ? s.dismissed : []).filter((x) => ['install'].includes(x)),
     colourChoices: Object.fromEntries(Object.entries(s.colourChoices && typeof s.colourChoices === 'object' ? s.colourChoices : {}).filter(([k, v]) => typeof k === 'string' && k.length <= 80 && !RESERVED(k) && idOk(v)).slice(0, 300)),
   }),
 };

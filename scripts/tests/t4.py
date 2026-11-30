@@ -31,7 +31,7 @@ async def main():
         print('use-mine visible (no beads):', await pg.locator('text=Bruk det eg har').count())
         await pg.goto(U+'#/recipes/hp-prestekrage'); await pg.wait_for_selector('.recipe-detail'); print('ready line (no beads):', await pg.locator('.ready-line').count())
         await pg.click('button:has-text("+ Ny")') if False else None
-        await pg.goto(U+'#/recipes'); await pg.click('button:has-text("+ Ny")'); await pg.click('dialog a.choose-option'); await pg.wait_for_selector('.editor'); print('type-in ->', await pg.evaluate('location.hash'))
+        await pg.goto(U+'#/recipes'); await pg.click('button:has-text("+ Ny")'); await pg.click('dialog .choose-option:has-text("Skriv inn sjølv")'); await pg.wait_for_selector('.editor'); print('type-in ->', await pg.evaluate('location.hash'))
         # beads with presets
         await pg.goto(U+'#/beads'); await pg.wait_for_selector('.tube'); await pg.locator('.tube').nth(0).click()
         print('presets:', await pg.locator('dialog .preset').count())

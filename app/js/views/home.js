@@ -8,7 +8,6 @@ import { editEntry, sortedEntries, entryHref, plateNo, mountedPhoto, shortDate, 
 import { ensureSnapshot, progressOf } from '../model.js';
 import { photoImg } from '../photos.js';
 import { seasonSprig } from '../seasons.js';
-import { isTechnique } from '../techniques.js';
 
 const THUMBS = 3; // smaller plates under the featured entry
 
@@ -70,36 +69,7 @@ function thumb(e, no) {
     h('span', { class: 'caption' }, `${t().no} ${no}${e.title ? ' · ' + e.title : ''}`));
 }
 
-// ---------- first steps and install hint ----------
-
-/** Steps that tick themselves off from what is in the app. Hidden when done or dismissed. */
-function startCard(room, { recipes, projects, beads, yarns, needles, settings }, rerender) {
-  const key = `start-${room}`;
-  if ((settings.dismissed || []).includes(key)) return null;
-  const backup = !!settings.lastExport;
-  const steps = room === 'strikk'
-    ? [
-        ['Legg inn garnet du har', '#/garn', yarns.length > 0],
-        ['Legg inn pinnane dine', '#/garn', needles.length > 0],
-        ['Legg til eit mønster', '#/recipes', recipes.length > 0],
-        ['Ta ein tryggleikskopi', '#/settings', backup],
-      ]
-    : [
-        ['Registrer perlene dine', '#/beads', beads.length > 0],
-        ['Legg til oppskrifter', '#/recipes', recipes.some((r) => !isTechnique(r))],
-        ['Start eit prosjekt', '#/plan', projects.length > 0],
-        ['Ta ein tryggleikskopi', '#/settings', backup],
-      ];
-  if (steps.every((x) => x[2])) return null;
-  const hide = async () => { await saveSettings({ dismissed: [...(settings.dismissed || []), key] }); rerender(); };
-  return h('section', { class: 'start-card', 'aria-label': 'Kom i gang' },
-    h('div', { class: 'title-row' }, h('h2', {}, 'Kom i gang'), h('button', { class: 'link small', onclick: hide }, 'Skjul')),
-    h('ol', { class: 'start-steps' }, steps.map(([label, href, done]) =>
-      h('li', { class: done ? 'done' : '' },
-        h('span', { class: 'start-mark', 'aria-hidden': 'true' }, done ? '✓' : ''),
-        done ? h('span', {}, label, h('span', { class: 'visually-hidden' }, ' (gjort)')) : h('a', { href }, label)))),
-    h('p', { class: 'small muted' }, 'Ingenting av dette må gjerast no – appen fungerer utan.'));
-}
+// ---------- install hint ----------
 
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -175,7 +145,6 @@ export async function render(root) {
 
     activeCard(active, entries),
 
-    startCard(room, { recipes, projects, beads: tubes, yarns, needles, settings }, () => render(root)),
 
     h('section', { class: 'journal-preview' },
       h('div', { class: 'title-row' },

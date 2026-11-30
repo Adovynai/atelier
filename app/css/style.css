@@ -823,19 +823,14 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 .confirm-sheet .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
 .confirm-sheet .sheet-actions button { min-width: 7.5rem; }
 
-/* Home: first steps and install hint */
+/* Home: install hint */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.start-card, .install-card {
+.install-card {
   margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
 }
-.start-card .title-row h2, .install-card .title-row h2 { margin: 0; font-size: 1.2rem; }
+.install-card .title-row h2 { margin: 0; font-size: 1.2rem; }
 .install-card { border-style: dashed; border-color: var(--sepia); background: var(--warn-bg); }
 .install-card p { margin: 6px 0; }
-.start-steps { list-style: none; padding: 0; margin: 8px 0; }
-.start-steps li { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-.start-steps li.done { color: var(--muted, #777); }
-.start-mark { width: 22px; height: 22px; flex: none; border: 1.5px solid var(--ink); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
-.start-steps li.done .start-mark { background: var(--ink); color: var(--accent-ink); }
 
 /* Recipe page: one primary action, helpers in a row, rare choices as links */
 .recipe-actions a.button.video { background: var(--card); border-color: var(--ink); color: var(--ink); margin: 0; }
@@ -844,7 +839,6 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 .recipe-more a { color: var(--accent); font-weight: 700; }
 /* Tabs size to their words so «Handleliste» is never cut on a narrow phone. */
 .segmented a { flex: 1 1 auto; white-space: nowrap; }
-.start-steps a { color: var(--accent); font-weight: 700; text-decoration: none; }
 .save-state { margin: 6px 0 0; color: var(--danger); font-size: .9rem; min-height: 0; }
 .save-state:empty { display: none; }
 .error-card h1 { font-size: 1.5rem; }

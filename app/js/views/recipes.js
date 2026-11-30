@@ -12,7 +12,8 @@ import { mountedPhoto, sortedEntries } from './journal.js';
 import { renderEditor } from './recipe-edit.js';
 import { isTechnique } from '../techniques.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb, firstPage } from '../attachments.js';
-import { readImportFile } from '../backup.js';
+import { importSheet } from '../knit-import.js';
+import { BEAD_PROMPT, beadPlanFromText } from '../bead-import.js';
 import { confirmBundle } from './settings.js';
 
 export const RECIPE_LEVELS = { '': '–', beginner: 'Nybyrjar', intermediate: 'Middels', advanced: 'Avansert' };
@@ -43,41 +44,37 @@ export function textSizeButton(current) {
   return btn;
 }
 
-// ---------- «+ Ny»: recipes from a file (usual) or typed in ----------
+// ---------- «+ Ny»: recipes from a file or pasted text (usual) or typed in ----------
 
 /**
- * Only recipe files are accepted here; a backup is refused with a pointer to
- * Innstillinger, so adding recipes can never replace her data by mistake.
- * The file picker is a <label>, so it opens directly from her tap (needed on iPhone).
+ * Same sheet as «+ Nytt mønster» in strikkestugu: from a file (a recipe pack or a file made by
+ * ChatGPT/Claude), pasted text, or typed in – with «Korleis lagar eg fila?» and the instruction to copy.
+ * A backup is refused with a pointer to Innstillingar, so adding recipes can never replace her data.
  */
 export function newRecipeSheet(onImported) {
-  const dlg = h('dialog', { class: 'sheet' });
-  const close = () => { dlg.close(); dlg.remove(); };
-  const fileIn = h('input', { type: 'file', accept: '.json,application/json', class: 'hidden' });
-  fileIn.addEventListener('change', async () => {
-    const f = fileIn.files[0];
-    close();
-    if (!f) return;
-    try {
-      const plan = await readImportFile(f);
-      if (plan.kind !== 'bundle') { await alertDialog('Dette er ein tryggleikskopi, ikkje oppskrifter. Tryggleikskopiar blir henta fram under Innstillingar.'); return; }
-      if (!await confirmBundle(plan)) return;
-      await plan.apply();
-      toast(`${plan.summary.added.length + plan.summary.updated.length} oppskrifter lagde til eller oppdaterte.`);
-      onImported?.();
-    } catch (err) { await alertDialog('Oppskriftene vart ikkje lagde til, og ingenting er endra.\n\n' + errText(err)); }
+  const finish = async (plan) => {
+    if (!await confirmBundle(plan)) return;
+    await plan.apply();
+    const n = plan.summary.added.length + plan.summary.updated.length;
+    if (plan.ids?.length === 1) { toast('Oppskrifta er lagd inn. Legg ved PDF-en nedst på sida.'); location.hash = `#/recipes/${plan.ids[0]}`; }
+    else { toast(`${n} ${n === 1 ? 'oppskrift' : 'oppskrifter'} lagde til eller oppdaterte.`); onImported?.(); }
+  };
+  importSheet({
+    title: 'Ny oppskrift',
+    fileHint: 'Ei oppskriftspakke, eller ei oppskrift gjort om til JSON (.json)',
+    pasteHint: 'Lim inn heile svaret – appen finn JSON-en sjølv.',
+    manualLabel: 'Skriv inn sjølv', manualHint: 'Namn, bilete, fargar og delar',
+    onManual: () => { location.hash = '#/recipes/ny'; },
+    prompt: BEAD_PROMPT,
+    promptHint: 'Opne ChatGPT eller Claude, last opp oppskrifts-PDF-en (eller bilete av sidene), lim inn instruksjonen og send. Lagre svaret som fil, eller kopier det og vel «Lim inn tekst». Legg ved PDF-en på oppskriftssida etterpå – har fleire oppskrifter same PDF, blir dei kopla saman.',
+    accept: '.json,application/json,text/plain,.txt,.zip,application/zip',
+    onFile: async (f) => {
+      const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+      if (head[0] === 0x50 && head[1] === 0x4b) throw new Error('Dette er ein tryggleikskopi, ikkje oppskrifter. Tryggleikskopiar blir henta fram under Innstillingar.');
+      await finish(await beadPlanFromText(await f.text()));
+    },
+    onText: async (text) => finish(await beadPlanFromText(text)),
   });
-  dlg.append(h('div', { class: 'form choose' },
-    h('h2', {}, 'Ny oppskrift'),
-    h('div', { class: 'choose-list stack' },
-      h('label', { class: 'choose-option' }, fileIn,
-        h('strong', {}, 'Legg til oppskrifter frå fil'), h('span', { class: 'muted small' }, 'Oppskrifter du har fått som fil (.json)')),
-      h('a', { class: 'choose-option', href: '#/recipes/ny', onclick: (e) => { e.preventDefault(); close(); location.hash = '#/recipes/ny'; } },
-        h('strong', {}, 'Skriv inn sjølv'), h('span', { class: 'muted small' }, 'Namn, bilete, fargar og delar'))),
-    h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: close }, 'Avbryt'))));
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-  document.body.append(dlg);
-  dlg.showModal();
 }
 
 // ---------- Personal-notes search ----------
@@ -175,7 +172,7 @@ async function renderList(root, initialQuery = '') {
       mount(list,
         favs.length ? h('section', { class: 'recipe-group' }, h('h2', {}, '★ Favoritter'), favs.map((r) => card(r))) : null,
         recent.length ? h('p', { class: 'recent-row small' }, 'Sist opna: ', recent.map((r, i) => [i ? ' · ' : '', h('a', { href: recipeHref(r) }, r.name)])) : null,
-        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter enno. Trykk «+ Ny» for å legge til oppskrifter frå fil eller skrive inn ein sjølv.'),
+        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter enno. Trykk «+ Ny» → «Hent frå fil» for ei oppskriftspakke eller ei oppskrift du har fått laga om til JSON, eller «Skriv inn sjølv».'),
         techniqueBook());
       return;
     }

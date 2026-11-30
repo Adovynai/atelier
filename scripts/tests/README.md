@@ -29,7 +29,7 @@ The script serves `app/` on http://localhost:8765 with caching turned off, copie
 | s6 | shopping list: per-project groups, inspiration unticked, ticking updates the library, recheck, tidy |
 | s7 | bead colour matching (Nynorsk/Bokmål, compounds, remembered choices) and «used» details in finished projects |
 | s8 | tidy-up (bought lines, empty yarn, empty loose beads), Strikkeboka and the combined book |
-| s9 | in-app confirm/alert, «Kom i gang», install hint, quiet readiness with an empty library, recipe actions |
+| s9 | in-app confirm/alert, install hint, quiet readiness with an empty library, recipe actions |
 | s10 | backups: lossless round trip of every store (long texts, many counters, photos, PDFs), «Fekk du lagra fila?», damaged files rejected without touching data, gap warnings, PDFs kept, empty backup, safety copy |
 | s11 | service worker on a temporary copy (`?sw=1`): offline start, update waits while a sheet is open, switches at a safe moment or next start, only `atelier-*` caches removed |
 | s12 | needle types/lengths, yarn per colour and dye lot, shared stock, unsure yarn names, size runs, room rules for single records, reserved ids, unsafe frozen links, counters, local date |

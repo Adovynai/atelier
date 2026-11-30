@@ -1,4 +1,4 @@
-# Usability round: in-app dialogs, «Kom i gang», install hint, quiet readiness with an empty library, recipe actions.
+# Usability round: in-app dialogs, install hint, quiet readiness with an empty library, recipe actions.
 import asyncio, os
 from playwright.async_api import async_playwright
 U='http://localhost:8765/'
@@ -11,20 +11,16 @@ async def main():
         pg = await ctx.new_page()
         native=[]; pg.on('dialog', lambda d: (native.append(d.message), asyncio.ensure_future(d.accept()))); pg.on('pageerror', lambda e: errors.append(str(e)))
 
-        # Home before anything: nothing ticked
-        await pg.goto(U+'#/'); await pg.wait_for_selector('.start-card')
-        print('done when empty:', await pg.locator('.start-steps li.done').count())
         # the recipe pack (native confirm, accepted by the handler above)
         await pg.goto(U+'#/settings'); await pg.wait_for_selector('text=Hent fram tryggleikskopi')
         await pg.set_input_files('input[type=file]', os.environ['REPO'] + '/private/henri-purnell-oppskrifter.json'); await pg.wait_for_timeout(1500)
-        # Home: install hint and first steps
-        await pg.goto(U+'#/'); await pg.wait_for_selector('.start-card')
+        # Home: install hint, no «Kom i gang»
+        await pg.goto(U+'#/'); await pg.wait_for_selector('.install-card')
+        print('kom i gang shown:', await pg.locator('.start-card').count())
         print('install card:', await pg.locator('.install-card h2').inner_text())
-        print('steps:', await pg.locator('.start-steps li').all_inner_texts())
-        print('done:', await pg.locator('.start-steps li.done').count())
         await pg.screenshot(path='/tmp/hd/s9-home.png', full_page=True)
         await pg.click('.install-card button:has-text("Skjul")'); await pg.wait_for_timeout(400)
-        await pg.reload(); await pg.wait_for_selector('.start-card')
+        await pg.reload(); await pg.wait_for_selector('.hero')
         print('install card after hide:', await pg.locator('.install-card').count())
 
         # Empty bead library: recipe page has no «Manglar noko», one primary action, and starting asks nothing about shopping
@@ -37,15 +33,9 @@ async def main():
         await pg.click('button:has-text("Byrj å lage")'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(900)
         print('shopping question with empty library:', await pg.locator('dialog[open]:has-text("handlelista")').count())
 
-        # Start card ticks itself off
-        await pg.goto(U+'#/'); await pg.wait_for_selector('.start-card')
-        print('done after project:', await pg.locator('.start-steps li.done').all_inner_texts())
-        await pg.click('.start-card button:has-text("Skjul")'); await pg.wait_for_timeout(400)
-        print('start card after hide:', await pg.locator('.start-card').count())
 
         # Knitting room: empty yarn/needle library → readiness card stays away
-        await pg.goto(U+'?rom=strikk#/'); await pg.wait_for_selector('.start-card')
-        print('knit steps:', await pg.locator('.start-steps li').all_inner_texts())
+        await pg.goto(U+'?rom=strikk#/'); await pg.wait_for_selector('.hero')
 
         # In-app confirm: clear verbs, danger style, cancel resolves false; alert resolves
         await pg.evaluate('window.__inAppDialogs = true')

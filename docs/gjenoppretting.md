@@ -31,6 +31,6 @@ PDF-ane som er lagde ved oppskriftene, ligg berre på telefonen. Dei er ikkje me
 Dagbok → «Herbarium» lagar ei utskriftsvenleg samling (A4). «Lagre som fil» gjev éi HTML-fil med bileta inni, som kan opnast og skrivast ut i kva nettlesar som helst – òg utan appen. Ho er ein ekstra kopi av dagboka, men kan ikkje hentast inn att.
 
 ## 8. Oppskriftspakkar
-Oppskrifter frå kjøpte mønster kjem som ei JSON-fil («oppskriftspakke») og blir lagde til via Oppskrifter → **+ Ny** → «Legg til oppskrifter frå fil». Kjem det ein ny versjon av pakken, blir berre oppskrifter du **ikkje** har endra sjølv, oppdaterte. Dei eigne notata dine blir aldri rørte.
+Oppskrifter frå kjøpte mønster kjem som ei JSON-fil («oppskriftspakke») og blir lagde til via Oppskrifter → **+ Ny** → «Hent frå fil». Kjem det ein ny versjon av pakken, blir berre oppskrifter du **ikkje** har endra sjølv, oppdaterte. Dei eigne notata dine blir aldri rørte.
 
 Oppskriftspakkar frå kjøpte mønster er berre til personleg bruk – ikkje del dei eller legg dei ut på nett.

@@ -60,7 +60,10 @@ SAN = r'''async () => {
   const { cleanStores } = await import('./js/sanitize.js');
   const { data } = cleanStores({ journal: [{ id: '__proto__', title: 'x' }, { id: 'constructor', title: 'y' }, { id: 'ok-1', title: 'z' }],
     projects: [{ id: 'p', kind: 'knit', rows: { toString: 4, s1: 3 }, colours: { constructor: 'k1' }, snapshot: { sections: 'nope' } }] });
-  return { journal: data.journal.map((j) => j.id), rows: Object.keys(data.projects[0].rows), colours: Object.keys(data.projects[0].colours), sections: data.projects[0].snapshot.sections };
+  const r2 = cleanStores({ recipes: [{ id: 'r', name: 'x', materials: [{ role: 'grøn', label: 'grøn' }], components: [{ id: 'k', name: 'K', roles: ['grøn', 'blå'] }] }],
+    projects: [{ id: 'q', name: 'p', assignments: { 'grøn': 'b-1', 'blå': 'b-2' } }] }).data;
+  return { journal: data.journal.map((j) => j.id), rows: Object.keys(data.projects[0].rows), colours: Object.keys(data.projects[0].colours), sections: data.projects[0].snapshot.sections,
+    roles: r2.recipes[0].components[0].roles, assign: Object.keys(r2.projects[0].assignments) };
 }'''
 
 async def main():
@@ -88,7 +91,7 @@ async def main():
         rooms = await pg.evaluate(ROOMS); print('rooms:', rooms)
         if not (rooms['getFromOtherRoom'] and rooms['stillThere'] and rooms['room'] == 'perler' and rooms['newInStrikk'] == 'strikk'): errors.append(f'rooms {rooms}')
         san = await pg.evaluate(SAN); print('sanitize:', san)
-        if san['journal'] != ['ok-1'] or san['rows'] != ['s1'] or san['colours'] or san['sections'] != []: errors.append(f'sanitize {san}')
+        if san['journal'] != ['ok-1'] or san['rows'] != ['s1'] or san['colours'] or san['sections'] != [] or san['roles'] != ['grøn', 'blå'] or san['assign'] != ['grøn', 'blå']: errors.append(f'sanitize {san}')
 
         # A frozen record with a javascript: link renders no link
         await pg.evaluate('''async () => { const { db } = await import('./js/db.js'); await db.put('projects', { id: 'pf', kind: 'knit', atelier: 'strikk', name: 'Ferdig', status: 'done', snapshot: { sizes: [], yarns: [], needles: [], sections: [] },

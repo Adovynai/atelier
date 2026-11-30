@@ -66,9 +66,9 @@ Reglar:
 // ---------- reading ----------
 
 /** The JSON in a file or a chat answer: tolerates ```json fences and text around it. */
-export function extractJson(text) {
+export function extractJson(text, max = 3_000_000) {
   // A pattern or a yarn label is a few kilobytes; anything near this is the wrong file.
-  if (String(text || '').length > 3_000_000) throw new Error('Fila er altfor stor til å vere eit mønster eller ein garnbanderole.');
+  if (String(text || '').length > max) throw new Error('Fila er altfor stor til å vere eit mønster eller ein garnbanderole.');
   const s = String(text || '').replace(/^﻿/, '');
   try { return JSON.parse(s); } catch { /* look for the JSON inside */ }
   const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -196,15 +196,21 @@ export async function addYarnFromLabel({ yarn, colour }) {
 /**
  * «+ Nytt …» sheet: from a file, pasted text, or by hand – with the instruction for ChatGPT/Claude to copy.
  * onText(text) does the import and should throw with a readable message on failure.
+ * onFile(file), if given, takes over files (e.g. large recipe packs, or a backup to refuse).
  */
-export function importSheet({ title, fileHint, pasteHint, manualLabel, manualHint, onManual, prompt, promptHint, onText }) {
+export function importSheet({ title, fileHint, pasteHint, manualLabel, manualHint, onManual, prompt, promptHint, onText, onFile = null, accept = '.json,application/json,text/plain,.txt' }) {
   const dlg = h('dialog', { class: 'sheet' });
   const close = () => { dlg.close(); dlg.remove(); };
   const run = async (text) => {
     try { await onText(text); } catch (err) { await alertDialog('Ingenting vart lagt til.\n\n' + errText(err)); }
   };
-  const fileIn = h('input', { type: 'file', accept: '.json,application/json,text/plain,.txt', class: 'hidden' });
-  fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; close(); if (!f) return; if (f.size > 3_000_000) { await alertDialog('Ingenting vart lagt til.\n\nFila er altfor stor til å vere eit mønster eller ein garnbanderole.'); return; } run(await f.text()); });
+  const fileIn = h('input', { type: 'file', accept, class: 'hidden' });
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files[0]; close(); if (!f) return;
+    if (onFile) { try { await onFile(f); } catch (err) { await alertDialog('Ingenting vart lagt til.\n\n' + errText(err)); } return; }
+    if (f.size > 3_000_000) { await alertDialog('Ingenting vart lagt til.\n\nFila er altfor stor til å vere eit mønster eller ein garnbanderole.'); return; }
+    run(await f.text());
+  });
   const paste = async () => {
     close();
     const v = await formDialog({ title: 'Lim inn', intro: pasteHint, fields: [{ name: 'text', label: 'Svaret frå ChatGPT eller Claude', type: 'textarea', rows: 8, placeholder: '{ … }' }], submitLabel: 'Legg til' });

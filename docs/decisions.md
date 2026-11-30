@@ -168,7 +168,7 @@
 
 ## Brukarvennlegheit – 29.11
 - Tomt bibliotek gir ikkje «Manglar noko»: perler blir berre jamførte når det finst perler i biblioteket, garn berre når det finst garn, pinnar berre når det finst pinnar (same regel som for tråd og utstyr frå før). Då kjem heller ikkje handleliste-spørsmålet når ho startar eit prosjekt før ho har registrert noko.
-- «Kom i gang» på framsida i kvart rom: fire steg som kryssar seg av sjølv (perler/oppskrift/prosjekt/tryggleikskopi og garn/pinnar/mønster/tryggleikskopi). Forsvinn når alt er gjort, eller med «Skjul» (innstillinga `dismissed`).
+- ~~«Kom i gang» på framsida~~ – fjerna 30.11 (Mathieu: forstyrrande; han legg inn oppskrifter og utstyr før gåva blir gitt).
 - «Legg appen på heimeskjermen» når appen er opna i nettlesaren: eiga forklaring for iPhone (Del → «Legg til på Hjem-skjerm», med åtvaring om at data i Safari ikkje blir med over) og Android (Chrome-menyen, eller ein «Installer»-knapp når Chrome tilbyr det). Kan skjulast.
 - Alle stadfestingar og meldingar er appens eigne ark i staden for nettlesarens boksar, med tydelege verb («Slett»/«Behald», «Fjern»/«Behald»); slett-knappen er raud. (`confirmDialog`, `alertDialog` i `ui.js`. Under automatiske testar fell dei tilbake til nettlesarens boksar.)
 - Oppskrift- og mønstersida: «Byrj å lage/strikke» er den einaste store knappen. «Finn perlene» og «▶ Sjå videoen» står i ei rad under; «Lagre til inspirasjon» og «Prøv i arbeidsmodus utan prosjekt» er små lenkjer.
@@ -230,3 +230,10 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Appen prøver no ved oppstart om Blob kan lagrast. Kan han ikkje det, blir bilete og PDF-ar lagra som rådata (`blobData`, `blobType`) og gjort om til Blob ved kvar lesing, så resten av appen ser det same. Skriving med Blob går då i to steg (kall blir noterte, Blob lesne til bytes, kalla spelte av i ein ekte transaksjon). Vanleg Safari frå heimeskjermen lagrar Blob som før.
 - Feilmeldingar tåler at WebKit avviser med `null` (`errText`), og den eigentlege IndexedDB-feilen blir vist.
 - «Sjekk telefonen» seier frå om rådata-lagring. Test `s14` køyrer appen som om Blob ikkje kan lagrast (`window.__noBlobs`). Kvar test har no 10 minutt før han blir stoppa.
+
+## «+ Ny oppskrift» i herbariet – 30.11
+- Same ark som «+ Nytt mønster» i strikkestugu: «Hent frå fil», «Lim inn tekst», «Skriv inn sjølv», og «Korleis lagar eg fila?» med instruksjon til ChatGPT/Claude (`BEAD_PROMPT` i `bead-import.js`) som kan kopierast.
+- Fila/teksten kan vere ei oppskriftspakke eller svaret frå ChatGPT/Claude (éi oppskrift, ei liste eller `{ recipes }`, med eller utan tekst og ```-blokker rundt). Svaret blir gjort om til ei pakke og går same veg som pakkar: same kontroll, same oppsummering før noko blir lagra, og eigne endringar blir aldri overskrivne. Éi oppskrift opnar oppskriftssida.
+- Instruksjonen ber om nynorsk, korte steg med sidetal, fargar med gram per blome, utstyr med type og tjukkleik, teknikk-id-ar frå Teknikkheftet og PDF-filnamnet (`sourceFile`), så ein PDF lagd ved éi oppskrift kan koplast til dei andre frå same fil.
+- Strikkemønster, garnbanderolar og tryggleikskopiar blir avviste med forklaring.
+- Feil funnen undervegs: fargeroller med æ/ø/å (t.d. «grøn», «blå») vart forkasta av reinsinga – rollene på delane forsvann ved import, og perleval i prosjekt for slike fargar forsvann ved gjenoppretting. Id-ar godtek no æøåéü.
