@@ -20,31 +20,34 @@ function knitShortages(body, sizeIndex, lib, colours = {}) {
     if (x.ok === true) continue;
     const name = x.yarn ? [x.yarn.brand, x.yarn.name].filter(Boolean).join(' ') : x.row.yarnName || x.row.label || 'Garn';
     // The colour: the one chosen for the project, or the only colour of this yarn on the shelf.
-    const shelf = x.yarn ? lib.stock.filter((k) => k.yarnId === x.yarn.id) : [];
+    const shelf = x.yarn ? lib.stock.filter((k) => k.yarnId === x.yarn.id && (k.grams || 0) > 0) : [];
     const only = !x.picked && new Set(shelf.map((k) => `${k.colourName}|${k.colourCode}`)).size === 1 ? shelf[0] : null;
     const col = x.picked || only;
     const colour = col ? [col.colourName, col.colourCode].filter(Boolean).join(' ') : '';
     const lots = x.picked ? [x.picked.lot].filter(Boolean) : [...new Set((only ? shelf : []).map((k) => k.lot).filter(Boolean))];
     let grams = null, balls = null;
     if (x.need != null) {
-      grams = Math.max(0, x.need - (x.yarn ? x.have : 0));
+      // Rows sharing a colour are covered by one line for what they need together.
+      grams = Math.max(0, (x.total ?? x.need) - (x.yarn ? x.have : 0));
       if (x.yarn?.ballGrams) { balls = Math.ceil(grams / x.yarn.ballGrams - 1e-9); grams = balls * x.yarn.ballGrams; }
     } else if (!x.yarn && x.row.unit === 'nøste') balls = Math.ceil(knit.forSize(x.row.amounts, sizeIndex) || 0) || null;
     else if (!x.yarn) grams = knit.forSize(x.row.amounts, sizeIndex) || null;
     const amount = [grams ? `${fmt(grams)} g` : '', balls ? `${balls} nøste` : ''].filter(Boolean).join(' / ');
     const text = `${name}${colour ? `, ${colour}` : ''}${x.row.label && !colour ? ` (${x.row.label})` : ''}${amount ? ` – ${x.yarn ? `${amount} til` : amount}` : ''}`;
-    const detail = lots.length === 1 ? `helst parti ${lots[0]}` : x.ok === null ? 'bør sjekkast – mengda er oppgitt i nøste' : '';
+    const detail = [lots.length === 1 ? `helst parti ${lots[0]}` : '', x.ok === null ? `bør sjekkast${x.note ? ` – ${x.note}` : x.need == null ? ' – mengda er oppgitt i nøste' : ''}` : ''].filter(Boolean).join(', ');
+    if (x.ok === null && !grams && !balls) continue; // enough of it, only the details need a look
     out.push({
-      kind: 'yarn', key: `yarn:${x.yarn?.id || (x.row.yarnName || '').toLowerCase()}:${x.picked?.id || x.row.id}`,
+      kind: 'yarn', key: `yarn:${x.yarn?.id || (x.row.yarnName || '').toLowerCase()}:${col ? `${col.colourCode}|${col.colourName}`.toLowerCase() : x.row.id}`,
       text, detail, ticked: x.ok === false,
       data: { yarnId: x.yarn?.id || null, yarnName: x.row.yarnName || '', stockId: x.picked?.id || null, colourName: col?.colourName || '', colourCode: col?.colourCode || '', lot: lots.length === 1 ? lots[0] : '', grams, balls },
     });
   }
   for (const x of rd.needles) {
-    if (x.ok) continue;
+    if (x.ok === true) continue;
     out.push({
-      kind: 'needle', key: `needle:${x.row.mm}:${x.row.cm || ''}`,
-      text: `${x.row.label || 'Pinne'} ${fmt(x.row.mm, 2)} mm${x.row.cm ? `, ${fmt(x.row.cm)} cm` : ''}`, ticked: true,
+      kind: 'needle', key: `needle:${x.kind || ''}:${x.row.mm}:${x.row.cm || ''}`,
+      text: `${x.row.label || 'Pinne'} ${fmt(x.row.mm, 2)} mm${x.row.cm ? `, ${fmt(x.row.cm)} cm` : ''}`, ticked: x.ok === false,
+      detail: x.ok === null ? `bør sjekkast – ${x.note}` : '',
       data: { mm: x.row.mm, cm: x.row.cm || null, label: x.row.label || '' },
     });
   }
@@ -94,7 +97,9 @@ export async function offerShortages(candidates, { projectId = null, inspiration
   const lines = await db.all('shopping');
   const group = projectId ? `p:${projectId}` : inspirationId ? `i:${inspirationId}` : 'other';
   const have = new Set(lines.filter((l) => !l.done && groupOf(l) === group).map((l) => l.key || l.text.toLowerCase()));
-  const fresh = candidates.filter((c) => !have.has(c.key));
+  // One line per thing: candidates with the same key (the same needle twice, two rows of one colour) merge.
+  const seen = new Set();
+  const fresh = candidates.filter((c) => !have.has(c.key) && !seen.has(c.key) && seen.add(c.key));
   if (!fresh.length) return 0;
   const v = await formDialog({
     title: title || 'Manglar du noko?',
@@ -140,10 +145,16 @@ export async function recheck({ projectId = null, inspirationId = null }) {
   else if (inspirationId) { const i = await db.get('inspiration', inspirationId); cands = i?.recipeId ? await shortagesForRecipe(await db.get('recipes', i.recipeId)) : []; }
   const keys = new Set(cands.map((c) => c.key));
   const group = projectId ? `p:${projectId}` : `i:${inspirationId}`;
-  let removed = 0;
-  for (const l of (await db.all('shopping')).filter((x) => !x.done && x.key && groupOf(x) === group && !keys.has(x.key))) { await db.del('shopping', l.id); removed++; }
+  let removed = 0, updated = 0;
+  const open = (await db.all('shopping')).filter((x) => !x.done && x.key && groupOf(x) === group);
+  for (const l of open.filter((x) => !keys.has(x.key))) { await db.del('shopping', l.id); removed++; }
+  // Lines that are still needed get today's amounts (the lines are made by the app, not typed by her).
+  for (const l of open.filter((x) => keys.has(x.key))) {
+    const c = cands.find((x) => x.key === l.key);
+    if (c.text !== l.text || JSON.stringify(c.data || {}) !== JSON.stringify(l.data || {})) { await db.put('shopping', { ...l, text: c.text, data: c.data }); updated++; }
+  }
   const added = await offerShortages(cands, { projectId, inspirationId, ticked: !!projectId, title: 'Sjekk på nytt' });
-  if (!added) toast(removed ? `${removed} ting er dekte no og fjerna.` : cands.length ? 'Ingenting nytt.' : 'Ingen kjende manglar.');
+  if (!added) toast([removed ? `${removed} ting er dekte no og fjerna.` : '', updated ? `${updated} ${updated === 1 ? 'mengd er' : 'mengder er'} oppdatert.` : ''].filter(Boolean).join(' ') || (cands.length ? 'Ingenting nytt.' : 'Ingen kjende manglar.'));
 }
 
 /** When a project is finished or deleted, or an inspiration entry deleted: tidy its unbought lines. */

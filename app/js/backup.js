@@ -1,6 +1,6 @@
 // Backups (ZIP: data.json + photos as .jpg files), restore, recipe bundles,
 // and a downloadable copy of the app itself.
-import { db, STORES, SCHEMA_VERSION } from './db.js';
+import { db, STORES, SCHEMA_VERSION, atelierOf } from './db.js';
 import { makeZip, readZip } from './zip.js';
 import { cleanStores, clean, photoBlobFromDataUrl, upgradeLegacyBackup } from './sanitize.js';
 import { saveSettings } from './store.js';
@@ -25,25 +25,31 @@ function download(blob, name) {
  * attached again from the original files, so they are left out unless asked for.
  * Their metadata and recipe links are always kept; re-attaching the same file
  * restores every link.
+ *
+ * Everything is read in one transaction, so the copy is a consistent picture.
+ * The browser can't tell whether the file was actually saved, so this does not
+ * record the backup as taken: call markBackupSaved() once she confirms.
  */
 export async function exportBackup({ includePdfs = false } = {}) {
+  const snap = await db.snapshot(STORES); // both rooms
   const data = {};
-  for (const s of DATA_STORES) data[s] = await db.allRaw(s); // both rooms
-  const photos = await db.all('photos');
-  const atts = await db.all('attachments');
+  for (const s of DATA_STORES) data[s] = snap[s];
   const files = [];
   const index = [];
-  for (const p of photos) {
+  for (const p of snap.photos) {
+    if (!(p.blob instanceof Blob)) continue;
     const name = `bilder/${p.id}.${ext(p.blob.type)}`;
     files.push({ name, data: new Uint8Array(await p.blob.arrayBuffer()) });
     index.push({ id: p.id, file: name, type: p.blob.type || 'image/jpeg', createdAt: p.createdAt });
   }
   data.attachments = [];
-  for (const a of atts) {
+  let pdfCount = 0;
+  for (const a of snap.attachments) {
     const { blob, ...meta } = a;
     if (includePdfs && blob) {
       meta.file = `vedlegg/${a.id}.pdf`;
       files.push({ name: meta.file, data: new Uint8Array(await blob.arrayBuffer()) });
+      pdfCount++;
     }
     data.attachments.push(meta);
   }
@@ -51,10 +57,14 @@ export async function exportBackup({ includePdfs = false } = {}) {
   const manifest = { app: 'beadwork', kind: 'backup', schemaVersion: SCHEMA_VERSION, exportedAt, data, photos: index, pdfsIncluded: !!includePdfs };
   files.unshift({ name: 'data.json', data: JSON.stringify(manifest) });
   files.push({ name: 'LES-MEG.txt', data: "Tryggleikskopi frå L'atelier de Bia.\nHent fram i appen: Innstillingar → «Hent fram tryggleikskopi …».\nBileta ligg i mappa «bilder» og kan opnast utan appen.\n" });
-  download(makeZip(files), `atelier-sikkerhetskopi-${exportedAt.slice(0, 10)}.zip`);
-  await saveSettings({ lastExport: Date.now() });
-  return { photos: photos.length, pdfs: includePdfs ? atts.filter((a) => a.blob).length : 0 };
+  const zip = makeZip(files);
+  files.length = 0; // let the copies go before the download holds the blob
+  download(zip, `atelier-sikkerhetskopi-${exportedAt.slice(0, 10)}.zip`);
+  return { photos: index.length, pdfs: pdfCount, pdfsLeftOut: includePdfs ? 0 : snap.attachments.filter((a) => a.blob).length, bytes: zip.size };
 }
+
+/** She has said the file is saved: the reminder can rest. */
+export const markBackupSaved = () => saveSettings({ lastExport: Date.now() });
 
 // ---------- Reading a file ----------
 
@@ -74,41 +84,82 @@ export async function readImportFile(file) {
   return planLegacyBackup(json);
 }
 
+const PHOTO_ID = /^[\w.:\-]{1,120}$/;
+const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
 function planBackupFromZip(buf) {
   const files = readZip(buf);
+  if (files.bad.includes('data.json')) throw new Error('Tryggleikskopien er skadd (data.json stemmer ikkje).');
   const manifestBytes = files.get('data.json');
   if (!manifestBytes) throw new Error('Tryggleikskopien manglar data.json.');
-  const json = JSON.parse(new TextDecoder().decode(manifestBytes));
-  if (json.app !== 'beadwork' || json.kind !== 'backup') throw new Error('Fila er ikkje ein tryggleikskopi frå appen.');
+  let json;
+  try { json = JSON.parse(new TextDecoder().decode(manifestBytes)); } catch { throw new Error('Tryggleikskopien er skadd (data.json kan ikkje lesast).'); }
+  if (!json || json.app !== 'beadwork' || json.kind !== 'backup') throw new Error('Fila er ikkje ein tryggleikskopi frå appen.');
   if ((json.schemaVersion || 0) > SCHEMA_VERSION) throw new Error('Tryggleikskopien er laga av ein nyare versjon av appen. Oppdater appen først.');
+  checkStructure(json.data);
   const photos = [];
-  for (const p of json.photos || []) {
-    const data = files.get(p.file);
-    if (!data || !/^image\/(jpeg|png|webp)$/.test(p.type || 'image/jpeg') || !/^[\w.:\-]{1,120}$/.test(p.id)) continue;
-    photos.push({ id: p.id, blob: new Blob([data.slice()], { type: p.type || 'image/jpeg' }), createdAt: p.createdAt });
+  for (const p of Array.isArray(json.photos) ? json.photos : []) {
+    const data = p && typeof p.file === 'string' ? files.get(p.file) : null;
+    if (!data || !/^image\/(jpeg|png|webp)$/.test(p.type || 'image/jpeg') || !PHOTO_ID.test(p.id)) continue; // reported as missing below
+    photos.push({ id: p.id, blob: new Blob([data], { type: p.type || 'image/jpeg' }), createdAt: p.createdAt });
   }
   // PDFs included in the ZIP (optional); entries without a file are restored as links waiting for the PDF.
   const pdfs = new Map();
-  for (const a of json.data?.attachments || []) {
-    const bytes = typeof a.file === 'string' ? files.get(a.file) : null;
-    if (bytes && bytes[0] === 0x25 && bytes[1] === 0x50) pdfs.set(a.id, new Blob([bytes.slice()], { type: 'application/pdf' })); // "%P"
+  let pdfsBad = 0;
+  for (const a of json.data.attachments || []) {
+    if (!a || typeof a.file !== 'string') continue;
+    const bytes = files.get(a.file);
+    if (bytes && bytes[0] === 0x25 && bytes[1] === 0x50) pdfs.set(a.id, new Blob([bytes], { type: 'application/pdf' })); // "%P"
+    else pdfsBad++;
   }
-  return planRestore(json.data, photos, json.exportedAt, pdfs);
+  return planRestore(json.data, photos, json.exportedAt, pdfs, { pdfsBad });
+}
+
+/**
+ * A backup must have its data as an object of arrays. A missing or mistyped store is a
+ * damaged file, not an empty one: reject before anything is touched. Records that are not
+ * objects and duplicate ids also mean damage (the app can't produce either).
+ * Older backups simply lack the stores added later; that is fine.
+ */
+function checkStructure(data) {
+  const damaged = () => new Error('Tryggleikskopien er skadd eller ufullstendig.');
+  if (!isPlainObject(data)) throw damaged();
+  const known = STORES.filter((s) => s !== 'photos');
+  if (!['journal', 'recipes', 'projects', 'beads'].every((s) => Array.isArray(data[s]))) throw damaged();
+  for (const s of known) {
+    if (data[s] === undefined) continue;
+    if (!Array.isArray(data[s])) throw damaged();
+    const seen = new Set();
+    for (const r of data[s]) {
+      if (!isPlainObject(r)) throw damaged();
+      if (typeof r.id === 'string') { if (seen.has(r.id)) throw damaged(); seen.add(r.id); }
+    }
+  }
 }
 
 function planLegacyBackup(json) {
-  if (!json.data) throw new Error('Fila manglar innhald.');
+  if (!isPlainObject(json.data)) throw new Error('Fila manglar innhald.');
   const { data, photos } = upgradeLegacyBackup(json);
   return planRestore(data, photos, json.exportedAt);
 }
 
-function planRestore(rawData, photos, exportedAt, pdfs = new Map()) {
-  const { data, dropped } = cleanStores(rawData);
-  // Drop photo references that point nowhere.
+/** Photo ids that records point to. */
+function photoRefs(data) {
+  const refs = new Set();
+  const add = (v) => { if (typeof v === 'string' && v) refs.add(v); };
+  for (const j of data.journal || []) (j.photoIds || []).forEach(add);
+  for (const s of ['recipes', 'inspiration', 'yarns', 'yarnStock']) for (const r of data[s] || []) add(r.photoId);
+  return refs;
+}
+
+function planRestore(rawData, photos, exportedAt, pdfs = new Map(), damage = {}) {
+  const { data, dropped, cut } = cleanStores(rawData);
+  // Photo references that point nowhere are counted (to warn) and removed (no broken images).
   const photoIds = new Set(photos.map((p) => p.id));
+  const missing = [...photoRefs(data)].filter((id) => !photoIds.has(id));
   for (const j of data.journal) j.photoIds = j.photoIds.filter((id) => photoIds.has(id));
-  for (const r of data.recipes) if (r.photoId && !photoIds.has(r.photoId)) delete r.photoId;
-  for (const i of data.inspiration) if (i.photoId && !photoIds.has(i.photoId)) i.photoId = null;
+  for (const s of ['recipes', 'inspiration', 'yarns', 'yarnStock']) for (const r of data[s] || []) if (r.photoId && !photoIds.has(r.photoId)) r.photoId = s === 'recipes' ? undefined : null;
+  const total = DATA_STORES.filter((s) => s !== 'settings').reduce((n, s) => n + (data[s] || []).length, 0);
   const summary = {
     exportedAt,
     counts: {
@@ -117,18 +168,25 @@ function planRestore(rawData, photos, exportedAt, pdfs = new Map()) {
       'inspirasjonar': data.inspiration.length, 'garn': (data.yarns || []).length, 'pinnar': (data.needles || []).length, 'PDF-ar': pdfs.size,
     },
     pdfsMissing: data.attachments.filter((a) => !pdfs.has(a.id)).length,
-    dropped,
+    photosMissing: missing.length,
+    pdfsDamaged: damage.pdfsBad || 0,
+    dropped, cut, empty: total === 0,
   };
   return {
     kind: 'backup',
     summary,
     // Everything in one transaction: either the whole backup is restored, or nothing changes.
-    apply: () => db.tx(STORES, (st) => {
-      for (const s of STORES) st[s].clear();
-      for (const s of DATA_STORES) for (const rec of data[s] || []) st[s].put(rec);
-      for (const p of photos) st.photos.put({ id: p.id, blob: p.blob, createdAt: p.createdAt || Date.now() });
-      for (const a of data.attachments) st.attachments.put({ ...a, blob: pdfs.get(a.id) || null });
-    }),
+    // A PDF already on the phone is kept when the backup only has its link (a copy made without PDFs).
+    apply: async () => {
+      const existing = new Map((await db.allRaw('attachments')).filter((a) => a.blob).map((a) => [a.id, a.blob]));
+      await db.tx(STORES, (st) => {
+        for (const s of STORES) st[s].clear();
+        for (const s of DATA_STORES) for (const rec of data[s] || []) st[s].put(rec);
+        for (const p of photos) st.photos.put({ id: p.id, blob: p.blob, createdAt: p.createdAt || Date.now() });
+        for (const a of data.attachments) st.attachments.put({ ...a, blob: pdfs.get(a.id) || existing.get(a.id) || null });
+      }, { track: false });
+      return { pdfsWaiting: data.attachments.filter((a) => !pdfs.has(a.id) && !existing.has(a.id)).length };
+    },
   };
 }
 
@@ -151,10 +209,12 @@ async function planBundle(json) {
     incoming.push({ r: { ...r, origin: { bundleId, revision: r.revision }, editedByUser: false }, blob });
   }
   if (!incoming.length) throw new Error('Pakken inneheld ingen gyldige oppskrifter.');
+  if (new Set(incoming.map((x) => x.r.id)).size !== incoming.length) throw new Error('Pakken er skadd: same oppskrift står der to gonger.');
   const added = [], updated = [], unchanged = [], skipped = [];
   for (const x of incoming) {
-    const cur = await db.get('recipes', x.r.id);
+    const cur = await db.getRaw('recipes', x.r.id); // across rooms: an id taken in strikkestugu is never overwritten
     if (!cur) added.push(x);
+    else if (cur.kind === 'knit' || atelierOf(cur) !== 'perler' || (cur.kind === 'technique') !== (x.r.kind === 'technique')) skipped.push(x);
     else if (cur.editedByUser) skipped.push(x);
     else if ((cur.revision || 1) >= x.r.revision) unchanged.push(x);
     else updated.push({ ...x, cur });

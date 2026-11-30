@@ -1,7 +1,7 @@
 // «Herbarium»: the journal as a printable botanical collection (A4). Printed by
 // the browser itself (Skriv ut → Lagre som PDF), or saved as one self-contained
 // HTML file that opens anywhere without the app.
-import { h, mount, fmtDate, download } from '../ui.js';
+import { h, mount, fmtDate, download, today } from '../ui.js';
 import { db, getAtelier, atelierOf } from '../db.js';
 import { photoURL } from '../photos.js';
 import { sortedEntries, plateNo, firstPhoto } from './journal.js';
@@ -126,7 +126,7 @@ function knitSub(project, recipe) {
   const parts = [];
   parts.push(recipe ? `Mønster: ${esc(recipe.name)}` : project.snapshot?.recipeName ? `Mønster: ${esc(project.snapshot.recipeName)}` : `Prosjekt: ${esc(project.name)}`);
   if (project.sizeLabel) parts.push(`storleik ${esc(project.sizeLabel)}`);
-  const yarns = (project.used?.yarns || []).map((y) => [y.yarn ? [y.yarn.brand, y.yarn.name].filter(Boolean).join(' ') : y.patternYarn, y.colour && [y.colour.colourName, y.colour.colourCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')).filter(Boolean);
+  const yarns = (Array.isArray(project.used?.yarns) ? project.used.yarns : []).filter((y) => y && typeof y === 'object').map((y) => [y.yarn ? [y.yarn.brand, y.yarn.name].filter(Boolean).join(' ') : y.patternYarn, y.colour && [y.colour.colourName, y.colour.colourCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')).filter(Boolean);
   if (yarns.length) parts.push(`garn: ${esc(yarns.join(' · '))}`);
   return `<p class="sub">${parts.join(' · ')}</p>`;
 }
@@ -429,7 +429,7 @@ export async function render(root) {
     const items = chosen();
     if (!items.length) { status.textContent = 'Ingen innlegg vald.'; return; }
     status.textContent = 'Lagar førehandsvising …';
-    const html = await make(items, (id) => photoURL(id));
+    const html = await paginate(await make(items, (id) => photoURL(id)));
     status.textContent = '';
     showPreview(html, items.length, mode());
   }
@@ -439,12 +439,12 @@ export async function render(root) {
     if (!items.length) { status.textContent = 'Ingen innlegg vald.'; return; }
     status.textContent = 'Lagar fila …';
     const photos = new Map((await db.all('photos')).map((p) => [p.id, p.blob]));
-    const html = await make(items, async (id) => (photos.get(id) ? blobToDataUrl(photos.get(id)) : null));
+    const html = await paginate(await make(items, async (id) => (photos.get(id) ? blobToDataUrl(photos.get(id)) : null)));
     const doc = `<!DOCTYPE html><html lang="nn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${isBoth() ? 'Med hjarte og hender' : knit ? 'Britas strikkestugu – strikkeboka' : "L'atelier de Bia – herbarium"}</title><style>${await fontFaces(mode())}${BOOK_CSS}${KNIT_CSS}${COMBINED_CSS()}
+<title>${isBoth() ? 'Med hjarte og hender' : knit ? 'Britas strikkestugu – strikkeboka' : "L'atelier de Bia – herbarium"}</title><style>${await fontFaces(mode())}${BOOK_CSS}${KNIT_CSS}${COMBINED_CSS()}${CONT_CSS}
 body{margin:0;background:#D9D0BC;} @media screen { .book .page { margin:8mm auto; box-shadow:0 1mm 4mm rgba(0,0,0,.2); } }</style></head>
 <body>${html}</body></html>`;
-    download(new Blob([doc], { type: 'text/html' }), `${isBoth() ? 'med-hjarte-og-hender' : knit ? 'strikkeboka' : 'herbarium'}-${new Date().toISOString().slice(0, 10)}.html`);
+    download(new Blob([doc], { type: 'text/html' }), `${isBoth() ? 'med-hjarte-og-hender' : knit ? 'strikkeboka' : 'herbarium'}-${today()}.html`);
     status.textContent = 'Fila er lagra. Den kan opnast i kva som helst nettlesar og skrivast ut derifrå.';
   }
 
@@ -469,9 +469,56 @@ body{margin:0;background:#D9D0BC;} @media screen { .book .page { margin:8mm auto
   drawPick();
 }
 
+const bookCss = () => { if (!document.getElementById('book-css')) document.head.append(h('style', { id: 'book-css' }, BOOK_CSS + KNIT_CSS + COMBINED_CSS() + CONT_CSS)); };
+const CONT_CSS = `
+.book .cont-head { font-style:italic; font-size:11pt; color:var(--muted); margin:0 0 2mm; }
+.book .cont .notes { margin-top:2mm; flex:1 1 auto; }
+.book-measure { position:absolute; left:-10000px; top:0; width:210mm; visibility:hidden; pointer-events:none; }`;
+
+/**
+ * Long notes never get cut off: the pages are laid out once, off screen, with the book's own
+ * fonts and photos; where the notes don't fit, the rest goes on a continuation page in the same
+ * style (running head and foot kept, photo and label left out). Same result in the preview and
+ * in the saved file.
+ */
+async function paginate(html) {
+  bookCss();
+  const host = h('div', { class: 'book-measure', 'aria-hidden': 'true' });
+  host.innerHTML = html; // escaped in the builders, as for the preview
+  document.body.append(host);
+  try {
+    await document.fonts?.ready;
+    await Promise.all([...host.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+    const over = (el) => el.scrollHeight > el.clientHeight + 2;
+    for (const page of [...host.querySelectorAll('.book > .page')]) {
+      let cur = page, notes = page.querySelector('.notes'), guard = 0;
+      const title = (page.querySelector('.name')?.textContent || '').trim();
+      while (notes && over(notes) && guard++ < 60) {
+        const full = notes.textContent;
+        let lo = 0, hi = full.length;
+        while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); notes.textContent = `${full.slice(0, mid).trimEnd()} …`; if (over(notes)) hi = mid - 1; else lo = mid; }
+        let cut = lo;
+        const brk = Math.max(full.lastIndexOf('\n', cut), full.lastIndexOf(' ', cut));
+        if (cut < full.length && brk > cut * 0.6) cut = brk;
+        if (cut <= 0) notes.remove(); else notes.textContent = `${full.slice(0, cut).trimEnd()} …`;
+        const next = cur.cloneNode(true);
+        next.classList.add('cont');
+        next.querySelectorAll('.mount, .snap, .frame, .extra, .label, .entry-head, .sub, .notes, .cont-head').forEach((el) => el.remove());
+        const head = document.createElement('p'); head.className = 'cont-head'; head.textContent = `${title || 'Utan tittel'} – framhald`;
+        const body = document.createElement('div'); body.className = 'notes'; body.textContent = full.slice(cut).trimStart();
+        const foot = next.querySelector('.foot');
+        if (foot) { foot.before(head); foot.before(body); } else next.append(head, body);
+        cur.after(next);
+        cur = next; notes = body;
+      }
+    }
+    return host.innerHTML;
+  } finally { host.remove(); }
+}
+
 /** Full-screen preview of the pages with print and close buttons. */
 function showPreview(html, count, mode = 'perler') {
-  if (!document.getElementById('book-css')) document.head.append(h('style', { id: 'book-css' }, BOOK_CSS + KNIT_CSS + COMBINED_CSS()));
+  bookCss();
   const book = h('div', { class: 'book-preview' });
   book.innerHTML = html; // all user text is escaped in buildBook; images are blob: URLs
   const close = () => { overlay.remove(); document.body.classList.remove('printing'); removeEventListener('resize', fit); };

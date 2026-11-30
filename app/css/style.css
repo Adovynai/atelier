@@ -845,3 +845,12 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 /* Tabs size to their words so «Handleliste» is never cut on a narrow phone. */
 .segmented a { flex: 1 1 auto; white-space: nowrap; }
 .start-steps a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.save-state { margin: 6px 0 0; color: var(--danger); font-size: .9rem; min-height: 0; }
+.save-state:empty { display: none; }
+.error-card h1 { font-size: 1.5rem; }
+.error-card ul { padding-left: 1.2rem; }
+/* iPhone: NFC tag opened in Safari */
+.handoff { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 8px; padding: 0 8px; }
+.handoff h1 { font-size: 2rem; margin-bottom: 8px; }
+.handoff .handoff-step { font-size: 1.15rem; font-weight: 700; }
+.handoff button { align-self: center; margin-top: 12px; }

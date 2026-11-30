@@ -18,7 +18,7 @@ Each store uses `id` as its keyPath. All imports pass through `js/sanitize.js` (
 
 ## Rooms (v6)
 
-Shared stores – `recipes`, `projects`, `journal`, `inspiration`, `notes`, `shopping`, `supplies` – may carry `atelier: 'strikk'`; a record without it belongs to the bead room. `db.all()` returns only the current room's records and `db.put()` stamps new ones; `db.allRaw()` (backup, migrations) sees everything. Room-specific stores: `beads` (beads); `yarns`, `yarnStock`, `needles` (knitting). `photos` and `attachments` are linked by id and need no room.
+Shared stores – `recipes`, `projects`, `journal`, `inspiration`, `notes`, `shopping`, `supplies` – may carry `atelier: 'strikk'`; a record without it belongs to the bead room. `db.all()` and `db.get()` return only the current room's records, `db.del()` leaves the other room's records alone, and `db.put()` keeps an existing record's room (decided inside the write transaction) and stamps new ones with the current room. `db.allRaw()` / `db.getRaw()` (backup, migrations, the combined book, bundle checks) see everything. Every write also stamps `settings.lastChangeAt` in the same transaction (except a restore). `db.put(store, rec, photoChange(blob, [oldId]))` saves a record together with its new photo and removes the old one, all or nothing. Room-specific stores: `beads` (beads); `yarns`, `yarnStock`, `needles` (knitting). `photos` and `attachments` are linked by id and need no room.
 
 | Store | Fields (knitting, phase 2) |
 |---|---|

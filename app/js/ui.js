@@ -15,7 +15,8 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-export const today = () => new Date().toISOString().slice(0, 10);
+/** Today's date in Norway (local calendar), as yyyy-mm-dd. */
+export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function fmtDate(iso) {
   if (!iso) return '';
@@ -27,8 +28,10 @@ export function fmtDate(iso) {
  * Modal form as a bottom sheet. Resolves to an object of field values,
  * 'delete' if the delete button was used, or null if cancelled.
  * Field types: text (default), textarea, select, color, date, number, file.
+ * onSave(values): optional async save. The sheet then stays open, with everything she
+ * typed, until the save has succeeded; on failure it says so and she can try again.
  */
-export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel = 'Avbryt', onDelete = false, extraSubmit = [], intro = null }) {
+export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel = 'Avbryt', onDelete = false, extraSubmit = [], intro = null, onSave = null }) {
   return new Promise((resolve) => {
     const form = h('form', { class: 'form' }, h('h2', {}, title), intro ? h('p', { class: 'muted small' }, intro) : null);
     let action = 'save';
@@ -83,8 +86,12 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
       extraSubmit.map((x) => h('button', { type: 'submit', onclick: () => { action = x.action; } }, x.label)),
       h('button', { type: 'submit', class: 'primary', onclick: () => { action = 'save'; } }, submitLabel)));
 
-    form.addEventListener('submit', (e) => {
+    const errorLine = h('p', { class: 'error', role: 'alert' });
+    form.append(errorLine);
+    let busy = false;
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (busy) return; // a second tap while saving does nothing
       const fd = new FormData(form);
       const out = {};
       for (const f of fields) {
@@ -92,9 +99,29 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
         out[f.name] = f.type === 'file' ? v : f.type === 'checkbox' ? v === 'on' : (v ?? '').toString().trim();
       }
       out._action = action;
-      done(out);
+      if (!onSave) { done(out); return; }
+      busy = true;
+      const buttons = [...form.querySelectorAll('button')];
+      const submit = form.querySelector('button.primary');
+      const label = submit.textContent;
+      buttons.forEach((b) => { b.disabled = true; });
+      submit.textContent = 'Lagrar …';
+      errorLine.textContent = '';
+      try {
+        await onSave(out);
+        done(out);
+      } catch (err) {
+        console.error(err);
+        const full = /quota/i.test(`${err?.name} ${err?.message}`);
+        errorLine.textContent = full ? 'Ikkje lagra: telefonen er full. Frigjer litt plass og prøv att – teksten din står her framleis.'
+          : `Ikkje lagra (${err?.message || err}). Prøv att – teksten din står her framleis.`;
+      } finally {
+        busy = false;
+        buttons.forEach((b) => { b.disabled = false; });
+        submit.textContent = label;
+      }
     });
-    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (!busy) done(null); });
 
     document.body.append(dlg);
     dlg.showModal();
@@ -171,6 +198,17 @@ export function richText(text = '') {
  * Resolves to true or false. Under test automation it falls back to the browser box, so the
  * end-to-end tests can answer it the same way as before.
  */
+/** A save failed: say so plainly, once, with what to do. */
+let saveErrorShown = 0;
+export function showSaveError(err) {
+  if (Date.now() - saveErrorShown < 5000) return;
+  saveErrorShown = Date.now();
+  const full = /quota/i.test(`${err?.name} ${err?.message}`);
+  alertDialog(full
+    ? 'Det siste vart ikkje lagra fordi telefonen er full.\n\nFrigjer litt plass (til dømes bilete eller appar du ikkje brukar), og prøv att. Det som alt er lagra, er trygt.'
+    : 'Det siste vart ikkje lagra.\n\nPrøv att. Skjer det igjen, lukk appen heilt og opne han på nytt. Det som alt er lagra, er trygt.', { title: 'Ikkje lagra' });
+}
+
 export function confirmDialog(message, { title = '', ok = 'OK', cancel = 'Avbryt', danger = false } = {}) {
   if (navigator.webdriver && !window.__inAppDialogs) return Promise.resolve(window.confirm(message));
   return new Promise((resolve) => {

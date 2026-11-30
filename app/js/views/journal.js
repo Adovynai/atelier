@@ -1,6 +1,6 @@
 import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold, alertDialog } from '../ui.js';
 import { db, uid, getAtelier } from '../db.js';
-import { savePhoto, deletePhotos, photoImg } from '../photos.js';
+import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 
 /** First photo id of an entry (or a recipe's photoId). */
 export const firstPhoto = (e) => e?.photoId || e?.photoIds?.[0] || null;
@@ -15,6 +15,7 @@ export async function editEntry(e = {}) {
   // New entries default to the project in progress that was touched last.
   const preset = 'projectId' in e ? (e.projectId || '') : e.id ? '' : (projects.find((p) => p.status === 'active')?.id || '');
 
+  let saved = null;
   const v = await formDialog({
     title: e.id ? 'Rediger innlegg' : 'Nytt innlegg',
     fields: [
@@ -25,6 +26,15 @@ export async function editEntry(e = {}) {
       ...(choices.length || preset ? [{ name: 'projectId', label: 'Høyrer til prosjekt', type: 'select', options, value: preset }] : []),
     ],
     onDelete: !!e.id,
+    // The sheet stays open (with her text) until the entry is safely stored.
+    onSave: async (v) => {
+      let photoIds = e.photoIds || [];
+      const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? photoIds.slice(0, 1) : []);
+      if (ch.id) photoIds = [ch.id, ...photoIds.slice(1)]; // replace the main photo
+      const { photo, _action, ...fields } = v;
+      await db.put('journal', { ...e, ...fields, photoIds, projectId: v.projectId || null, id: e.id || uid(), updatedAt: Date.now() }, ch);
+      saved = true;
+    },
   });
   if (!v) return null;
   if (v === 'delete') {
@@ -32,14 +42,7 @@ export async function editEntry(e = {}) {
     await deletePhotos(e.photoIds || []);
     return 'deleted';
   }
-  let photoIds = e.photoIds || [];
-  if (hasFile(v.photo)) {
-    const id = await savePhoto(await downscale(v.photo));
-    await deletePhotos(photoIds.slice(0, 1)); // replace the main photo
-    photoIds = [id, ...photoIds.slice(1)];
-  }
-  const { photo, _action, ...fields } = v;
-  await db.put('journal', { ...e, ...fields, photoIds, projectId: v.projectId || null, id: e.id || uid(), updatedAt: Date.now() });
+  if (!saved) return null;
   // Writing about a project counts as working on it (keeps "last edited" honest).
   if (v.projectId) {
     const p = await db.get('projects', v.projectId);

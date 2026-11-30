@@ -185,12 +185,18 @@ export async function rememberColourChoice(label, beadId) {
   await saveSettings({ colourChoices: map });
 }
 
-/** Bead for a colour: her earlier choice, else the best name match (exact, then «grøn matt», then «matt grøn»). */
-export function suggestBead(label, beads) {
+/**
+ * Bead for a colour: her earlier choice, else the best name match (exact, then «grøn matt», then «matt grøn»).
+ * Automatic matches only use beads of the size the recipe asks for (11/0 unless stated): a 15/0
+ * with the right name is not the same bead. Her own choices are always respected.
+ */
+const sizeKey = (s) => String(s || '11/0').replace(/\s+/g, '').toLowerCase();
+export function suggestBead(label, beads, size = '11/0') {
   const want = colourKey(label);
   if (!want) return null;
   const chosen = colourChoices[want] && beads.find((b) => b.id === colourChoices[want]);
   if (chosen) return chosen;
+  beads = beads.filter((b) => sizeKey(b.size) === sizeKey(size));
   const wantWords = want.split(' ');
   const score = (b) => {
     const name = colourKey(b.name);
@@ -208,7 +214,7 @@ export function suggestBead(label, beads) {
 export const beadFor = (p, m, beads) => {
   const id = p?.assignments?.[m.role];
   if (id) return beads.find((b) => b.id === id) || null;
-  return suggestBead(m.color || m.label, beads);
+  return suggestBead(m.color || m.label, beads, m.size);
 };
 
 /**

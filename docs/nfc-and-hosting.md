@@ -17,6 +17,7 @@
   1. Use Safari only (no home-screen install): the tag and her data stay in one place. Risk: Safari deletes site data after 7 days without a visit (ITP); home-screen apps are exempt. Regular use plus backups mitigates it.
   2. Install to the home screen and let the tag run a **Shortcuts automation** («NFC» trigger → open the app). Reported to open the installed app, but the path/hash is ignored (always the home page). Needs iOS 17+ and setup on her phone.
   3. Tag just as decoration/reminder; she opens the app icon.
+- **Chosen (29.11, her phone is an iPhone 15):** install to the home screen. When the tag opens Safari, the app shows a page pointing to the home-screen icon («Bruk her likevel» continues in Safari) instead of an empty app. Also try option 2 on her phone: if the Shortcuts automation reliably opens the home-screen app, use it (and consider writing the tag without a URL record so Safari doesn't open as well).
 - **Android (Chrome):** the installed app (WebAPK) captures URLs in its scope, so the tag opens the app with the same storage. Works with deep links.
 - Storage persistence (`navigator.storage.persist()`) is granted heuristically; status is shown in Innstillinger → Om appen. Backups are the real safeguard.
 - Wake lock («Hold skjermen på») works in iOS home-screen apps from iOS 18.4.

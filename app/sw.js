@@ -1,37 +1,39 @@
-// Bump CACHE whenever app files change so installed copies update.
-const CACHE = 'atelier-v30';
+// Bump CACHE whenever app files change so installed copies update (scripts/check-release.py checks this).
+const CACHE = 'atelier-v33';
+const PREFIX = 'atelier-'; // only our own caches: the origin (adovynai.github.io) is shared with other pages
 importScripts('js/assets.js');
 const ASSETS = self.APP_ASSETS;
 
-// Fetch every file fresh from the server (never from the browser's HTTP cache):
-// otherwise a new version could be stored with old files inside it.
+// A release is installed whole or not at all: every file fetched fresh from the server
+// (never from the browser's HTTP cache) into a cache of its own. If one file fails,
+// the install fails and the running version stays as it is.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE)
-    .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))));
+  // No skipWaiting here: a new version waits until the page says it is a safe moment
+  // (or until the app is closed and opened again).
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'activate-now') self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-// Network first (always the newest version when online), the stored copy when
-// offline or when the network takes more than 3 seconds.
+// Cache first, from this release only: the page and all its modules always come from
+// the same version, online or not. Anything not in the release goes to the network.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req, { cache: 'no-cache' })
-        .then((res) => { if (res.ok) cache.put(req, res.clone()); return res; });
-      if (!cached) return network;
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 3000));
-      return Promise.race([network.catch(() => cached), timeout]);
-    })
-  );
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true })
+      || (req.mode === 'navigate' ? await cache.match('index.html') : null);
+    return hit || fetch(req);
+  })());
 });

@@ -7,10 +7,11 @@ set -uo pipefail
 cd "$(dirname "$0")"
 export REPO="$(cd ../.. && pwd)"
 mkdir -p /tmp/hd && cp fixtures/p*.jpg fixtures/test.pdf fixtures/legacy*.json /tmp/ && cp fixtures/backup-v4.zip /tmp/hd/backup.zip
+python3 ../check-release.py || exit 1
 python3 server.py 8765 "$REPO/app" & SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 1
-tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(smoke t2 t3 t4 t5 t6 s1 s2 s3 s4 s5 s6 s7 s8 s9)
+tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(smoke t2 t3 t4 t5 t6 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12 s13)
 fail=0
 for t in "${tests[@]}"; do
   echo "=== $t"

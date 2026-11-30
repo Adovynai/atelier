@@ -133,64 +133,116 @@ function open() {
       if (e.oldVersion > 0 && e.oldVersion < 4) migrateToV4(db, req.transaction); // also converts ideas
       else if (e.oldVersion === 4) migrateToV5(req.transaction);
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error('Appen er open i ein annan fane. Lukk den og prøv att.'));
+    req.onsuccess = () => {
+      const handle = req.result;
+      // A newer version opened elsewhere (another tab after an update): step aside so it can upgrade,
+      // and reconnect on the next call.
+      handle.onversionchange = () => { handle.close(); dbPromise = null; };
+      handle.onclose = () => { dbPromise = null; };
+      resolve(handle);
+    };
+    req.onerror = () => { dbPromise = null; reject(req.error || new Error('Lageret på telefonen kunne ikkje opnast.')); };
+    req.onblocked = () => { dbPromise = null; reject(new Error('Appen er open i ein annan fane. Lukk den og prøv att.')); };
   });
   return dbPromise;
 }
 
-function run(store, mode, fn) {
-  return open().then((db) => new Promise((resolve, reject) => {
-    const tx = db.transaction(store, mode);
-    const request = fn(tx.objectStore(store));
-    tx.oncomplete = () => resolve(request ? request.result : undefined);
+/**
+ * The one write path. fn(stores) queues requests on a readwrite transaction.
+ * Tracked changes stamp settings.lastChangeAt in the same transaction, so the
+ * backup reminder can never miss a change that was saved (and never records one that wasn't).
+ * Resolves with the result of the request fn returns (if any) once committed.
+ */
+function write(stores, fn, { track = true } = {}) {
+  const tracked = track && stores.some((s) => !UNTRACKED.has(s));
+  const all = tracked && !stores.includes('settings') ? [...stores, 'settings'] : stores;
+  return open().then((dbh) => new Promise((resolve, reject) => {
+    const tx = dbh.transaction(all, 'readwrite');
+    const map = Object.fromEntries(all.map((s) => [s, tx.objectStore(s)]));
+    let out;
+    try { out = fn(map); } catch (err) { try { tx.abort(); } catch { /* already done */ } reject(err); return; }
+    if (tracked) {
+      const g = map.settings.get('app');
+      g.onsuccess = () => map.settings.put({ ...(g.result || {}), id: 'app', lastChangeAt: Date.now() });
+    }
+    tx.oncomplete = () => resolve(out instanceof IDBRequest ? out.result : undefined);
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Lagringa vart avbrutt.'));
+    tx.onabort = () => reject(tx.error || new Error('Lagringa vart avbrutt – ingenting vart endra.'));
   }));
 }
 
-let changeTimer;
-function markChanged(store) {
-  if (UNTRACKED.has(store)) return;
-  clearTimeout(changeTimer);
-  // Read and write in one transaction so a settings change in between is never lost.
-  changeTimer = setTimeout(() => {
-    run('settings', 'readwrite', (st) => {
-      const g = st.get('app');
-      g.onsuccess = () => st.put({ ...(g.result || {}), id: 'app', lastChangeAt: Date.now() });
-    }).catch(() => {});
-  }, 300);
+function read(store, fn) {
+  return open().then((dbh) => new Promise((resolve, reject) => {
+    const tx = dbh.transaction(store, 'readonly');
+    const request = fn(tx.objectStore(store));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Lesinga vart avbroten.'));
+  }));
 }
+
+/**
+ * Room rule for shared stores, applied inside the write transaction: an existing record keeps
+ * the room it has (a record without a mark is a bead-room record), a new one gets the room it
+ * was made in. So saving a record opened from the other room can never move it.
+ */
+function putScoped(st, store, obj) {
+  if (!SCOPED.has(store) || !obj || obj.id == null) return st.put(obj);
+  const g = st.get(obj.id);
+  g.onsuccess = () => {
+    const room = g.result ? atelierOf(g.result) : (obj.atelier === 'strikk' ? 'strikk' : currentAtelier);
+    const rec = { ...obj };
+    if (room === 'strikk') rec.atelier = 'strikk'; else delete rec.atelier;
+    st.put(rec);
+  };
+  return null;
+}
+const inRoom = (store, rec) => !SCOPED.has(store) || !rec || atelierOf(rec) === currentAtelier;
 
 export const db = {
   /** Records of the current room (shared stores) or all records (room-specific stores). */
   all: async (store) => {
-    const rows = await run(store, 'readonly', (s) => s.getAll());
+    const rows = await read(store, (s) => s.getAll());
     return SCOPED.has(store) ? rows.filter((r) => atelierOf(r) === currentAtelier) : rows;
   },
-  /** Every record regardless of room: only for backup, restore and migrations. */
-  allRaw: (store) => run(store, 'readonly', (s) => s.getAll()),
-  get: (store, id) => run(store, 'readonly', (s) => s.get(id)),
-  put: async (store, obj) => {
-    // New records in shared stores belong to the room they were made in; existing ones keep theirs.
-    if (SCOPED.has(store) && obj && !obj.atelier && currentAtelier !== 'perler') obj = { ...obj, atelier: currentAtelier };
-    const r = await run(store, 'readwrite', (s) => s.put(obj)); markChanged(store); return r;
-  },
-  del: async (store, id) => { const r = await run(store, 'readwrite', (s) => s.delete(id)); markChanged(store); return r; },
-  count: async (store) => (SCOPED.has(store) ? (await db.all(store)).length : run(store, 'readonly', (s) => s.count())),
+  /** Every record regardless of room: only for backup, restore, migrations and the combined book. */
+  allRaw: (store) => read(store, (s) => s.getAll()),
+  /** One record, if it belongs to the current room (shared stores). */
+  get: async (store, id) => { const r = await read(store, (s) => s.get(id)); return inRoom(store, r) ? r : undefined; },
+  /** One record regardless of room. */
+  getRaw: (store, id) => read(store, (s) => s.get(id)),
+  /**
+   * Save one record. opts.also(stores) may queue more requests in the same transaction
+   * (on the stores named in opts.with), e.g. a new photo saved and the old one removed
+   * together with the record that points to them: all of it is kept, or none of it.
+   */
+  put: (store, obj, { with: extra = [], also = null } = {}) => write([store, ...extra.filter((x) => x !== store)], (st) => {
+    putScoped(st[store], store, obj);
+    also?.(st);
+  }).then(() => obj?.id),
+  /** Delete one record; a record of the other room is left alone. */
+  del: (store, id) => write([store], (st) => {
+    if (!SCOPED.has(store)) return st[store].delete(id);
+    const g = st[store].get(id);
+    g.onsuccess = () => { if (inRoom(store, g.result)) st[store].delete(id); };
+    return null;
+  }),
+  count: async (store) => (SCOPED.has(store) ? (await db.all(store)).length : read(store, (s) => s.count())),
 
   /**
    * One transaction over several stores. fn(stores) queues requests; resolves when
    * everything is committed, rejects (and nothing is kept) if any request fails.
+   * opts.track = false: not a change she made (a restore), so the backup reminder stays as it was.
    */
-  tx: (stores, fn) => open().then((dbh) => new Promise((resolve, reject) => {
-    const tx = dbh.transaction(stores, 'readwrite');
-    const map = Object.fromEntries(stores.map((s) => [s, tx.objectStore(s)]));
-    try { fn(map); } catch (err) { tx.abort(); reject(err); return; }
-    tx.oncomplete = () => { stores.forEach(markChanged); resolve(); };
+  tx: (stores, fn, opts) => write(stores, fn, opts).then(() => undefined),
+
+  /** Every record of the given stores, read in one transaction: a consistent picture for backups. */
+  snapshot: (stores) => open().then((dbh) => new Promise((resolve, reject) => {
+    const tx = dbh.transaction(stores, 'readonly');
+    const reqs = Object.fromEntries(stores.map((s) => [s, tx.objectStore(s).getAll()]));
+    tx.oncomplete = () => resolve(Object.fromEntries(stores.map((s) => [s, reqs[s].result])));
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Lagringa vart avbrutt – ingenting vart endra.'));
+    tx.onabort = () => reject(tx.error || new Error('Lesinga vart avbroten.'));
   })),
 };
 

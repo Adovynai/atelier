@@ -1,6 +1,6 @@
 import { h, mount, pageHeader, downscale, hasFile, safeUrl, confirmDialog } from '../ui.js';
 import { db, uid, slugRole } from '../db.js';
-import { savePhoto, deletePhotos, photoImg } from '../photos.js';
+import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { materialsOf, componentsOf } from '../model.js';
 import { isTechnique } from '../techniques.js';
 import { detach } from '../attachments.js';
@@ -94,12 +94,8 @@ export async function renderEditor(root, id, { technique: asTechnique = false } 
       role: slugRole(m.label), label: m.label.trim(), color: m.label.trim(), gramsPerUnit: parseFloat(String(m.grams).replace(',', '.')) || 0,
     }));
     const rid = r.id || `r-${uid()}`;
-    let photoId = r.photoId;
-    if (hasFile(photo.files[0])) {
-      const newId = await savePhoto(await downscale(photo.files[0]));
-      if (photoId) await deletePhotos([photoId]);
-      photoId = newId;
-    }
+    const ch = photoChange(hasFile(photo.files[0]) ? await downscale(photo.files[0]) : null, hasFile(photo.files[0]) ? [r.photoId] : []);
+    const photoId = ch.id || r.photoId;
     const rec = {
       ...r, id: rid, name: name.value.trim(), collection: collection.value.trim(), level: level.value, yields: yields.value.trim(),
       technique: technique.value.trim(), materialsText: supplies.value.trim(), video: safeUrl(video.value) || '', source: source.value.trim(),
@@ -109,7 +105,7 @@ export async function renderEditor(root, id, { technique: asTechnique = false } 
     };
     // If structured components now carry the instructions, the old free-text steps are kept only as fallback.
     if (components.length && !isBouquet) rec.steps = '';
-    await db.put('recipes', rec);
+    await db.put('recipes', rec, ch);
     location.hash = `#/recipes/${rid}`;
   }
 
@@ -171,18 +167,14 @@ function renderTechniqueEditor(root, r, existing) {
   async function save() {
     if (!name.value.trim()) { status.textContent = 'Teknikken må ha eit namn.'; return; }
     const rid = r.id || `tk-${uid()}`;
-    let photoId = r.photoId;
-    if (hasFile(photo.files[0])) {
-      const nid = await savePhoto(await downscale(photo.files[0]));
-      if (photoId) await deletePhotos([photoId]);
-      photoId = nid;
-    }
+    const ch = photoChange(hasFile(photo.files[0]) ? await downscale(photo.files[0]) : null, hasFile(photo.files[0]) ? [r.photoId] : []);
+    const photoId = ch.id || r.photoId;
     const steps = text.value;
     await db.put('recipes', {
       ...r, id: rid, kind: 'technique', name: name.value.trim(), steps, video: safeUrl(video.value) || '', source: source.value.trim(),
       photoId, collection: 'Teknikkheftet', placeholder: r.placeholder && !steps.trim() ? true : undefined,
       editedByUser: r.origin ? true : r.editedByUser, updatedAt: Date.now(),
-    });
+    }, ch);
     location.hash = `#/recipes/${rid}`;
   }
   async function remove() {

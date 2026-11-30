@@ -67,6 +67,8 @@ Reglar:
 
 /** The JSON in a file or a chat answer: tolerates ```json fences and text around it. */
 export function extractJson(text) {
+  // A pattern or a yarn label is a few kilobytes; anything near this is the wrong file.
+  if (String(text || '').length > 3_000_000) throw new Error('Fila er altfor stor til å vere eit mønster eller ein garnbanderole.');
   const s = String(text || '').replace(/^﻿/, '');
   try { return JSON.parse(s); } catch { /* look for the JSON inside */ }
   const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -109,6 +111,7 @@ export function toPattern(o) {
 export function parsePatterns(text) {
   const data = extractJson(text);
   const items = (Array.isArray(data) ? data : data.patterns || data.mønster || [data]).filter(looksLikePattern);
+  if (items.length > 50) throw new Error('Fila har meir enn 50 mønster. Del ho opp.');
   if (!items.length) throw new Error(looksLikeYarn(data) ? 'Dette ser ut som ein garnbanderole. Legg det til under Garn og pinnar.' : 'Fann ikkje eit strikkemønster i fila.');
   return items.map(toPattern);
 }
@@ -133,6 +136,20 @@ export function parseYarns(text) {
 }
 
 // ---------- saving ----------
+
+/**
+ * Amounts and measures should have one value (for every size) or one per size. Returns
+ * a short line per mismatch, for the import to show before saving.
+ */
+export function sizeMismatches(p) {
+  const k = (p.sizes || []).length;
+  if (k < 2) return [];
+  const bad = (list) => list.length > 1 && list.length !== k;
+  return [
+    ...(p.yarns || []).filter((y) => bad(y.amounts || [])).map((y) => `${y.label || y.yarnName || 'Garn'}: ${y.amounts.length} mengder`),
+    ...(p.measures || []).filter((m) => bad(m.values || [])).map((m) => `${m.label || 'Mål'}: ${m.values.length} verdiar`),
+  ];
+}
 
 /** Adds patterns; links each yarn row to a yarn already on the shelf with the same name. */
 export async function savePatterns(patterns) {
@@ -187,7 +204,7 @@ export function importSheet({ title, fileHint, pasteHint, manualLabel, manualHin
     try { await onText(text); } catch (err) { await alertDialog('Ingenting vart lagt til.\n\n' + err.message); }
   };
   const fileIn = h('input', { type: 'file', accept: '.json,application/json,text/plain,.txt', class: 'hidden' });
-  fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; close(); if (f) run(await f.text()); });
+  fileIn.addEventListener('change', async () => { const f = fileIn.files[0]; close(); if (!f) return; if (f.size > 3_000_000) { await alertDialog('Ingenting vart lagt til.\n\nFila er altfor stor til å vere eit mønster eller ein garnbanderole.'); return; } run(await f.text()); });
   const paste = async () => {
     close();
     const v = await formDialog({ title: 'Lim inn', intro: pasteHint, fields: [{ name: 'text', label: 'Svaret frå ChatGPT eller Claude', type: 'textarea', rows: 8, placeholder: '{ … }' }], submitLabel: 'Legg til' });

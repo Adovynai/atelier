@@ -1,10 +1,10 @@
 // «Til inspirasjon»: flowers she might want to make. No material needs, no
 // shopping, no readiness of its own. An entry linked to a recipe shows that
 // recipe's readiness as a hint; «Begynn å lage» turns it into a project.
-import { h, mount, formDialog, downscale, hasFile, safeUrl, fmtDate } from '../ui.js';
+import { h, mount, formDialog, downscale, hasFile, safeUrl, fmtDate, today } from '../ui.js';
 import { db, uid, getAtelier } from '../db.js';
 import { afterInspirationSaved, tidyAfter } from '../shopping-core.js';
-import { savePhoto, deletePhotos, photoImg } from '../photos.js';
+import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { libraryContext, recipeReadiness, readinessLists, READY } from '../model.js';
 
 export const inspoHref = (i) => `#/plan/inspirasjon/${i.id}`;
@@ -35,18 +35,14 @@ export async function editInspiration(i = {}) {
     if (i.photoId) await deletePhotos([i.photoId]);
     return 'deleted';
   }
-  let photoId = i.photoId || null;
-  if (hasFile(v.photo)) {
-    const nid = await savePhoto(await downscale(v.photo));
-    if (photoId) await deletePhotos([photoId]);
-    photoId = nid;
-  }
+  const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [i.photoId] : []);
+  const photoId = ch.id || i.photoId || null;
   const id = i.id || `i-${uid()}`;
   const title = v.title || options[v.recipeId] || 'Utan tittel';
   await db.put('inspiration', {
     ...i, id, title, note: v.note, url: safeUrl(v.url) || '', recipeId: v.recipeId || null, photoId,
     createdAt: i.createdAt || Date.now(), updatedAt: Date.now(),
-  });
+  }, ch);
   if (v.recipeId && v.recipeId !== i.recipeId) await afterInspirationSaved(id, await db.get('recipes', v.recipeId));
   return id;
 }
@@ -120,7 +116,7 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
     h('article', { class: 'post inspo-detail' },
       pid ? h('div', { class: 'plate post-mount' },
         h('div', { class: 'plate-photo' }, ['tl', 'tr', 'bl', 'br'].map((c) => h('span', { class: `corner ${c}`, 'aria-hidden': 'true' })), photoImg(pid, { class: 'post-photo' }))) : null,
-      h('p', { class: 'eyebrow' }, `Til inspirasjon · ${fmtDate(new Date(i.createdAt || Date.now()).toISOString().slice(0, 10))}`),
+      h('p', { class: 'eyebrow' }, `Til inspirasjon · ${fmtDate(today(new Date(i.createdAt || Date.now())))}`),
       h('h1', {}, i.title || 'Utan tittel'),
       i.note ? h('p', { class: 'pre' }, i.note) : null,
       url ? h('a', { class: 'button', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›') : null,

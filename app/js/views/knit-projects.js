@@ -2,7 +2,7 @@
 //   #/plan                      projects in progress (tabs: Pågår · Inspirasjon · Ferdige)
 //   #/plan/<id>                 project: size, yarn and colours, needles, parts, counters, notes
 //   #/arbeid/<id>               knitting mode: big row counter, extra counters, reminders, the part's text
-import { h, mount, pageHeader, formDialog, chooseDialog, go, toast, askNumber, confirmDialog } from '../ui.js';
+import { h, mount, pageHeader, formDialog, chooseDialog, go, toast, askNumber, confirmDialog, showSaveError } from '../ui.js';
 import { db, uid } from '../db.js';
 import { photoImg } from '../photos.js';
 import { attachmentFor, openPdf } from '../attachments.js';
@@ -239,13 +239,27 @@ addEventListener('hashchange', () => { if (!location.hash.startsWith('#/arbeid')
 export async function renderWork(root, id) {
   const p = await db.get('projects', id);
   if (!p || !isKnit(p)) { mount(root, h('a', { class: 'back', href: '#/plan' }, '‹ Prosjekt'), h('p', { class: 'empty' }, 'Fann ikkje prosjektet.')); return; }
-  const snap = p.snapshot;
+  const snap = p.snapshot || { sizes: [], yarns: [], needles: [], measures: [], sections: [] };
   const secs = snap.sections || [];
   const [att, settings] = await Promise.all([p.recipeId ? attachmentFor(p.recipeId) : null, getSettings()]);
   let cur = secs.find((s) => s.id === p.current) || secs.find((s) => !(p.done || []).includes(s.id)) || secs[0] || null;
   const key = cur?.id || '_';
   p.rows = p.rows || {}; p.counters = p.counters || []; p.reminders = p.reminders || [];
-  const persist = () => { p.updatedAt = Date.now(); return db.put('projects', p); };
+  // Taps stay instant; saves run one after another. If one fails, it says so on the
+  // counter card and the next tap (or «Prøv att») saves everything again.
+  const saveState = h('p', { class: 'save-state', role: 'status' });
+  let queue = Promise.resolve();
+  const persist = () => {
+    p.updatedAt = Date.now();
+    queue = queue.then(() => db.put('projects', p)).then(
+      () => { if (saveState.textContent) mount(saveState); },
+      (err) => {
+        console.error(err);
+        mount(saveState, 'Siste endring er ikkje lagra. ', h('button', { class: 'link small', onclick: () => persist() }, 'Prøv att'));
+        showSaveError(err);
+      });
+    return queue;
+  };
   const rerender = () => renderWork(root, id);
 
   const rowsNow = () => p.rows[key] || 0;
@@ -256,12 +270,29 @@ export async function renderWork(root, id) {
     const due = p.reminders.filter((r) => r.every > 0 && r.sectionId === key && rowsNow() >= (r.from || 0) && rowsNow() > 0 && (rowsNow() - (r.from || 0)) % r.every === 0);
     mount(reminderBox, due.map((r) => h('p', { class: 'notice reminder' }, `${r.text || 'Påminning'} – omgang ${rowsNow()}`)));
   };
+  // Counters that follow the rows move by the change actually made (never below 0, so a
+  // «−» at 0 moves nothing).
+  const setRows = (value, { follow = true } = {}) => {
+    const before = rowsNow();
+    p.rows[key] = Math.max(0, Math.round(value));
+    const delta = p.rows[key] - before;
+    if (follow && delta) for (const c of p.counters) if (c.follow) c.value = Math.max(0, (c.value || 0) + delta);
+    drawCount(); drawCounters();
+    return delta;
+  };
   const step = async (d) => {
-    p.rows[key] = Math.max(0, rowsNow() + d);
-    // Repeat counters follow the row counter.
-    for (const c of p.counters) if (c.follow) { c.value = Math.max(0, (c.value || 0) + d); }
-    drawCount(); drawCounters(); await persist();
+    const moved = setRows(rowsNow() + d);
+    if (!moved) return;
+    await persist();
     if (d > 0 && navigator.vibrate) navigator.vibrate(15);
+  };
+  const resetRows = async () => {
+    if (!(await confirmDialog('Setje omgangsteljaren for denne delen til 0?', { ok: 'Set til 0', cancel: 'Avbryt' }))) return;
+    const followers = p.counters.filter((c) => c.follow && c.value);
+    const alsoThem = followers.length && await confirmDialog(`Skal ${followers.length === 1 ? `«${followers[0].name || 'teljaren'}»` : `dei ${followers.length} teljarane`} som følgjer omgangane, òg setjast til 0?`, { ok: 'Ja, òg dei', cancel: 'Nei, berre omgangane' });
+    setRows(0, { follow: false });
+    if (alsoThem) { for (const c of followers) c.value = 0; drawCounters(); }
+    await persist();
   };
 
   const countersBox = h('div', { class: 'extra-counters' });
@@ -336,8 +367,9 @@ export async function renderWork(root, id) {
         h('button', { class: 'minus', 'aria-label': 'Ein mindre', onclick: () => step(-1) }, '−'),
         h('button', { class: 'plus primary', 'aria-label': 'Ein til', onclick: () => step(1) }, '+')),
       h('div', { class: 'row' },
-        h('button', { class: 'link small', onclick: async () => { const v = await askNumber({ title: 'Omgangsteljar', label: 'Står no på', value: rowsNow(), max: 9999 }); if (v != null) { p.rows[key] = v; drawCount(); await persist(); } } }, 'Skriv inn tal'),
-        h('button', { class: 'link small', onclick: async () => { if (await confirmDialog('Setje omgangsteljaren for denne delen til 0?', { ok: 'Set til 0', cancel: 'Avbryt' })) { p.rows[key] = 0; drawCount(); await persist(); } } }, 'Nullstill'))),
+        h('button', { class: 'link small', onclick: async () => { const v = await askNumber({ title: 'Omgangsteljar', label: 'Står no på', value: rowsNow(), max: 9999 }); if (v != null && setRows(v)) await persist(); } }, 'Skriv inn tal'),
+        h('button', { class: 'link small', onclick: resetRows }, 'Nullstill')),
+      saveState),
     reminderBox,
     countersBox,
     h('div', { class: 'row' },

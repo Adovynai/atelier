@@ -5,7 +5,7 @@
 //   #/garn/utstyr       markers, tools, notions … (the shared supplies store, scoped to this room)
 import { h, mount, formDialog, chooseDialog, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, confirmDialog } from '../ui.js';
 import { db, uid } from '../db.js';
-import { savePhoto, deletePhotos, photoImg } from '../photos.js';
+import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { band } from '../motifs.js';
 import { renderShopping } from './shopping.js';
 import { importSheet, parseYarns, addYarnFromLabel, YARN_PROMPT } from '../knit-import.js';
@@ -92,14 +92,14 @@ async function editYarn(y = {}) {
     await db.del('yarns', y.id);
     return 'deleted';
   }
-  let photoId = y.photoId || null;
-  if (hasFile(v.photo)) { if (photoId) await deletePhotos([photoId]); photoId = await savePhoto(await downscale(v.photo)); }
+  const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [y.photoId] : []);
+  const photoId = ch.id || y.photoId || null;
   const rec = {
     ...y, id: y.id || uid(), name: v.name || 'Utan namn', brand: v.brand, fibre: v.fibre, weightClass: v.weightClass,
     ballGrams: n(v.ballGrams) || undefined, ballMetres: n(v.ballMetres) || undefined, needleMm: v.needleMm, gauge: v.gauge,
     care: v.care, url: safeUrl(v.url) || '', photoId, notes: v.notes, updatedAt: Date.now(),
   };
-  await db.put('yarns', rec);
+  await db.put('yarns', rec, ch);
   return rec;
 }
 
@@ -120,13 +120,13 @@ async function editStock(yarn, k = {}) {
   const v = await formDialog({ title: k.id ? 'Rediger farge' : `Ny farge – ${yarn.name}`, fields, onDelete: !!k.id });
   if (!v) return false;
   if (v === 'delete') { if (k.photoId) await deletePhotos([k.photoId]); await db.del('yarnStock', k.id); return true; }
-  let photoId = k.photoId || null;
-  if (hasFile(v.photo)) { if (photoId) await deletePhotos([photoId]); photoId = await savePhoto(await downscale(v.photo)); }
+  const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [k.photoId] : []);
+  const photoId = ch.id || k.photoId || null;
   const grams = perBall ? Math.round(n(v.balls) * perBall * 10) / 10 : n(v.grams);
   await db.put('yarnStock', {
     ...k, id: k.id || uid(), yarnId: yarn.id, colourName: v.colourName, colourCode: v.colourCode,
     color: v.color && v.color !== NO_COLOR ? v.color : '', lot: v.lot, shop: v.shop, grams, photoId, notes: v.notes, updatedAt: Date.now(),
-  });
+  }, ch);
   return true;
 }
 

@@ -6,7 +6,7 @@
 //   #/recipes/<id>/rediger   edit
 import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog } from '../ui.js';
 import { db, uid } from '../db.js';
-import { savePhoto, deletePhotos, photoImg } from '../photos.js';
+import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb } from '../attachments.js';
 import { band } from '../motifs.js';
 import { inspirationFromRecipe } from './inspiration.js';
@@ -15,7 +15,7 @@ import {
   libraryContext, readiness, readinessCard, amountLabel, READY_TEXT,
 } from '../knit.js';
 import { startKnitProject } from './knit-projects.js';
-import { importSheet, parsePatterns, savePatterns, PATTERN_PROMPT } from '../knit-import.js';
+import { importSheet, parsePatterns, savePatterns, sizeMismatches, PATTERN_PROMPT } from '../knit-import.js';
 
 /** «+ Nytt mønster»: from a file / pasted JSON (the usual way), or by hand. */
 export function newPatternSheet(onDone) {
@@ -29,6 +29,8 @@ export function newPatternSheet(onDone) {
     promptHint: 'Opne ChatGPT eller Claude, last opp mønster-PDF-en (eller bilete av sidene), lim inn instruksjonen og send. Lagre svaret som fil, eller kopier det og vel «Lim inn tekst». Legg ved PDF-en på mønstersida etterpå.',
     onText: async (text) => {
       const patterns = parsePatterns(text);
+      const odd = patterns.map((p) => ({ p, list: sizeMismatches(p) })).filter((x) => x.list.length);
+      if (odd.length && !(await confirmDialog(odd.map((x) => `«${x.p.name}» har ${x.p.sizes.length} storleikar (${x.p.sizes.join(', ')}), men:\n${x.list.join('\n')}`).join('\n\n') + '\n\nDu kan rette det i mønsteret etterpå.', { title: 'Stemmer ikkje heilt', ok: 'Legg inn likevel', cancel: 'Avbryt' }))) return;
       await savePatterns(patterns);
       if (patterns.length === 1) { toast('Mønsteret er lagt inn. Legg ved PDF-en nedst på sida.'); go(`#/recipes/${patterns[0].id}`); }
       else { toast(`${patterns.length} mønster er lagde inn.`); onDone?.(); }
@@ -224,8 +226,9 @@ async function renderEditor(root, id) {
   const save = async () => {
     const sizes = parseSizes(sizesIn.value);
     if (!(p.name || '').trim()) { await alertDialog('Mønsteret må ha eit namn.'); return; }
-    let photoId = p.photoId || null;
-    if (hasFile(photoIn.files[0])) { if (photoId) await deletePhotos([photoId]); photoId = await savePhoto(await downscale(photoIn.files[0])); }
+    const file = photoIn.files[0];
+    const ch = photoChange(hasFile(file) ? await downscale(file) : null, hasFile(file) ? [p.photoId] : []);
+    const photoId = ch.id || p.photoId || null;
     const rec = {
       ...p, id: p.id || `k-${uid()}`, kind: 'knit', name: p.name.trim(), sizes, photoId, url: safeUrl(p.url) || '',
       yarns: p.yarns.filter((y) => y.label || y.yarnName || y.amounts?.length),
@@ -236,7 +239,7 @@ async function renderEditor(root, id) {
     };
     const bad = [...rec.yarns.map((y) => y.amounts?.length), ...rec.measures.map((m) => m.values?.length)].filter((c) => c > 1 && sizes.length && c !== sizes.length);
     if (bad.length && !await confirmDialog(`Mønsteret har ${sizes.length} storleikar, men nokre mengder eller mål har eit anna tal verdiar. Lagre likevel?`, { ok: 'Lagre likevel', cancel: 'Gå tilbake' })) return;
-    await db.put('recipes', rec);
+    await db.put('recipes', rec, ch);
     go(`#/recipes/${rec.id}`);
   };
   const del = async () => {

@@ -1,8 +1,8 @@
-import { h, mount, pageHeader, chooseDialog, alertDialog, confirmDialog } from '../ui.js';
+import { h, mount, pageHeader, chooseDialog, toast, alertDialog, confirmDialog } from '../ui.js';
 import { getSettings, saveSettings, applyLook, TEXT_SIZES } from '../store.js';
 import { db } from '../db.js';
 import { mb } from '../attachments.js';
-import { exportBackup, readImportFile, downloadAppCopy } from '../backup.js';
+import { exportBackup, readImportFile, downloadAppCopy, markBackupSaved } from '../backup.js';
 import { TUBE_GRAMS } from '../model.js';
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(n) ? Math.round(n) : lo));
@@ -20,21 +20,45 @@ export async function confirmBundle(plan) {
   return confirmDialog(`Legge til frå «${s.name}»?\n\n${lines.join('\n')}\n\nDine notat, prosjekt og alt anna blir verande.`, { ok: 'Legg til' });
 }
 
+/**
+ * The browser can't know whether the file was saved, so ask. Only a yes quiets the reminder.
+ * Resolves true when she says it is saved.
+ */
+export async function askSaved() {
+  const ok = await confirmDialog('Kopien er laga. Fekk du lagra fila – til dømes i Filer, iCloud Drive eller Google Disk?', { title: 'Lagra?', ok: 'Ja, han er lagra', cancel: 'Nei, ikkje enno' });
+  if (ok) await markBackupSaved();
+  return ok;
+}
+
+const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+
 /** Show what a file contains and ask before writing anything. */
 async function confirmImport(plan) {
   const s = plan.summary;
   if (plan.kind === 'bundle') return confirmBundle(plan);
-  const counts = Object.entries(s.counts).map(([k, n]) => `${n} ${k}`).join(', ');
+  if (s.empty && !(await confirmDialog('Kopien er tom: han inneheld ingen oppskrifter, prosjekt, perler, garn eller dagbokinnlegg.\n\nVil du verkeleg erstatte alt i appen med ein tom kopi?', { title: 'Tom kopi', ok: 'Ja, erstatt med tom kopi', cancel: 'Avbryt', danger: true }))) return false;
+  // What is not quite whole in the file: say so before anything is replaced.
+  const gaps = [
+    s.photosMissing ? `${n(s.photosMissing, 'bilete', 'bilete')} manglar eller er skadd${s.photosMissing === 1 ? '' : 'e'} i kopien.` : '',
+    s.pdfsDamaged ? `${n(s.pdfsDamaged, 'PDF', 'PDF-ar')} i kopien er skadd${s.pdfsDamaged === 1 ? '' : 'e'}; oppskriftene ventar på at du legg ${s.pdfsDamaged === 1 ? 'han' : 'dei'} ved att.` : '',
+    s.dropped ? `${n(s.dropped, 'oppføring', 'oppføringar')} kunne ikkje lesast og blir hoppa over.` : '',
+    s.cut ? `${n(s.cut, 'tekst', 'tekstar')} er lengre enn appen tek imot og blir korta.` : '',
+  ].filter(Boolean);
+  if (gaps.length && !(await confirmDialog(`Kopien er ikkje heilt fullstendig:\n\n${gaps.join('\n')}\n\nResten kan hentast fram som vanleg.`, { title: 'Hente fram likevel?', ok: 'Hent fram likevel', cancel: 'Avbryt' }))) return false;
+  const counts = Object.entries(s.counts).map(([k, v]) => `${v} ${k}`).join(', ');
   const choice = await chooseDialog({
     title: 'Hente fram tryggleikskopi?',
     options: [
-      { value: 'copy', label: 'Lagre ein kopi først', hint: 'Tilrådd: tek vare på det som ligg i appen no, og hentar fram deretter' },
+      { value: 'copy', label: 'Lagre ein kopi først', hint: 'Tilrådd: tek vare på alt som ligg i appen no (òg PDF-ane), og hentar fram deretter' },
       { value: 'restore', label: 'Gjenopprett utan kopi', hint: `Erstattar alt med kopien${s.exportedAt ? ` frå ${new Date(s.exportedAt).toLocaleDateString(['nn-NO', 'nb-NO'])}` : ''}: ${counts}` },
     ],
   });
   if (!choice) return false;
-  if (choice === 'copy') await exportBackup({ includePdfs: (await getSettings()).backupPdfs });
-  if (s.pdfsMissing) await alertDialog(`${s.pdfsMissing === 1 ? "Éin PDF" : `${s.pdfsMissing} PDF-ar`} var ikkje med i kopien. Oppskriftene hugsar kva fil dei høyrer til – legg PDF-en til att frå ein av dei, så blir alle kopla på nytt.`);
+  if (choice === 'copy') {
+    // A safety copy is only worth something if it is complete and actually saved.
+    await exportBackup({ includePdfs: true });
+    if (!(await askSaved()) && !(await confirmDialog('Utan ein lagra kopi kan ikkje det som ligg i appen no, hentast fram att.', { title: 'Halde fram?', ok: 'Hent fram likevel', cancel: 'Avbryt', danger: true }))) return false;
+  }
   return true;
 }
 
@@ -61,8 +85,9 @@ export async function render(root) {
       status.textContent = '';
       if (!(await confirmImport(plan))) return;
       status.textContent = 'Lagrar …';
-      await plan.apply();
-      await alertDialog(plan.kind === 'bundle' ? 'Oppskriftene er lagde til.' : 'Tryggleikskopien er henta fram.');
+      const res = await plan.apply();
+      const waiting = res?.pdfsWaiting ? `\n\n${res.pdfsWaiting === 1 ? 'Éin PDF' : `${res.pdfsWaiting} PDF-ar`} var ikkje med i kopien. Oppskriftene hugsar kva fil dei høyrer til – legg PDF-en til att frå ein av dei, så blir alle kopla på nytt.` : '';
+      await alertDialog(plan.kind === 'bundle' ? 'Oppskriftene er lagde til.' : 'Tryggleikskopien er henta fram.' + waiting);
       // A restored backup brings its own settings (room, text size …): start fresh with them.
       if (plan.kind !== 'bundle') { location.hash = '#/'; location.reload(); return; }
       render(root);
@@ -83,7 +108,15 @@ export async function render(root) {
       h('p', {}, `Sist eksportert: ${last}.`, changed ? ' Det er gjort endringar sidan.' : ''),
       h('p', { class: 'muted small' }, 'Alt blir lagra berre på denne telefonen. Kopien er ei ZIP-fil med alle data og bileta som vanlege biletfiler. Lagre den der den òg finst utanfor telefonen, t.d. i iCloud Drive eller Google Disk.'),
       h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: async () => { status.textContent = 'Lagar kopi …'; try { const r = await exportBackup({ includePdfs: pdfBox.checked }); status.textContent = `Kopi laga (${r.photos} bilete${r.pdfs ? `, ${r.pdfs} PDF-ar` : ''}).`; render(root); } catch (e) { status.textContent = 'Kunne ikkje lage kopi: ' + e.message; } } }, 'Eksporter tryggleikskopi'),
+        h('button', { class: 'primary', onclick: async () => {
+          status.textContent = 'Lagar kopi …';
+          try {
+            const r = await exportBackup({ includePdfs: pdfBox.checked });
+            status.textContent = `Kopi laga: ${r.photos} bilete${r.pdfs ? `, ${r.pdfs} PDF-ar` : ''}, ${mb(r.bytes)}.`;
+            await askSaved();
+            render(root);
+          } catch (e) { status.textContent = ''; await alertDialog('Kopien vart ikkje laga.\n\n' + (e?.message || e) + (/quota|memory|minne/i.test(String(e?.message)) ? '\n\nPrøv utan PDF-ane.' : '')); }
+        } }, 'Eksporter tryggleikskopi'),
         h('button', { onclick: () => fileIn.click() }, 'Hent fram tryggleikskopi …')),
       atts.length ? h('label', { class: 'check-field' }, pdfBox, h('span', {}, `Ta med mønster-PDF-ane (${mb(pdfBytes)})`)) : null,
       atts.length ? h('p', { class: 'muted small' }, 'PDF-ane kan alltid leggjast ved att frå originalfilene, så dei er ikkje med som standard. Bilete og dagbok er alltid med.') : null,
@@ -119,9 +152,10 @@ export async function render(root) {
       h('h2', {}, 'Om appen'),
       h('p', { class: 'muted small' },
         'Appen fungerer utan nett og har ingen konto. ',
-        persisted === true ? 'Lagringa er merkt som varig.'
-          : persisted === false ? 'Lagringa er ikkje merkt som varig – bruk appen frå heimeskjermen og ta tryggleikskopi jamleg.' : '',
-        est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-ar ${mb(pdfBytes)})` : ''}.` : ''),
+        persisted === true ? 'Telefonen har lova å ikkje rydde bort dataa til appen. Tryggleikskopien er likevel den einaste vegen tilbake om telefonen blir borte.'
+          : persisted === false ? 'Telefonen har ikkje lova å halde på dataa til appen. Bruk appen frå heimeskjermen og ta tryggleikskopi jamleg.' : '',
+        est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-ar ${mb(pdfBytes)})` : ''}${est.quota ? ` av om lag ${mb(est.quota)} ledig for appen` : ''}.` : ''),
+      persisted === false && navigator.storage?.persist ? h('button', { class: 'link', onclick: async () => { const ok = await navigator.storage.persist(); toast(ok ? 'Telefonen held no på dataa.' : 'Telefonen sa nei. Ta tryggleikskopi jamleg.'); render(root); } }, 'Be telefonen halde på dataa') : null,
       h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { await alertDialog(e.message); } } }, 'Last ned ein kopi av appen')),
   );
 }

@@ -173,3 +173,48 @@
 - Alle stadfestingar og meldingar er appens eigne ark i staden for nettlesarens boksar, med tydelege verb («Slett»/«Behald», «Fjern»/«Behald»); slett-knappen er raud. (`confirmDialog`, `alertDialog` i `ui.js`. Under automatiske testar fell dei tilbake til nettlesarens boksar.)
 - Oppskrift- og mønstersida: «Byrj å lage/strikke» er den einaste store knappen. «Finn perlene» og «▶ Sjå videoen» står i ei rad under; «Lagre til inspirasjon» og «Prøv i arbeidsmodus utan prosjekt» er små lenkjer.
 - Små ting: fanene i biblioteket får plass til «Handleliste»; tomt mønsterbibliotek viser vegen til «Hent frå fil»; «Strikkefastleik», «annleis», «inspirasjonar», «PDF-ar», «prosjektsida». Oppsummeringa før gjenoppretting tel òg garn og pinnar.
+
+## Tryggleik og pålitelegheit (gjennomgang frå ChatGPT) – 29.11
+Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne av Mathieu: åtvar (ikkje avvis) når bilete manglar, spør om fila vart lagra, oppdater automatisk på eit trygt tidspunkt, bindestrek-storleikar berre med 3+ storleikar og aldri tankestrek, garn per farge på tvers av parti med merknad, teljarar flyttar seg med den faktiske endringa og spør ved nullstilling, framhaldssider ved utskrift, iPhone.
+
+**Tryggleikskopiar**
+- Ein kopi med manglande eller feil type innhald (t.d. `journal` som ikkje er ei liste, dobbel id) blir avvist før noko blir endra. Ein tom kopi krev eiga stadfesting.
+- ZIP-fila blir sjekka: CRC for kvar fil, grenser, unike namn. Skadd `data.json` = avvist. Skadde/manglande bilete og PDF-ar blir talde og nemnde før ho vel å hente fram.
+- Grensene i reinsinga er langt over det appen sjølv lagar (lange notat 200 000 teikn, 500 teljarar, 2000 påminningar); alt som likevel blir korta, blir talt og nemnt. Rundtur-test (s10) for alle lager.
+- Kopien blir lesen i éin transaksjon. «Sist eksportert» blir berre sett når ho svarar ja på «Fekk du lagra fila?».
+- «Lagre ein kopi først» før gjenoppretting tek alltid med PDF-ane og spør om fila vart lagra; nei → spør om ho vil halde fram.
+- Ved gjenoppretting blir PDF-ar som alt ligg på telefonen, behaldne når kopien berre har lenkja.
+- «Endra sidan sist kopi» blir sett i same transaksjon som endringa (ikkje med tidtakar), og ikkje av sjølve gjenopprettinga.
+
+**Oppdateringar**
+- Service workeren hentar ein heil versjon inn i sitt eige mellomlager og serverer berre frå det (cache først), så gammal og ny kode blir aldri blanda. Berre `atelier-*`-mellomlager blir sletta (adressa er delt med andre sider).
+- Ny versjon ventar. Han blir teken i bruk (éin omlasting) når ingen ark er opne, ho ikkje er i arbeidsmodus, og ho anten er på framsida eller kjem tilbake til appen etter meir enn 10 minutt; elles neste gong appen blir opna. Chrome held av og til att aktiveringa når den gamle versjonen har førespurnader i gang – då kjem den nye ved neste opning (s11 godtek begge).
+- `scripts/check-release.py` (køyrer først i testane): alle filer i `assets.js`, og ny `CACHE` når `app/` er endra.
+- Lageret kan ikkje opnast → eiga side med kva ho kan gjere og «Prøv att»; ingenting blir sletta. Lagring som feilar (t.d. full telefon) gir ei tydeleg melding.
+
+**Lagring, bilete, skjema, teljarar**
+- Bilete blir skifta i same transaksjon som posten (nytt bilete, post, sletting av det gamle): `photoChange()` i `photos.js`. Gjeld dagbok, inspirasjon, garn, fargar, mønster, oppskrifter og teknikkar.
+- `formDialog({ onSave })`: arket står ope med teksten til lagringa har gått bra, viser «Lagrar …», og seier frå (utan å miste noko) om det feilar. Brukt for dagboksinnlegg.
+- Teljarar som følgjer omgangane, flyttar seg med den faktiske endringa (ikkje under 0), òg når ho skriv inn eit tal. «Nullstill» spør om dei òg skal til 0. Lagringa går i kø; feilar ho, står det på teljarkortet med «Prøv att».
+- Dato i dagboka er lokal dato (ikkje UTC). Databasen koplar seg til på nytt etter ei oppgradering i ein annan fane. Bilete-URL-ar er avgrensa (120).
+
+**Garn, pinnar, perler, handleliste**
+- Pinnar: type (rund/strømpe/rette/heklenål, lese frå namnet) og lengd tel. Heklenål gjeld berre for heklenål. Utskiftbare tuppar utan kjend kabel, annan lengd og rundpinne i staden for strømpepinnar gir «Bør sjekkast» med grunn.
+- Garn: blir rekna per farge (alle parti av same farge saman, med «fleire fargeparti – sjekk»), aldri summert over fargar. Fleire garnliner på same farge deler han (behova blir lagde saman). Garn funne berre på delnamn gir «Bør sjekkast – er det same garnet?».
+- Handlelista: éi line per ting (same farge, same pinne), mengda er det som manglar for alle linene saman. «Sjekk på nytt» oppdaterer mengdene på liner som framleis trengst.
+- Perler: automatisk forslag berre blant perler i storleiken oppskrifta ber om (11/0 om ikkje anna står). Hennar eigne val gjeld alltid.
+
+**Rom og import**
+- `db.get`/`db.del` følgjer rommet; `db.put` held på rommet til ein eksisterande post (avgjort i transaksjonen). `getRaw`/`allRaw` for kopi, felles bok og kontrollar.
+- Oppskriftspakkar kan ikkje overskrive ein post i strikkestugu, eit strikkemønster eller ein teknikk med ei vanleg oppskrift (og omvendt); doble id-ar i pakken = avvist.
+- Storleikar i tekst: bindestrek/skråstrek berre med 3+ storleikar, aldri tankestrek («4–6 cm»); ei parentesrekkje blir berre korta når det er nøyaktig eitt tal for mykje.
+- Import av mønster åtvarar når mengder/mål ikkje passar med talet på storleikar. Mønster-/garnfiler over 3 MB eller med meir enn 50 mønster blir avviste.
+- Id-ar som `__proto__`, `constructor`, `toString` blir aldri godtekne. Frosne materialar blir viste berre med rett form, lenkjer gjennom `safeUrl`, fargar gjennom `safeColor`.
+
+**Utskrift og NFC**
+- Lange notat held fram på eigne sider i same stil (løpande topp og fot, «… – framhald»), i alle tre bøkene og i den lagra fila. Ingenting blir klipt.
+- iPhone: NFC-merket opnar alltid Safari, som har sitt eige lager. Opna i Safari (ikkje frå heimeskjermen) viser merket ei side som peikar til ikonet på heimeskjermen, med «Bruk her likevel». Må prøvast på telefonen. Alternativ som òg skal prøvast (sjå `docs/nfc-and-hosting.md`): ein Snarvegar-automasjon («NFC» → opne appen), som skal opne heimeskjerm-appen direkte.
+
+**Ikkje endra (med grunn)**
+- #12 store arkiv: ingen målt grense; kopien unngår ekstra kopiar, viser storleiken, og feil blir melde med råd om å ta kopien utan PDF-ar. Må prøvast på telefonen med eit stort bibliotek.
+- Ingen eigen brytar for å skru av storleiksmarkering; originalteksten står i `title` og alle verdiane står i parentes ved sidan av.

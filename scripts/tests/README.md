@@ -5,7 +5,8 @@ Headless browser tests for the app (Chrome via Playwright for Python).
 ```bash
 pip install playwright pillow
 playwright install chromium          # or: export CHROME=/usr/bin/google-chrome
-bash scripts/tests/run.sh            # all tests, ~10 minutes
+bash scripts/tests/run.sh            # release check + all tests, ~15 minutes
+python3 scripts/check-release.py     # just the release check (assets listed, cache version bumped)
 bash scripts/tests/run.sh t2 s1      # selected tests
 ```
 
@@ -28,3 +29,9 @@ The script serves `app/` on http://localhost:8765 with caching turned off, copie
 | s7 | bead colour matching (Nynorsk/Bokmål, compounds, remembered choices) and «used» details in finished projects |
 | s8 | tidy-up (bought lines, empty yarn, empty loose beads), Strikkeboka and the combined book |
 | s9 | in-app confirm/alert, «Kom i gang», install hint, quiet readiness with an empty library, recipe actions |
+| s10 | backups: lossless round trip of every store (long texts, many counters, photos, PDFs), «Fekk du lagra fila?», damaged files rejected without touching data, gap warnings, PDFs kept, empty backup, safety copy |
+| s11 | service worker on a temporary copy (`?sw=1`): offline start, update waits while a sheet is open, switches at a safe moment or next start, only `atelier-*` caches removed |
+| s12 | needle types/lengths, yarn per colour and dye lot, shared stock, unsure yarn names, size runs, room rules for single records, reserved ids, unsafe frozen links, counters, local date |
+| s13 | continuation pages for long notes in all three books; the iPhone NFC handoff screen |
+
+`run.sh` starts with `scripts/check-release.py` and stops if an app file is missing from `assets.js`, or if `app/` changed since the last commit without a new `CACHE` in `sw.js`.
