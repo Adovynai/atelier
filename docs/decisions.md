@@ -94,7 +94,7 @@
 - **Her phone (iPhone or Android)** – decides how the NFC tag should behave (see `nfc-and-hosting.md`).
 - Confirm the defaults under «Proposed» with Bia: ZIP backup, Arbeidsmodus scope, home buttons, ideas excluded from shopping.
 - Pattern ambiguities to check against the videos: lavender bud bead count (15 strung vs 10 per bud), wild grass tip (5 spikes vs 4 measurements), Garden Bouquet poppies (4 vs 5), anemone leaves (green beads not in materials list).
-- Icon (Mathieu has his own `icons/icon.svg`; may want to match the Herbarium palette).
+- ~~Icon (Mathieu has his own `icons/icon.svg`)~~ – replaced 30.11, see below.
 - Final tube layout and tube dimensions (drives both the grid default and the CAD model).
 - NFC tag type and where it goes in the box (see `nfc-and-hosting.md`).
 
@@ -237,3 +237,9 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Instruksjonen ber om nynorsk, korte steg med sidetal, fargar med gram per blome, utstyr med type og tjukkleik, teknikk-id-ar frå Teknikkheftet og PDF-filnamnet (`sourceFile`), så ein PDF lagd ved éi oppskrift kan koplast til dei andre frå same fil.
 - Strikkemønster, garnbanderolar og tryggleikskopiar blir avviste med forklaring.
 - Feil funnen undervegs: fargeroller med æ/ø/å (t.d. «grøn», «blå») vart forkasta av reinsinga – rollene på delane forsvann ved import, og perleval i prosjekt for slike fargar forsvann ved gjenoppretting. Id-ar godtek no æøåéü.
+
+## Ikon – 30.11
+- Mathieu sitt ikon (gull-B med perlelilje og strikketøy på grøn bakgrunn), med gullkant som iPhone skal skjere til ei ramme.
+- Gullkanten i originalen følgde ein vanleg avrunda firkant, ikkje iPhone-forma: etter iPhone si avskjering vart han tynn langs sidene og tjukk i hjørna, og nokre gjennomsiktige pikslar i hjørna ville blitt svarte. Kanten er difor teikna på nytt etter iPhone-forma (superellipse), 2,5 % brei, og startar litt utanfor iPhone-kanten så maska alltid skjer i gull: jamn ramme rundt heile ikonet. Ingen gjennomsiktige pikslar.
+- Android rundar til sirkel og ville skore ramma skeivt; Android-ikonet (`maskable`) er difor utan ramme.
+- `icon-180.png` (apple-touch-icon – iPhone viser ikkje SVG), `icon-192/512.png` (manifest), `icon-maskable-512.png` (Android, motivet på 84 % så det held seg innanfor sirkelen), `icon-32.png` (fana i nettlesaren). Kjelda ligg i `docs/design/` (original, med ny ramme og utan ramme, i 1024 px).

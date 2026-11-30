@@ -1,7 +1,7 @@
 // Every file the app needs. Used by the service worker (offline cache) and by
 // "Last ned en kopi av appen". Classic script so both can load it.
 self.APP_ASSETS = [
-  './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'css/style.css', 'sw.js',
+  './', 'index.html', 'manifest.webmanifest', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'css/style.css', 'sw.js',
   'fonts/im-fell-english-latin-400-normal.woff2', 'fonts/alegreya-latin-400-normal.woff2', 'fonts/alegreya-latin-400-italic.woff2', 'fonts/alegreya-latin-700-normal.woff2', 'fonts/alegreya-sans-latin-400-normal.woff2', 'fonts/alegreya-sans-latin-400-italic.woff2', 'fonts/alegreya-sans-latin-700-normal.woff2', 'fonts/alegreya-sc-latin-400-normal.woff2', 'fonts/im-fell-english-latin-400-italic.woff2',
   'fonts/courier-prime-latin-400-normal.woff2', 'fonts/courier-prime-latin-400-italic.woff2', 'fonts/courier-prime-latin-700-normal.woff2',
   'fonts/LICENSE-IM-Fell-English.txt', 'fonts/LICENSE-Courier-Prime.txt', 'fonts/LICENSE-Alegreya.txt',
