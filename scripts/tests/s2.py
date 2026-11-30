@@ -5,7 +5,7 @@ DUMP = """() => new Promise(res => { const q = indexedDB.open('beadwork'); q.ons
   for (const s of ['journal','projects']) out[s] = await new Promise(r => { const t=d.transaction(s).objectStore(s).getAll(); t.onsuccess=()=>r(t.result.map(x=>[x.title||x.name, x.atelier||'-'])); }); d.close(); res(out); }; })"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None)
+        b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width':390,'height':844}, accept_downloads=True); pg = await ctx.new_page()
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(U+'#/journal'); await pg.wait_for_timeout(500); await pg.click('text=+ Nytt'); await pg.fill('dialog input[name=title]','Perle-innlegg'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(1200)

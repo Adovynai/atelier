@@ -62,6 +62,27 @@ async function confirmImport(plan) {
   return true;
 }
 
+/** «Sjekk telefonen»: what the app depends on, checked on this phone, with a copyable result. */
+function selfTestBlock() {
+  const box = h('div', { class: 'selftest' });
+  const run = async () => {
+    mount(box, h('p', { class: 'muted small' }, 'Sjekkar …'));
+    const { runSelfTest, selfTestText } = await import('../selftest.js');
+    const rows = await runSelfTest();
+    const text = selfTestText(rows);
+    mount(box,
+      h('ul', { class: 'selftest-list' }, rows.map((r) => h('li', { class: r.state },
+        h('span', { class: 'selftest-mark', 'aria-hidden': 'true' }, r.state === 'ok' ? '✓' : r.state === 'warn' ? '!' : '✗'),
+        h('span', {}, h('strong', {}, r.label), r.detail ? h('span', { class: 'small muted' }, ` – ${r.detail}`) : null)))),
+      h('div', { class: 'row' },
+        h('button', { class: 'link', onclick: async () => {
+          try { if (navigator.share) await navigator.share({ title: 'Sjekk av appen', text }); else { await navigator.clipboard.writeText(text); toast('Kopiert.'); } } catch { /* cancelled */ }
+        } }, navigator.share ? 'Del resultatet' : 'Kopier resultatet'),
+        h('button', { class: 'link', onclick: run }, 'Sjekk på nytt')));
+  };
+  return h('div', {}, h('button', { onclick: run }, 'Sjekk telefonen'), box);
+}
+
 export async function render(root) {
   const s = await getSettings();
   const persisted = (await navigator.storage?.persisted?.()) ?? null;
@@ -156,6 +177,7 @@ export async function render(root) {
           : persisted === false ? 'Telefonen har ikkje lova å halde på dataa til appen. Bruk appen frå heimeskjermen og ta tryggleikskopi jamleg.' : '',
         est?.usage ? ` Brukar ca. ${mb(est.usage)}${pdfBytes ? ` (PDF-ar ${mb(pdfBytes)})` : ''}${est.quota ? ` av om lag ${mb(est.quota)} ledig for appen` : ''}.` : ''),
       persisted === false && navigator.storage?.persist ? h('button', { class: 'link', onclick: async () => { const ok = await navigator.storage.persist(); toast(ok ? 'Telefonen held no på dataa.' : 'Telefonen sa nei. Ta tryggleikskopi jamleg.'); render(root); } }, 'Be telefonen halde på dataa') : null,
-      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { await alertDialog(e.message); } } }, 'Last ned ein kopi av appen')),
+      h('button', { onclick: async () => { try { await downloadAppCopy(); } catch (e) { await alertDialog(e.message); } } }, 'Last ned ein kopi av appen'),
+      selfTestBlock()),
   );
 }

@@ -13,7 +13,7 @@ async def restore(b, f):
     return c, pg, d, errs
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None)
+        b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         c, pg, d, e = await restore(b, '/tmp/hd/backup.zip')
         print('v4 zip:', {k: len(v) for k,v in d.items()}, e); await c.close()
         c, pg, d, e = await restore(b, '/tmp/legacy-idea.json')

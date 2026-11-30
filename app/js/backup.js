@@ -1,7 +1,7 @@
 // Backups (ZIP: data.json + photos as .jpg files), restore, recipe bundles,
 // and a downloadable copy of the app itself.
 import { db, STORES, SCHEMA_VERSION, atelierOf } from './db.js';
-import { makeZip, readZip } from './zip.js';
+import { makeZip, readZip, crc32 } from './zip.js';
 import { cleanStores, clean, photoBlobFromDataUrl, upgradeLegacyBackup } from './sanitize.js';
 import { saveSettings } from './store.js';
 
@@ -30,6 +30,12 @@ function download(blob, name) {
  * The browser can't tell whether the file was actually saved, so this does not
  * record the backup as taken: call markBackupSaved() once she confirms.
  */
+/** A file for the ZIP as the stored blob plus its checksum: the bytes are read once and let go. */
+async function blobEntry(name, blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return { name, blob, crc: crc32(bytes), size: bytes.length };
+}
+
 export async function exportBackup({ includePdfs = false } = {}) {
   const snap = await db.snapshot(STORES); // both rooms
   const data = {};
@@ -39,7 +45,7 @@ export async function exportBackup({ includePdfs = false } = {}) {
   for (const p of snap.photos) {
     if (!(p.blob instanceof Blob)) continue;
     const name = `bilder/${p.id}.${ext(p.blob.type)}`;
-    files.push({ name, data: new Uint8Array(await p.blob.arrayBuffer()) });
+    files.push(await blobEntry(name, p.blob));
     index.push({ id: p.id, file: name, type: p.blob.type || 'image/jpeg', createdAt: p.createdAt });
   }
   data.attachments = [];
@@ -48,7 +54,7 @@ export async function exportBackup({ includePdfs = false } = {}) {
     const { blob, ...meta } = a;
     if (includePdfs && blob) {
       meta.file = `vedlegg/${a.id}.pdf`;
-      files.push({ name: meta.file, data: new Uint8Array(await blob.arrayBuffer()) });
+      files.push(await blobEntry(meta.file, blob));
       pdfCount++;
     }
     data.attachments.push(meta);
@@ -76,7 +82,7 @@ export async function readImportFile(file) {
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
-  if (isZip) return planBackupFromZip(buf);
+  if (isZip) return planBackupFromZip(buf, file);
   let json;
   try { json = JSON.parse(new TextDecoder().decode(buf)); } catch { throw new Error('Fila kunne ikkje lesast (verken ZIP eller JSON).'); }
   if (!json || json.app !== 'beadwork') throw new Error("Dette er ikkje ei fil frå L'atelier de Bia.");
@@ -87,8 +93,10 @@ export async function readImportFile(file) {
 const PHOTO_ID = /^[\w.:\-]{1,120}$/;
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
-function planBackupFromZip(buf) {
+function planBackupFromZip(buf, file = null) {
   const files = readZip(buf);
+  // Photos and PDFs as slices of the chosen file (no second copy in memory) once their CRC is checked.
+  const part = (bytes, type) => (file ? file.slice(bytes.byteOffset, bytes.byteOffset + bytes.length, type) : new Blob([bytes], { type }));
   if (files.bad.includes('data.json')) throw new Error('Tryggleikskopien er skadd (data.json stemmer ikkje).');
   const manifestBytes = files.get('data.json');
   if (!manifestBytes) throw new Error('Tryggleikskopien manglar data.json.');
@@ -101,7 +109,7 @@ function planBackupFromZip(buf) {
   for (const p of Array.isArray(json.photos) ? json.photos : []) {
     const data = p && typeof p.file === 'string' ? files.get(p.file) : null;
     if (!data || !/^image\/(jpeg|png|webp)$/.test(p.type || 'image/jpeg') || !PHOTO_ID.test(p.id)) continue; // reported as missing below
-    photos.push({ id: p.id, blob: new Blob([data], { type: p.type || 'image/jpeg' }), createdAt: p.createdAt });
+    photos.push({ id: p.id, blob: part(data, p.type || 'image/jpeg'), createdAt: p.createdAt });
   }
   // PDFs included in the ZIP (optional); entries without a file are restored as links waiting for the PDF.
   const pdfs = new Map();
@@ -109,7 +117,7 @@ function planBackupFromZip(buf) {
   for (const a of json.data.attachments || []) {
     if (!a || typeof a.file !== 'string') continue;
     const bytes = files.get(a.file);
-    if (bytes && bytes[0] === 0x25 && bytes[1] === 0x50) pdfs.set(a.id, new Blob([bytes], { type: 'application/pdf' })); // "%P"
+    if (bytes && bytes[0] === 0x25 && bytes[1] === 0x50) pdfs.set(a.id, part(bytes, 'application/pdf')); // "%P"
     else pdfsBad++;
   }
   return planRestore(json.data, photos, json.exportedAt, pdfs, { pdfsBad });

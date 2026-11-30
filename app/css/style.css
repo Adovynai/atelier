@@ -854,3 +854,10 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 .handoff h1 { font-size: 2rem; margin-bottom: 8px; }
 .handoff .handoff-step { font-size: 1.15rem; font-weight: 700; }
 .handoff button { align-self: center; margin-top: 12px; }
+/* Settings: «Sjekk telefonen» */
+.selftest-list { list-style: none; padding: 0; margin: 10px 0; }
+.selftest-list li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px dotted var(--line); }
+.selftest-mark { width: 1.2em; flex: none; font-weight: 700; text-align: center; }
+.selftest-list li.ok .selftest-mark { color: var(--ink); }
+.selftest-list li.warn .selftest-mark { color: var(--sepia, #8a6d3b); }
+.selftest-list li.bad .selftest-mark, .selftest-list li.bad strong { color: var(--danger); }

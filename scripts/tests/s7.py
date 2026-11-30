@@ -7,7 +7,7 @@ Y = '{"type":"garn","brand":"Skappel","name":"Suri","fibre":"60 % lammeull, 40 %
 async def main():
     errors=[]
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+        b = await getattr(p, os.environ.get('BROWSER', 'chromium')).launch(executable_path=(os.environ.get('CHROME') or None) if os.environ.get('BROWSER', 'chromium') == 'chromium' else None)
         pg = await (await b.new_context(viewport={'width':390,'height':844})).new_page()
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept())); pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(U+'?rom=perler'); await pg.wait_for_timeout(800)

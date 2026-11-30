@@ -26,7 +26,7 @@ CHECK = '''() => {
 async def main():
     errors = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+        b = await getattr(p, os.environ.get('BROWSER', 'chromium')).launch(executable_path=(os.environ.get('CHROME') or None) if os.environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width': 390, 'height': 844})
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(U + '#/'); await pg.wait_for_selector('.hero')
@@ -41,6 +41,15 @@ async def main():
             if r['clipped'] or not r['end'] or r['words'] < (2500 if scope != 'both' else 5000) or not r['cont']: errors.append(f'{label} {r}')
             if label == 'strikkeboka': await pg.screenshot(path='/tmp/hd/s13-cont.png')
             await pg.click('.book-bar button:has-text("Lukk")')
+
+        # «Sjekk telefonen»
+        await pg.goto(U + '#/settings'); await pg.click('button:has-text("Sjekk telefonen")'); await pg.wait_for_selector('.selftest-list li', timeout=20000)
+        rows = await pg.locator('.selftest-list li').all_inner_texts()
+        print('selftest:', [r.replace('\n', ' ')[:70] for r in rows])
+        if any(r.startswith('✗') and 'Safari' not in r and 'heimeskjermen' not in r for r in rows): errors.append('selftest failed: ' + str(rows))
+        left = await pg.evaluate("(async()=>{const {db}=await import('./js/db.js'); return !!(await db.getRaw('photos','__selftest'))})()")
+        print('selftest left a photo behind:', left)
+        if left: errors.append('selftest residue')
 
         # NFC handoff (forced with ?handoff, since the test browser is not an iPhone)
         await pg.goto(U + '?rom=perler&handoff#/'); await pg.wait_for_selector('.handoff')

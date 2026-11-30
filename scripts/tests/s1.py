@@ -6,7 +6,7 @@ DUMP = """() => new Promise(res => { const q = indexedDB.open('beadwork'); q.ons
   for (const s of ['journal','projects','recipes','inspiration']) out[s] = await new Promise(r => { const t=d.transaction(s).objectStore(s).getAll(); t.onsuccess=()=>r(t.result.map(x=>[x.title||x.name, x.atelier||'-'])); }); d.close(); res(out); }; })"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None)
+        b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         pg = await (await b.new_context(viewport={'width':390,'height':844})).new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type=='error' and errs.append(m.text))
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))

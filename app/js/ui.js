@@ -129,14 +129,28 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
 }
 
 /** Downscale an image file to a JPEG Blob (max 1280 px). */
+/** A picture file as something a canvas can draw. Falls back to <img> where createImageBitmap can't read the format. */
+async function decodeImage(file) {
+  try { return await createImageBitmap(file); } catch { /* try the image element */ }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return { width: img.naturalWidth, height: img.naturalHeight, image: img };
+  } catch { throw new Error('Biletet kunne ikkje lesast. Prøv å ta det på nytt eller vel eit anna.'); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
 export async function downscale(file, maxPx = 1280, quality = 0.82) {
-  const bmp = await createImageBitmap(file);
+  const decoded = await decodeImage(file);
+  const bmp = decoded.image ? { width: decoded.width, height: decoded.height } : decoded;
   const s = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * s);
   c.height = Math.round(bmp.height * s);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close?.();
+  c.getContext('2d').drawImage(decoded.image || decoded, 0, 0, c.width, c.height);
+  decoded.close?.();
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Kunne ikkje lagre biletet.'))), 'image/jpeg', quality));
 }
 

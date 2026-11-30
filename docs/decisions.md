@@ -218,3 +218,9 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 **Ikkje endra (med grunn)**
 - #12 store arkiv: ingen målt grense; kopien unngår ekstra kopiar, viser storleiken, og feil blir melde med råd om å ta kopien utan PDF-ar. Må prøvast på telefonen med eit stort bibliotek.
 - Ingen eigen brytar for å skru av storleiksmarkering; originalteksten står i `title` og alle verdiane står i parentes ved sidan av.
+
+## Før telefontesten – 30.11
+- «Sjekk telefonen» under Innstillingar → Om appen: versjon, heimeskjerm, fråkopla filer, lagring av bilete (skriv og slettar eit testbilete), nedskalering, varig lagring, plass, siste kopi, «hald skjermen på», deling. Resultatet kan delast. Gjer testen på telefonen hennar til ti minutt (sjå `docs/phone-test.md`).
+- Bilete som `createImageBitmap` ikkje kan lese, blir lesne via `<img>` (HEIC og andre format på iPhone).
+- Mindre minne ved kopi: bilete og PDF-ar går inn i ZIP-fila som blobane sjølve (berre CRC blir rekna på førehand), og ved gjenoppretting blir dei skorne ut av den valde fila i staden for å kopierast.
+- `scripts/pre-push`: ein push til `main` publiserer, så kroken spør («ja») og køyrer release-sjekken mot det som alt er publisert. Testane kan køyrast i WebKit med `BROWSER=webkit`.

@@ -14,7 +14,7 @@ DUMP = """() => new Promise(res => { const q = indexedDB.open('beadwork'); q.ons
   for (const s of d.objectStoreNames) out[s] = await new Promise(r => { const t=d.transaction(s).objectStore(s).getAll(); t.onsuccess=()=>r(t.result.map(x => { if (x.blob) { x.blob = x.blob.size; } return x; })); }); d.close(); res(out); }; })"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None)
+        b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width':390,'height':844}, accept_downloads=True)
         await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin=U)
         pg = await ctx.new_page()

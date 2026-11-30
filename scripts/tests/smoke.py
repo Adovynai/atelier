@@ -4,7 +4,7 @@ U='http://localhost:8765/'
 BUNDLE=__import__('os').environ['REPO'] + '/private/henri-purnell-oppskrifter.json'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None)
+        b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width':390,'height':844}); pg = await ctx.new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type=='error' and errs.append(m.text))
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))

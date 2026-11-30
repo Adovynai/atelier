@@ -7,6 +7,7 @@ pip install playwright pillow
 playwright install chromium          # or: export CHROME=/usr/bin/google-chrome
 bash scripts/tests/run.sh            # release check + all tests, ~15 minutes
 python3 scripts/check-release.py     # just the release check (assets listed, cache version bumped)
+BROWSER=webkit bash scripts/tests/run.sh   # same tests in WebKit (python3 -m playwright install webkit first)
 bash scripts/tests/run.sh t2 s1      # selected tests
 ```
 

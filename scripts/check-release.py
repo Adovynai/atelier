@@ -37,7 +37,15 @@ for js in app.rglob('*.js'):
 def git(*args):
     return subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
 
-if git('rev-parse', '--is-inside-work-tree').returncode == 0:
+pushed = '--pushed' in sys.argv  # from the pre-push hook: compare the last commit with what is on GitHub
+if pushed and git('rev-parse', '--is-inside-work-tree').returncode == 0:
+    base = git('rev-parse', '--verify', '-q', 'origin/main').stdout.strip()
+    if base:
+        changed = [l for l in git('diff', '--name-only', base, 'HEAD', '--', 'app').stdout.split() if l != 'app/sw.js']
+        cache = lambda text: (re.search(r"const CACHE = '([^']+)'", text) or [None, None])[1]
+        if changed and cache(git('show', 'HEAD:app/sw.js').stdout) == cache(git('show', f'{base}:app/sw.js').stdout):
+            problems.append('app/ changed since the published version, but CACHE in sw.js is the same: bump it')
+elif git('rev-parse', '--is-inside-work-tree').returncode == 0:
     changed = [l for l in (git('diff', '--name-only', 'HEAD', '--', 'app').stdout.split()) if l != 'app/sw.js']
     changed += [l for l in git('ls-files', '--others', '--exclude-standard', '--', 'app').stdout.split()]
     if changed:

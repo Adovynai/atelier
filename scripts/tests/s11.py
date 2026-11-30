@@ -14,7 +14,7 @@ async def main():
     srv = subprocess.Popen(['python3', os.path.join(os.path.dirname(__file__), 'server.py'), str(PORT), app]); time.sleep(1)
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+            b = await getattr(p, os.environ.get('BROWSER', 'chromium')).launch(executable_path=(os.environ.get('CHROME') or None) if os.environ.get('BROWSER', 'chromium') == 'chromium' else None)
             ctx = await b.new_context(viewport={'width': 390, 'height': 844})
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: print('console:', m.text[:150]) if m.type == 'error' else None)
             await pg.goto(U + '?sw=1#/'); await pg.wait_for_selector('.hero')

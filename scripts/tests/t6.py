@@ -12,7 +12,7 @@ async def skip_shop(pg):
 BUNDLE=__import__('os').environ['REPO'] + '/private/henri-purnell-oppskrifter.json'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None)
+        b = await getattr(p, __import__('os').environ.get('BROWSER', 'chromium')).launch(executable_path=(__import__('os').environ.get('CHROME') or None) if __import__('os').environ.get('BROWSER', 'chromium') == 'chromium' else None)
         pg = await (await b.new_context(viewport={'width':360,'height':740})).new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))

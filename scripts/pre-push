@@ -1,0 +1,16 @@
+#!/bin/sh
+# Git pre-push hook: a push to main publishes the app (GitHub Pages), so ask first.
+# Install once:  cp scripts/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+# Skip it deliberately with:  git push --no-verify
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      python3 scripts/check-release.py --pushed || exit 1
+      if git ls-files | grep -q '^private/'; then echo "Stopp: filer under private/ er med i git."; exit 1; fi
+      printf 'Dette publiserer appen på GitHub Pages. Skriv «ja» for å halde fram: '
+      read answer < /dev/tty
+      [ "$answer" = "ja" ] || { echo "Avbrote – ingenting er pusha."; exit 1; }
+      ;;
+  esac
+done
+exit 0

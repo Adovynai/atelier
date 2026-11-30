@@ -8,7 +8,7 @@ Y = '{"type":"garn","brand":"Sandnes Garn","name":"Peer Gynt","ballGrams":50,"ba
 async def main():
     errors=[]
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+        b = await getattr(p, os.environ.get('BROWSER', 'chromium')).launch(executable_path=(os.environ.get('CHROME') or None) if os.environ.get('BROWSER', 'chromium') == 'chromium' else None)
         ctx = await b.new_context(viewport={'width':390,'height':844}); pg = await ctx.new_page()
         await ctx.grant_permissions(['clipboard-read','clipboard-write'], origin=U.rstrip('/'))
         msgs=[]; pg.on('dialog', lambda d: (msgs.append(d.message), asyncio.ensure_future(d.accept()))); pg.on('pageerror', lambda e: errors.append(str(e)))
