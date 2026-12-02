@@ -6,8 +6,8 @@ export const ATELIERS = {
     short: 'Herbarium', lang: 'nn',
   },
   strikk: {
-    id: 'strikk', title: 'Britas strikkestugu', subtitle: 'Garn, pinnar og minne', catalogue: 'STRIKKEBOKA · BAND I',
-    short: 'Strikkestugu', lang: 'nn',
+    id: 'strikk', title: 'Britas strikkestove', subtitle: 'Garn, pinnar og minne', catalogue: 'STRIKKEBOKA · BAND I',
+    short: 'Strikkestove', lang: 'nn',
   },
 };
 export const ATELIER_IDS = Object.keys(ATELIERS);

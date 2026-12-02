@@ -1,33 +1,62 @@
 # Phone test plan (iPhone)
 
-Her phone: iPhone 15. The app is a surprise, so almost everything is tested on **another iPhone**
-(yours, or borrowed) running the **same major iOS version** as hers (check hers: Innstillingar →
-Generelt → Om). Engine, storage rules, home-screen behaviour and NFC are the same on every iPhone
-with that iOS; only free space and her iOS version are specific to her phone.
+Her phone: iPhone 15. The app is a surprise, so almost everything is tested on **another iPhone**.
+What matters is the **iOS version**, not the model: note the test phone's version
+(Innstillingar → Generelt → Om) and hers if you can. A newer iOS on the test phone is fine;
+an older one on hers is what to watch for.
 
-Before each session: `git push` must have published the version you want (the live `sw.js` shows `CACHE`).
+## Before the session (laptop)
+- `git push` done; the live `sw.js` shows the expected `CACHE`.
+- Test backups made: `python3 scripts/make-test-backup.py ~/Documents/Workspace/testdata`
+  (`testkopi.zip` ≈ 1 MB, `testkopi-stor.zip` ≈ 240 MB; made-up content only).
+- To get them onto the phone: `cd ~/Documents/Workspace/testdata && python3 -m http.server 8000`,
+  find the laptop's address with `hostname -I`, then open `http://<address>:8000` in Safari on the phone
+  (same Wi-Fi). Tap a file → «Last ned» → it lands in Filer → Nedlastingar.
+- NFC tag written (NFC Tools, URL record `https://adovynai.github.io/atelier/?rom=perler`).
 
-## A. On another iPhone (≈ 45 min)
-1. Safari → https://adovynai.github.io/atelier/ → Del → «Legg til på Hjem-skjerm». Open from the icon.
-2. Innstillingar → «Sjekk telefonen». Expect ✓ on: opna frå heimeskjermen, fråkopla bruk (after closing and reopening once), lagring av bilete, bilete blir gjort mindre, hald skjermen på (iOS 18.4+), dele filer. Tap «Del resultatet» and send it to yourself.
-3. Flight mode, swipe the app away, open it again: it starts and shows your data.
-4. Add a bead, a yarn with colour, needles, a bead project and a knit project. Take a **camera** photo in a journal entry (HEIC → JPEG path) and pick one from Bilete.
-5. Work mode: «Hald skjermen på», lock/unlock, counters, «Nullstill» question.
-6. Herbarium, Strikkeboka, «Med hjarte og hender»: preview, print → save as PDF. Include a journal entry with a very long note (continuation pages).
-7. Backup with PDFs → saved to Filer? The «Fekk du lagra fila?» question appears.
-8. Delete the home-screen app (this deletes its data), install again, restore the backup: counts, photos, PDFs and the long note are back.
-9. Update while working: with the journal sheet open, publish a small change (bump CACHE). The app must not reload. Close the sheet, go to the home page or leave the app for 10+ minutes: it updates once.
-10. NFC: write the tag (NFC Tools, URL record `https://adovynai.github.io/atelier/?rom=perler`). Scan with the app closed → Safari shows the «Opne appen frå heimeskjermen» page.
-11. Try the alternative: Snarvegar → Automasjon → NFC → scan the tag → action «Opne app» (or «Opne URL»). Does it open the home-screen app directly? If yes, prefer it, and test whether the URL record on the tag still makes Safari open as well.
-12. Leave the iPhone unused (by the app) for 8+ days, then open: data still there.
+## A. Session on the borrowed iPhone (≈ 60–75 min)
+Write down anything that looks wrong, with a screenshot (side button + volume up).
+
+**Install and offline**
+1. Safari → https://adovynai.github.io/atelier/ → Del → «Legg til på Hjem-skjerm». Check the icon: gold frame even all round, no dark corners. Open from the icon.
+2. Innstillingar → «Sjekk telefonen». Close the app completely (swipe it away), open again, run it once more. Expected ✓: opna frå heimeskjermen, fråkopla bruk, lagring av bilete (not «rådata»), bilete blir gjort mindre, dele filer. «Hald skjermen på» ✓ on iOS 18.4+. Tap «Del resultatet» and send it to yourself.
+3. Flight mode on, swipe the app away, open it: it starts. Flight mode off.
+
+**Restore and content**
+4. Innstillingar → «Hent fram tryggleikskopi …» → `testkopi.zip` → «Gjenopprett utan kopi». Summary shows 3 dagbokinnlegg, 4 bilete, 3 oppskrifter, 2 prosjekt …; the app says it is restored.
+5. Look around: home (Testbukett), the project, work mode (counters, «Del 1 av 2»), Dagbok with photos, Strikkestove (Testgenser, rows 42, counter, reminder).
+6. Recipe «Testvalmue»: PDF section → «Opne» shows the PDF; «Send til Mac-en eller annan app» opens the share sheet.
+7. «Send videoen til Mac-en» (recipe page) and «Send til Mac-en» (work mode): share sheet appears with the link. If a Mac is nearby, AirDrop it and check it opens in Safari there.
+
+**Working**
+8. New journal entry: take a photo with the **camera** (not the library), write a line, save. Then edit it and replace the photo. Photo shows, no error.
+9. Work mode: tap «+» a few times, «−» at 0, «Hald skjermen på», lock and unlock the phone, «Nullstill» (asks about the follow counter).
+10. Strikkestove → work mode on the knit project: rows +/−, «Skriv inn tal», counter follows.
+11. «+ Ny oppskrift» → «Korleis lagar eg fila?» → «Kopier instruksjonen» → «Lim inn tekst» and paste (copies fine; the paste will be refused as not a recipe – expected).
+12. Large text: Innstillingar (iPhone) → Skjerm og lysstyrke → Tekststorleik one step up; tabs still fit, nothing scrolls sideways. Set it back.
+
+**Backup and update**
+13. Innstillingar → «Eksporter tryggleikskopi» with PDFs → «Lagre i Filer» → «Fekk du lagra fila?» → «Ja». The file is in Filer.
+14. Big library: restore `testkopi-stor.zip` (≈ 240 MB). Note how long it takes and that the app stays responsive. Then «Eksporter tryggleikskopi» **with** PDFs: does it finish? (If it fails or the app restarts: try without PDFs and note it.)
+15. Update while working: open «+ Nytt» in Dagbok and start typing. On the laptop, bump `CACHE` in `app/sw.js`, commit and push. Wait 2 minutes: the app must **not** reload, the text stays. Close the sheet, go to the home page (or leave the app for 10+ minutes): it reloads once into the new version («Sjekk telefonen» shows the new version).
+
+**Print**
+16. Herbarium («Dagbok» → «Herbarium – skriv ut …»): preview → Skriv ut → pinch out on the preview to make a PDF → share/save. Check the «Langt notat» entry continues on extra pages. Same for Strikkeboka and «Med hjarte og hender».
+
+**NFC**
+17. App closed, scan the tag: Safari opens with «Merket opnar Safari …» and the way to the home-screen icon.
+18. Try the alternative: Snarvegar → Automasjon → Ny → NFC → scan the tag → «Opne app» (or «Opne URL»). Does it open the home-screen app directly? Does Safari also open because of the URL on the tag?
+
+**Clean up the borrowed phone**
+19. Delete the app from the home screen (this deletes its data), remove the Snarvegar automation, and in Innstillingar → Apps → Safari → Avansert → Nettstaddata remove `adovynai.github.io`. Delete the test files in Filer.
 
 ## B. On her phone, on the day (≈ 10 min, together with her)
 1. Install from Safari to the home screen, open from the icon.
 2. «Sjekk telefonen»: all ✓ except backup (none yet) and possibly «varig lagring».
-3. Scan the tag once (or set up the Shortcuts automation if A11 worked).
-4. First backup together, saved to iCloud Drive/Filer; she answers «Ja» to «Fekk du lagra fila?».
+3. Restore the backup with the recipes and equipment you prepared (from the home-screen app, not Safari).
+4. Scan the tag once (or set up the automation if A18 worked).
+5. First backup together, saved to iCloud Drive; she answers «Ja» to «Fekk du lagra fila?».
 
 ## Also possible on the laptop (Safari engine, no phone)
-`pip install playwright && python3 -m playwright install webkit`, then
-`BROWSER=webkit bash scripts/tests/run.sh` – WebKit on Linux is not iOS Safari (no home screen, no
-iOS storage rules), but it catches engine differences in JavaScript, IndexedDB and layout.
+`source .venv/bin/activate && BROWSER=webkit bash scripts/tests/run.sh` – WebKit on Linux is not iOS
+Safari (no home screen, no iOS storage rules), but it catches engine differences.

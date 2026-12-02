@@ -9,7 +9,7 @@ import { db, uid, getAtelier } from '../db.js';
 import { libraryContext, shoppingSuggestions } from '../model.js';
 import { recheck, onBought } from '../shopping-core.js';
 
-const ROOM_TITLE = { perler: "L'atelier de Bia", strikk: 'Britas strikkestugu' };
+const ROOM_TITLE = { perler: "L'atelier de Bia", strikk: 'Britas strikkestove' };
 
 export async function renderShopping(root, header) {
   const room = getAtelier();

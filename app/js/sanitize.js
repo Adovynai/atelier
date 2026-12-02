@@ -136,7 +136,7 @@ export const clean = {
     collection: p.collection && typeof p.collection === 'object' ? { tracked: !!p.collection.tracked, given: Math.max(0, Math.round(nr(p.collection.given))) } : undefined,
     uses: arr(p.uses).map((u) => ({ projectId: id(u.projectId), componentId: id(u.componentId), n: Math.max(1, Math.round(nr(u.n, 1))) })).filter((u) => u.projectId && u.componentId),
   }),
-  // Knitting room (Britas strikkestugu). Everything but the name is optional.
+  // Knitting room (Britas strikkestove). Everything but the name is optional.
   yarn: (y) => ({
     id: id(y.id), brand: str(y.brand, 2000), name: str(y.name, 2000), fibre: str(y.fibre, 2000), weightClass: str(y.weightClass, 2000),
     ballGrams: nr(y.ballGrams) || undefined, ballMetres: nr(y.ballMetres) || undefined, needleMm: str(y.needleMm, 2000), gauge: str(y.gauge, 2000),

@@ -1,4 +1,4 @@
-// Prosjekt og strikkemodus in Britas strikkestugu (projects with kind 'knit').
+// Prosjekt og strikkemodus in Britas strikkestove (projects with kind 'knit').
 //   #/plan                      projects in progress (tabs: Pågår · Inspirasjon · Ferdige)
 //   #/plan/<id>                 project: size, yarn and colours, needles, parts, counters, notes
 //   #/arbeid/<id>               knitting mode: big row counter, extra counters, reminders, the part's text

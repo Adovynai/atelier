@@ -1,4 +1,4 @@
-// Knitting-chart ornaments for Britas strikkestugu. Every motif is drawn as
+// Knitting-chart ornaments for Britas strikkestove. Every motif is drawn as
 // square stitch cells, exactly as it would be knitted, and coloured with
 // currentColor so the theme decides the colour. All SVG here is generated
 // from the fixed charts in this file, never from user data.

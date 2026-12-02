@@ -6,7 +6,7 @@ import { db, uid } from './db.js';
 import { clean } from './sanitize.js';
 import { CATEGORIES, n, fmt } from './knit.js';
 
-export const PATTERN_PROMPT = `Les strikkemønsteret eg legg ved (PDF eller bilete) og gjer det om til JSON for appen «Britas strikkestugu».
+export const PATTERN_PROMPT = `Les strikkemønsteret eg legg ved (PDF eller bilete) og gjer det om til JSON for appen «Britas strikkestove».
 Svar berre med JSON, utan forklaring. Lag ei nedlastbar .json-fil viss du kan. Formatet:
 
 {
@@ -36,7 +36,7 @@ Reglar:
 - Diagram kan ikkje takast med; teksten skal berre vise til diagrammet slik mønsteret gjer.
 - Behald språket i mønsteret. Bruk punktum som desimalteikn i tal (3.5). Utelat felt du ikkje finn.`;
 
-export const YARN_PROMPT = `Les garnbanderolen på biletet og gjer det om til JSON for appen «Britas strikkestugu».
+export const YARN_PROMPT = `Les garnbanderolen på biletet og gjer det om til JSON for appen «Britas strikkestove».
 Svar berre med JSON, utan forklaring. Formatet:
 
 {

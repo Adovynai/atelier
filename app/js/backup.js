@@ -243,7 +243,7 @@ async function planBundle(json) {
   if (new Set(incoming.map((x) => x.r.id)).size !== incoming.length) throw new Error('Pakken er skadd: same oppskrift står der to gonger.');
   const added = [], updated = [], unchanged = [], skipped = [];
   for (const x of incoming) {
-    const cur = await db.getRaw('recipes', x.r.id); // across rooms: an id taken in strikkestugu is never overwritten
+    const cur = await db.getRaw('recipes', x.r.id); // across rooms: an id taken in strikkestova is never overwritten
     if (!cur) added.push(x);
     else if (cur.kind === 'knit' || atelierOf(cur) !== 'perler' || (cur.kind === 'technique') !== (x.r.kind === 'technique')) skipped.push(x);
     else if (cur.editedByUser) skipped.push(x);

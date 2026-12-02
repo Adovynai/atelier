@@ -47,7 +47,7 @@ export function textSizeButton(current) {
 // ---------- «+ Ny»: recipes from a file or pasted text (usual) or typed in ----------
 
 /**
- * Same sheet as «+ Nytt mønster» in strikkestugu: from a file (a recipe pack or a file made by
+ * Same sheet as «+ Nytt mønster» in strikkestova: from a file (a recipe pack or a file made by
  * ChatGPT/Claude), pasted text, or typed in – with «Korleis lagar eg fila?» and the instruction to copy.
  * A backup is refused with a pointer to Innstillingar, so adding recipes can never replace her data.
  */

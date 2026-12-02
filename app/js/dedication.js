@@ -12,7 +12,7 @@ export const DEDICATIONS = {
   },
   strikk: {
     heading: 'EX LIBRIS',
-    title: 'Britas strikkestugu',
+    title: 'Britas strikkestove',
     lines: ['Må aldri tråden slitna som bind våre hjarto saman.'],
     signature: 'Jol 2026',
   },

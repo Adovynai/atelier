@@ -1,4 +1,4 @@
-// Mønster – knitting patterns in Britas strikkestugu (stored in `recipes` with kind 'knit').
+// Mønster – knitting patterns in Britas strikkestove (stored in `recipes` with kind 'knit').
 //   #/recipes                list (search, category, «Kan strikkast med det eg har»)
 //   #/recipes/sok/<q>        list with a search
 //   #/recipes/ny             new pattern

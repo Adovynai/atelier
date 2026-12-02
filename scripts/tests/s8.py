@@ -46,7 +46,7 @@ async def main():
         await pg.click('.herb-link a'); await pg.wait_for_timeout(500); print('title:', await pg.locator('h1').inner_text())
         await pg.click('text=Førehandsvis og skriv ut'); await pg.wait_for_selector('.book-overlay'); await pg.wait_for_timeout(800)
         txt = await pg.locator('.book').inner_text()
-        print('book:', 'Britas strikkestugu' in txt, 'STRIKKEBOKA' in txt, 'Jol 2026' in txt, 'HERBARIUM' in txt, 'Lue til Ingrid' in txt)
+        print('book:', 'Britas strikkestove' in txt, 'STRIKKEBOKA' in txt, 'Jol 2026' in txt, 'HERBARIUM' in txt, 'Lue til Ingrid' in txt)
         await pg.click('.book-bar button:has-text("Lukk")')
         # combined book: one bead entry too
         await pg.goto(U+'?rom=perler#/journal'); await pg.wait_for_timeout(500); await pg.click('button:has-text("+ Nytt")'); await pg.fill('dialog input[name=title]', 'Ranunkel'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(700)

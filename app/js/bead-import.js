@@ -98,7 +98,7 @@ export async function beadPlanFromText(text) {
     return readImportFile(new File([text], 'oppskrifter.json', { type: 'application/json' }));
   }
   const items = Array.isArray(data) ? data : data?.recipes || data?.oppskrifter || [data];
-  if (items.some(isKnit)) throw new Error('Dette er eit strikkemønster. Byt til strikkestugu og legg det inn under Mønster.');
+  if (items.some(isKnit)) throw new Error('Dette er eit strikkemønster. Byt til strikkestova og legg det inn under Mønster.');
   if (items.some(isYarn)) throw new Error('Dette ser ut som ein garnbanderole, ikkje ei perleoppskrift.');
   const recipes = items.filter(looksLikeRecipe).slice(0, 100).map(toRecipe);
   if (!recipes.length) throw new Error('Fann inga perleoppskrift i teksten (manglar namn, fargar eller delar).');

@@ -136,7 +136,7 @@ async function buildKnitBook(items, opts, imgSrc, recipesById, projectsById) {
   const nos = items.map((x) => x.no);
   const dates = items.map((x) => x.e.date).filter(Boolean).sort();
   const years = dates.length ? [...new Set([dates[0].slice(0, 4), dates[dates.length - 1].slice(0, 4)])].join('–') : '';
-  pages.push(`<section class="page cover">${bandDiv('zigzag')}<p class="kicker" style="margin-top:14mm">STRIKKEBOKA · BAND I</p><h1>Britas strikkestugu</h1>
+  pages.push(`<section class="page cover">${bandDiv('zigzag')}<p class="kicker" style="margin-top:14mm">STRIKKEBOKA · BAND I</p><h1>Britas strikkestove</h1>
     <p class="subtitle">Garn, pinnar og minne</p>${svgOf(motif('rose', { cell: 4 }))}
     <p class="range">${items.length === 1 ? `Nr. ${nos[0]}` : `Nr. ${Math.min(...nos)}–${Math.max(...nos)}`}${years ? ` · ${esc(years)}` : ''}</p>
     <div style="margin-top:14mm">${bandDiv('diamond')}</div></section>`);
@@ -162,7 +162,7 @@ async function buildKnitBook(items, opts, imgSrc, recipesById, projectsById) {
     const notes = opts.notes && e.text ? e.text : '';
     const ph = notes.length > 600 ? '110mm' : notes.length > 250 ? '135mm' : '160mm';
     pages.push(`<section class="page plate${main ? '' : ' text-only'}" style="--ph:${ph}">
-      <div class="running"><span>STRIKKEBOKA · BRITAS STRIKKESTUGU</span><span>NR. ${no}</span></div>
+      <div class="running"><span>STRIKKEBOKA · BRITAS STRIKKESTOVE</span><span>NR. ${no}</span></div>
       ${main ? `<div class="snap"><span class="tape l"></span><span class="tape r"></span><img src="${main}" alt=""></div>` : ''}
       ${extras.length ? `<div class="extra">${extras.map((u) => `<img src="${u}" alt="">`).join('')}</div>` : ''}
       <div class="entry-head"><span class="no">Nr. ${no}</span><span class="name">${esc(e.title || 'Utan tittel')}</span><span class="date">${esc(longDate(e.date))}</span></div>
@@ -268,7 +268,7 @@ async function buildCombinedBook(items, opts, imgSrc, recipesById, projectsById)
   const border = '<div class="sampler-side l"></div><div class="sampler-side r"></div><div class="sampler"></div>';
   const count = (room) => items.filter((x) => x.room === room).length;
   pages.push(`<section class="page cover linen">${border}<p class="kicker">PERLER OG STRIKKING</p><h1>Med hjarte og hender</h1>
-    <p class="subtitle">L'atelier de Bia &amp; Britas strikkestugu</p>
+    <p class="subtitle">L'atelier de Bia &amp; Britas strikkestove</p>
     <div class="pair">${SPRIG}${svgOf(motif('rose', { cell: 4 }))}</div>
     <p class="range">${count('perler')} frå herbariet · ${count('strikk')} frå strikkeboka${span ? ` · ${esc(span)}` : ''}</p></section>`);
   if (opts.exlibris) {
@@ -315,7 +315,7 @@ async function buildCombinedBook(items, opts, imgSrc, recipesById, projectsById)
         <div class="meta">${esc(longDate(e.date))} · <span class="craft">${C.name} ${C.no.toLowerCase()} ${no}</span></div></div>
       ${sub}
       ${notes ? `<div class="notes">${esc(notes)}</div>` : ''}
-      <p class="foot">${room === 'strikk' ? 'BRITAS STRIKKESTUGU' : "L'ATELIER DE BIA"}</p></section>`);
+      <p class="foot">${room === 'strikk' ? 'BRITAS STRIKKESTOVE' : "L'ATELIER DE BIA"}</p></section>`);
   }
   return `<div class="book both">${pages.join('\n')}</div>`;
 }
@@ -441,7 +441,7 @@ export async function render(root) {
     const photos = new Map((await db.all('photos')).map((p) => [p.id, p.blob]));
     const html = await paginate(await make(items, async (id) => (photos.get(id) ? blobToDataUrl(photos.get(id)) : null)));
     const doc = `<!DOCTYPE html><html lang="nn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${isBoth() ? 'Med hjarte og hender' : knit ? 'Britas strikkestugu – strikkeboka' : "L'atelier de Bia – herbarium"}</title><style>${await fontFaces(mode())}${BOOK_CSS}${KNIT_CSS}${COMBINED_CSS()}${CONT_CSS}
+<title>${isBoth() ? 'Med hjarte og hender' : knit ? 'Britas strikkestove – strikkeboka' : "L'atelier de Bia – herbarium"}</title><style>${await fontFaces(mode())}${BOOK_CSS}${KNIT_CSS}${COMBINED_CSS()}${CONT_CSS}
 body{margin:0;background:#D9D0BC;} @media screen { .book .page { margin:8mm auto; box-shadow:0 1mm 4mm rgba(0,0,0,.2); } }</style></head>
 <body>${html}</body></html>`;
     download(new Blob([doc], { type: 'text/html' }), `${isBoth() ? 'med-hjarte-og-hender' : knit ? 'strikkeboka' : 'herbarium'}-${today()}.html`);

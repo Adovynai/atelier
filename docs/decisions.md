@@ -28,8 +28,8 @@
   - **Arbeidsmodus → prosjektet**: top link «‹ Prosjektet» (or «‹ Oppskriften» when working straight from a recipe) kept on one line, plus a «Til prosjektsiden – <navn>» button at the bottom.
   - Not code: set up her phone before Christmas (install, import recipes, register beads while filling the tubes, set tube capacity).
 
-## Britas strikkestugu (the knitting room) – decided 28.11
-- **Concept:** one app, two rooms (L'atelier de Bia for beads, Britas strikkestugu for knitting), shared infrastructure, separate data. The combined book «Med hjarte og hender» is the only place they meet.
+## Britas strikkestove (the knitting room) – decided 28.11
+- **Concept:** one app, two rooms (L'atelier de Bia for beads, Britas strikkestove for knitting), shared infrastructure, separate data. The combined book «Med hjarte og hender» is the only place they meet.
 - **Bead atelier preserved:** tag the current version before the knitting work is merged (`perler-v1`); the knitting work lives on a branch until it is ready.
 - **Language:** Nynorsk is Bia's preferred language → the knitting room is in Nynorsk. (Open: whether the bead room and shared screens should follow – see below.)
 - **No AI in the app.** Yarn and patterns arrive as import files made outside the app (as with recipes); label photos are stored with the yarn.
@@ -37,10 +37,10 @@
 - **Interchangeable needles:** one set per system (tips + cables), no cross-system compatibility.
 - **NFC:** only the bead station has a tag; it opens the bead room (`?rom=perler`). The knitting room has no tag.
 - **Video:** click-to-load embeds (nothing loads from YouTube until tapped), link when offline. Both rooms.
-- **Names:** «Britas strikkestugu»; combined book «Med hjarte og hender».
+- **Names:** «Britas strikkestove»; combined book «Med hjarte og hender».
 - **Dedication (kept verbatim):** «Må aldri tråden slitna som bind våre hjarto saman.»
 - **Visual direction (phase 0, for review):** Alegreya / Alegreya Sans / Alegreya SC (OFL, bundled), wool/madder/indigo/moss/walnut palette, ornaments drawn as real knitting charts (Selburose, border bands, «lus» dots), diary pages with stitched edge and a yarn tag, seasons change only the band colour.
-- **Phase 1 done (foundation):** schema v6; shared stores (recipes, projects, journal, inspiration, notes, shopping) carry `atelier` (missing = bead room). Reads are filtered by room *inside* `db.all`, new records are stamped with the room inside `db.put` – views cannot leak data between rooms. Backups export and restore both rooms (`db.allRaw`); restore reloads the app so its settings take effect. Room switch on the home page (hidden until strikkestugu is ready, except inside it). Knitting room home, ex libris and placeholder library. Recipe generator (`private/tools/`) and regression tests (`scripts/tests/`) now in the repo.
+- **Phase 1 done (foundation):** schema v6; shared stores (recipes, projects, journal, inspiration, notes, shopping) carry `atelier` (missing = bead room). Reads are filtered by room *inside* `db.all`, new records are stamped with the room inside `db.put` – views cannot leak data between rooms. Backups export and restore both rooms (`db.allRaw`); restore reloads the app so its settings take effect. Room switch on the home page (hidden until strikkestova is ready, except inside it). Knitting room home, ex libris and placeholder library. Recipe generator (`private/tools/`) and regression tests (`scripts/tests/`) now in the repo.
 
 ## Proposed (iteration 2 – implemented, confirm with Bia)
 - **Inspiration replaces «idé» projects** (confirmed by Mathieu 28.11). «Til inspirasjon» (Prosjekter → Inspirasjon): title, photo, link, note, date, optional recipe. No needs, shopping or readiness of its own; a linked recipe shows *its* readiness as a hint. «Begynn å lage» creates an active project (`inspirationId` back-link). Old idea projects are migrated (DB upgrade and old backups). Projects now only have Pågår / Ferdig.
@@ -116,16 +116,16 @@
 - Både perlerommet og felles skjermar er på nynorsk (Bia sitt føretrekte språk). Dato i `nn-NO`, `lang="nn"`.
 - Kode-ID-ar er uendra: `tk-runder`, `tk-forsterkning`, ZIP-mappa `bilder/`, filnamnet `atelier-sikkerhetskopi-….zip`.
 - «Forsterkning» heiter «Forsterking» (nynorskforma).
-- Strikkestugu-dedikasjonen er signert «Jol 2026»; perlerommet held på «Noël 2026».
+- Strikkestove-dedikasjonen er signert «Jol 2026»; perlerommet held på «Noël 2026».
 - Oppskriftspakken er revisjon 5 (bundleVersion 5): teksten blir konvertert med `private/tools/nynorsk.py` i generatoren. Fargenamna i pakken følgjer dei nynorske førehandsfargane (kvit, grøn).
 
 ## Garn og pinnar – 28.11
-- Biblioteket i strikkestugu har tre faner: Garn (garntype → fargar med fargeparti og mengd i nøste/gram/meter, ± eitt nøste), Pinnar (sett med utskiftbare tuppar som eitt sett med tuppar og kablar; faste rundpinnar, strømpepinnar, rette pinnar, heklenåler; visning «Etter storleik») og Utstyr.
+- Biblioteket i strikkestova har tre faner: Garn (garntype → fargar med fargeparti og mengd i nøste/gram/meter, ± eitt nøste), Pinnar (sett med utskiftbare tuppar som eitt sett med tuppar og kablar; faste rundpinnar, strømpepinnar, rette pinnar, heklenåler; visning «Etter storleik») og Utstyr.
 - `supplies` er no delt mellom romma (som oppskrifter og dagbok): perleutstyr utan `atelier`, strikkeutstyr med `atelier: 'strikk'`.
-- Romvelgjaren (HERBARIUM · STRIKKESTUGU) visest no alltid, òg i perlerommet.
+- Romvelgjaren (HERBARIUM · STRIKKESTOVE) visest no alltid, òg i perlerommet.
 
 ## Mønster, prosjekt og strikkemodus – 28.11
-- I strikkestugu opnar same adresser (`#/recipes`, `#/plan`, `#/arbeid`) strikkesidene, så lenker frå dagbok og heimeside fungerer i begge rom.
+- I strikkestova opnar same adresser (`#/recipes`, `#/plan`, `#/arbeid`) strikkesidene, så lenker frå dagbok og heimeside fungerer i begge rom.
 - Mønster: storleikar, garn med mengd per storleik (gram eller nøste, valfritt kopla til garnhylla), pinnar, mål, delar med valfri tekst, PDF, eigne notat. Tal for alle storleikar i teksten («88 (96) 104» / «88-96-104») blir viste med talet for vald storleik utheva.
 - «Kan strikkast med det eg har»: garn (gram i garnhylla mot mengd for storleiken) og pinnar (storleik finst som tupp eller fast pinne).
 - Prosjekt: kopi av mønsteret, storleik, farge frå garnhylla per garn, delar som blir kryssa av, notat, innlegg i strikkeboka.
@@ -141,7 +141,7 @@
 - Format og instruksjonar: `app/js/knit-import.js` (PATTERN_PROMPT, YARN_PROMPT).
 
 ## Handleliste i begge rom – 29.11
-- Same handleliste i perlerommet og strikkestugu (`views/shopping.js`, `shopping-core.js`): faste linjer gruppert per pågåande prosjekt (med «Sjekk på nytt»), inspirasjon (samanfalda), «Anna» og «Utstyr som manglar».
+- Same handleliste i perlerommet og strikkestova (`views/shopping.js`, `shopping-core.js`): faste linjer gruppert per pågåande prosjekt (med «Sjekk på nytt»), inspirasjon (samanfalda), «Anna» og «Utstyr som manglar».
 - Når eit prosjekt startar, spør appen kva som manglar (alt kryssa av). Når eit mønster/ei oppskrift blir lagra til inspirasjon, same spørsmål, men ingenting kryssa av. Linjer frå inspirasjonen flyttar over til prosjektet når det blir starta.
 - Garn blir runda opp til heile nøste; har ho fargen frå før, står partiet på linja («helst parti …»).
 - Avkryssing: garn kan leggjast i garnhylla (farge, parti, nøste førehandsutfylt), pinnar i pinnane, perler merkast fulle. «Berre kryss av» endrar ingenting i biblioteket.
@@ -159,7 +159,7 @@
 - Handlelista: «Fjern kjøpte» per gruppe og for heile lista; avkryssa linjer forsvinn av seg sjølv etter eit døgn.
 - Garnhylla: når ein farge blir talt ned til 0, spør appen om han skal fjernast. «Fjern tomme fargar» på garnsida. Garn utan noko att ligg samla under «Brukt opp» nedst, med «Fjern alle».
 - Perlebiblioteket: tomme perler i røra blir ståande (røret har fast plass); tomme perler utanfor stasjonen kan fjernast med «Fjern tomme».
-- Utskrift av dagboka i strikkestugu heiter «Strikkeboka» og er laga som ei hyttebok: linfarga sider, bilete festa med teip, notat på linjer, selburose og bordar, strikkestugu-ex libris (Jol 2026), «Nr.» i staden for «Pl.» (òg i dagbokslista). Under namnet: mønster, storleik og garn.
+- Utskrift av dagboka i strikkestova heiter «Strikkeboka» og er laga som ei hyttebok: linfarga sider, bilete festa med teip, notat på linjer, selburose og bordar, strikkestove-ex libris (Jol 2026), «Nr.» i staden for «Pl.» (òg i dagbokslista). Under namnet: mønster, storleik og garn.
 
 ## «Med hjarte og hender» – 29.11
 - Felles bok for begge rom, i datorekkjefølgje, valet «Med hjarte og hender – perler og strikking saman» på utskriftssida i begge rom (berre når det finst innlegg i begge).
@@ -206,7 +206,7 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 
 **Rom og import**
 - `db.get`/`db.del` følgjer rommet; `db.put` held på rommet til ein eksisterande post (avgjort i transaksjonen). `getRaw`/`allRaw` for kopi, felles bok og kontrollar.
-- Oppskriftspakkar kan ikkje overskrive ein post i strikkestugu, eit strikkemønster eller ein teknikk med ei vanleg oppskrift (og omvendt); doble id-ar i pakken = avvist.
+- Oppskriftspakkar kan ikkje overskrive ein post i strikkestova, eit strikkemønster eller ein teknikk med ei vanleg oppskrift (og omvendt); doble id-ar i pakken = avvist.
 - Storleikar i tekst: bindestrek/skråstrek berre med 3+ storleikar, aldri tankestrek («4–6 cm»); ei parentesrekkje blir berre korta når det er nøyaktig eitt tal for mykje.
 - Import av mønster åtvarar når mengder/mål ikkje passar med talet på storleikar. Mønster-/garnfiler over 3 MB eller med meir enn 50 mønster blir avviste.
 - Id-ar som `__proto__`, `constructor`, `toString` blir aldri godtekne. Frosne materialar blir viste berre med rett form, lenkjer gjennom `safeUrl`, fargar gjennom `safeColor`.
@@ -232,7 +232,7 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - «Sjekk telefonen» seier frå om rådata-lagring. Test `s14` køyrer appen som om Blob ikkje kan lagrast (`window.__noBlobs`). Kvar test har no 10 minutt før han blir stoppa.
 
 ## «+ Ny oppskrift» i herbariet – 30.11
-- Same ark som «+ Nytt mønster» i strikkestugu: «Hent frå fil», «Lim inn tekst», «Skriv inn sjølv», og «Korleis lagar eg fila?» med instruksjon til ChatGPT/Claude (`BEAD_PROMPT` i `bead-import.js`) som kan kopierast.
+- Same ark som «+ Nytt mønster» i strikkestova: «Hent frå fil», «Lim inn tekst», «Skriv inn sjølv», og «Korleis lagar eg fila?» med instruksjon til ChatGPT/Claude (`BEAD_PROMPT` i `bead-import.js`) som kan kopierast.
 - Fila/teksten kan vere ei oppskriftspakke eller svaret frå ChatGPT/Claude (éi oppskrift, ei liste eller `{ recipes }`, med eller utan tekst og ```-blokker rundt). Svaret blir gjort om til ei pakke og går same veg som pakkar: same kontroll, same oppsummering før noko blir lagra, og eigne endringar blir aldri overskrivne. Éi oppskrift opnar oppskriftssida.
 - Instruksjonen ber om nynorsk, korte steg med sidetal, fargar med gram per blome, utstyr med type og tjukkleik, teknikk-id-ar frå Teknikkheftet og PDF-filnamnet (`sourceFile`), så ein PDF lagd ved éi oppskrift kan koplast til dei andre frå same fil.
 - Strikkemønster, garnbanderolar og tryggleikskopiar blir avviste med forklaring.
@@ -259,3 +259,6 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Teknikk-plassheldarane blir lagde utan endringstid, så dei ikkje blir bytte fram og tilbake.
 - På telefonen blir fila delt («Lagre i Filer»); på Mac-en blir ho lasta ned. Fila- og delingsvala krev eit trykk kvar, difor to steg i arket.
 - Test `s16`: to einingar, endringar på begge, slettingar, «sist vinn», gammal fil på nytt, bilete og PDF, synk-fil henta fram som kopi, vanleg kopi avvist.
+
+## Namn – 2.12
+- Strikkerommet heiter no «Britas strikkestove» (før «Britas strikkestugu»). Kort namn i romvelgjaren: «Strikkestove»; i løpande tekst «strikkestova».

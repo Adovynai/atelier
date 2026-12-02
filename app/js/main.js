@@ -20,7 +20,7 @@ import { loadColourChoices } from './model.js';
 // Routes: #/ (home), #/journal, #/recipes, #/plan, #/beads, #/arbeid, #/settings.
 // Append /new (e.g. #/plan/new) to open the "new" form straight away.
 const routes = { home, beads, journal, recipes, plan, settings, arbeid: work, exlibris, herbarium, garn };
-// In Britas strikkestugu the same addresses open the knitting pages (so diary links, home cards etc. just work).
+// In Britas strikkestove the same addresses open the knitting pages (so diary links, home cards etc. just work).
 const knitRoutes = { recipes: knitPatterns, plan: knitProjects, arbeid: { render: (root, arg) => knitProjects.renderWork(root, arg) } };
 
 async function route() {
@@ -54,7 +54,7 @@ const standalone = window.matchMedia?.('(display-mode: standalone)').matches || 
  * instead of an empty app. («?handoff» shows this screen anywhere, for testing.)
  */
 function nfcHandoff() {
-  const room = askedRoom === 'strikk' ? 'Britas strikkestugu' : "L'atelier de Bia";
+  const room = askedRoom === 'strikk' ? 'Britas strikkestove' : "L'atelier de Bia";
   document.getElementById('view').replaceChildren(h('section', { class: 'handoff' },
     h('h1', {}, room),
     h('p', {}, 'Merket opnar Safari, men alt ditt ligg i appen på heimeskjermen.'),
