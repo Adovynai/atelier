@@ -248,3 +248,14 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Telefonen er arbeidsbenken; Mac-en blir brukt til video og store sider. Ingen synkronisering (vurdert: lesekopi, synk via fil i iCloud Drive, automatisk synk via teneste – sjå samtalen 30.11; ingenting bygd). iPhone Mirroring er ikkje tilgjengeleg i EU og truleg heller ikkje i Noreg.
 - «Send videoen til Mac-en» på oppskriftssida, «Send til Mac-en» ved videoen i arbeidsmodus og ved lenka på strikkemønster: delingsarket (AirDrop opnar lenka i Safari på Mac-en). Utan delingsark blir lenka kopiert (Universal Clipboard).
 - PDF-knappen heiter no «Send til Mac-en eller annan app» (same delingsark, med fila).
+
+## Synkronisering telefon ↔ Mac (alternativ 4) – 2.12
+- «Synkroniser» under Innstillingar: hent den nyaste synk-fila frå den andre eininga (eller hopp over), og lagre ei ny. Filene ligg i iCloud Drive (t.d. mappa «Atelier») og heiter `atelier-synk-<eining>-<dato-tid>.zip`, så dei gamle blir liggjande som historikk. Ingen server, ingen konto.
+- Kvar post får `_mod` (sist endra, ms) og kvar sletting ein gravstein (`tombstones`: `store:id`, tid) – sett i `db.js` ved kvar skriving, så ingen visning kan gløyme det. Gjenoppretting og fletting skriv med `{ sync: false }` og held på tidene som følgde med. DB-versjon 7.
+- Fletting per post: det nyaste vinn – posten her, posten i fila eller ei sletting frå nokon av sidene. Postar frå før synk (`_mod` 0) blir berre lagde til, aldri overskrivne. Ei gammal fil kan ikkje hente tilbake det som er sletta eller gjere om nyare endringar.
+- Synk-fila er ein fullstendig tryggleikskopi (same format, med `sync: { device, at }`) og kan hentast fram som kopi. Ho tel som tryggleikskopi når ho er lagra. Bilete er alltid med; PDF-ar berre når dei er nye sidan førre synk-fil frå same eining (eller alle, om ho vel det). Ein PDF som alt er på eininga, blir verande.
+- Fargevala ho har gjort (perle til farge) blir slegne saman; vala på eininga vinn. Innstillingar elles er per eining. Namnet på eininga og synk-historikken blir verande når ein kopi blir henta fram.
+- Gravsteinar eldre enn om lag eit år blir ikkje tekne med i nye filer.
+- Teknikk-plassheldarane blir lagde utan endringstid, så dei ikkje blir bytte fram og tilbake.
+- På telefonen blir fila delt («Lagre i Filer»); på Mac-en blir ho lasta ned. Fila- og delingsvala krev eit trykk kvar, difor to steg i arket.
+- Test `s16`: to einingar, endringar på begge, slettingar, «sist vinn», gammal fil på nytt, bilete og PDF, synk-fil henta fram som kopi, vanleg kopi avvist.

@@ -84,6 +84,97 @@ function selfTestBlock() {
   return h('div', {}, h('button', { onclick: run }, 'Sjekk telefonen'), box);
 }
 
+// ---------- Synkroniser (phone ↔ Mac through a file in iCloud Drive) ----------
+
+const when = (t) => (t ? new Date(t).toLocaleString(['nn-NO', 'nb-NO'], { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'aldri');
+
+/**
+ * One tap for each step, in this order: fetch the other device's newest file (or skip),
+ * then save this device's own file. The file picker and the share sheet both need a tap of
+ * their own, so each step is a button in the sheet rather than something that happens by itself.
+ */
+async function syncSheet(onDone) {
+  const sync = await import('../sync.js');
+  const s = await getSettings();
+  const device = s.deviceName || sync.guessDeviceName();
+  const fileIn = h('input', { type: 'file', accept: '.zip,application/zip', class: 'hidden' });
+  const status = h('p', { class: 'small muted', role: 'status' });
+  const step2 = h('div', { class: 'sync-step', hidden: true });
+  let fetched = null;
+  const close = () => { dlg.close(); dlg.remove(); onDone?.(); };
+
+  const showStep2 = async () => {
+    step1.hidden = true;
+    mount(step2, h('p', { class: 'small' }, 'Lagar synk-fila …'));
+    step2.hidden = false;
+    let built;
+    try { built = await sync.buildSyncFile({ allPdfs: allPdfs.checked }); } catch (e) { mount(step2, h('p', { class: 'error' }, 'Synk-fila vart ikkje laga: ' + errText(e))); return; }
+    const touch = navigator.maxTouchPoints > 1;
+    mount(step2,
+      fetched ? h('p', { class: 'small' }, fetched) : null,
+      h('h3', {}, '2. Lagre fila frå denne eininga'),
+      h('p', { class: 'small' }, `«${built.name}» – ${built.photos} bilete${built.pdfs ? `, ${built.pdfs} nye PDF-ar` : ''}, ${mb(built.bytes)}.`),
+      h('p', { class: 'small muted' }, touch ? 'Vel «Lagre i Filer» og mappa «Atelier» i iCloud Drive.' : 'Fila hamnar i nedlastingsmappa. Flytt ho til iCloud Drive › Atelier (eller still Safari til å lagre nedlastingar der).'),
+      h('button', { class: 'primary', onclick: async () => {
+        const how = await sync.deliverSyncFile(built);
+        if (how === 'cancelled') return;
+        if (await confirmDialog('Fekk du lagra fila i iCloud Drive?', { title: 'Lagra?', ok: 'Ja, ho er lagra', cancel: 'Nei' })) {
+          await sync.markSyncSaved();
+          toast('Synkronisert. Fila er òg ein tryggleikskopi.');
+          close();
+        }
+      } }, 'Lagre synk-fila'));
+  };
+
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files[0]; fileIn.value = '';
+    if (!f) return;
+    status.textContent = 'Les fila …';
+    try {
+      const plan = await sync.planSync(f);
+      status.textContent = '';
+      const c = plan.counts;
+      const total = c.nye + c.endra + c.sletta;
+      if (total && !(await confirmDialog(`Frå ${plan.from} (${when(plan.at)}): ${c.nye} nye, ${c.endra} endra, ${c.sletta} sletta.\n\nDet som er nyast, vinn – her eller der.`, { title: 'Hente endringane?', ok: 'Hent', cancel: 'Avbryt' }))) return;
+      if (total) await plan.apply();
+      fetched = total ? `Henta frå ${plan.from}: ${c.nye} nye, ${c.endra} endra, ${c.sletta} sletta.` : `Ingenting nytt frå ${plan.from}.`;
+      showStep2();
+    } catch (e) { status.textContent = ''; await alertDialog('Ingenting vart endra.\n\n' + errText(e)); }
+  });
+
+  const allPdfs = h('input', { type: 'checkbox' });
+  const step1 = h('div', { class: 'sync-step' },
+    h('h3', {}, '1. Hent endringar frå den andre eininga'),
+    h('p', { class: 'small muted' }, `Vel den nyaste fila som heiter «atelier-synk-…» og ikkje kjem frå ${device.toLowerCase()}.`),
+    h('div', { class: 'choose-list' },
+      h('button', { type: 'button', class: 'choose-option', onclick: () => fileIn.click() }, h('strong', {}, 'Vel synk-fila'), h('span', { class: 'small muted' }, 'Frå iCloud Drive › Atelier')),
+      h('button', { type: 'button', class: 'choose-option', onclick: () => { fetched = null; showStep2(); } }, h('strong', {}, 'Hopp over'), h('span', { class: 'small muted' }, 'Første gong, eller ingen ny fil frå den andre'))),
+    h('label', { class: 'check-field small' }, allPdfs, h('span', {}, 'Ta med alle PDF-ane (ikkje berre nye)')),
+    status);
+  const dlg = h('dialog', { class: 'sheet' }, h('div', { class: 'form' },
+    h('h2', {}, 'Synkroniser'),
+    step1, step2, fileIn,
+    h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: close }, 'Lukk'))));
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+function syncCard(s, root) {
+  const guess = (/iPhone/.test(navigator.userAgent) ? 'Telefonen' : /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2 ? 'Mac-en' : 'Denne eininga');
+  const name = h('input', { type: 'text', value: s.deviceName || guess, maxlength: 40, 'aria-label': 'Namn på denne eininga',
+    onchange: async (e) => { await saveSettings({ deviceName: e.target.value.trim().slice(0, 40) }); toast('Lagra.'); } });
+  const pending = s.lastChangeAt && (!s.syncOutAt || s.lastChangeAt > s.syncOutAt);
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Synkroniser'),
+    h('p', { class: 'small' }, 'Hald telefonen og Mac-en like gjennom ei fil i iCloud Drive. Gjer det same på begge: hent den nyaste fila frå den andre, og lagre ei ny. Synk-fila er òg ein fullstendig tryggleikskopi.'),
+    h('label', { class: 'field' }, h('span', {}, 'Denne eininga heiter'), name),
+    h('p', { class: 'small muted' },
+      `Sist henta: ${when(s.syncInAt)}${s.syncInFrom ? ` frå ${s.syncInFrom}` : ''}. Sist lagra: ${when(s.syncOutAt)}.`,
+      pending && s.syncOutAt ? ' Det er gjort endringar sidan.' : ''),
+    h('button', { class: 'primary', onclick: () => syncSheet(() => render(root)) }, 'Synkroniser …'));
+}
+
 export async function render(root) {
   const s = await getSettings();
   const persisted = (await navigator.storage?.persisted?.()) ?? null;
@@ -125,10 +216,12 @@ export async function render(root) {
   mount(root,
     pageHeader('Innstillingar'),
 
+    syncCard(s, root),
+
     h('section', { class: 'card' },
       h('h2', {}, 'Tryggleikskopi'),
       h('p', {}, `Sist eksportert: ${last}.`, changed ? ' Det er gjort endringar sidan.' : ''),
-      h('p', { class: 'muted small' }, 'Alt blir lagra berre på denne telefonen. Kopien er ei ZIP-fil med alle data og bileta som vanlege biletfiler. Lagre den der den òg finst utanfor telefonen, t.d. i iCloud Drive eller Google Disk.'),
+      h('p', { class: 'muted small' }, 'Alt blir lagra berre på denne eininga. Kopien er ei ZIP-fil med alle data og bileta som vanlege biletfiler. Lagre den der den òg finst utanfor telefonen, t.d. i iCloud Drive eller Google Disk.'),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: async () => {
           status.textContent = 'Lagar kopi …';

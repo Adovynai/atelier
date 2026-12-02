@@ -29,6 +29,6 @@ export async function ensureTechniques() {
         origin: { bundleId: 'atelier', revision: 1 }, editedByUser: false, updatedAt: Date.now(),
       });
     }
-  });
+  }, { sync: false }); // the same placeholders on every device: no change time, so syncing never trades them back and forth
   await saveSettings({ techniquesSeeded: true });
 }

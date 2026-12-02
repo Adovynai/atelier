@@ -62,3 +62,9 @@ Import adds new recipes, updates recipes whose `revision` is higher, leaves equa
 - v6: rooms: optional `atelier` on shared stores, + yarns, yarnStock, needles (no existing record is rewritten).
 - v5: + inspiration (idea projects migrated in the upgrade transaction), + attachments; new optional fields on recipes, projects and settings (no rewrite of existing records needed).
 - v4: tubes → beads (identity separate from position), photos as Blobs in `photos`, + notes, project snapshot/counts/assignments, structured recipe components and materials. The migration runs in `onupgradeneeded` and keeps all data.
+
+## Sync (v7)
+- Every record in a synced store (all except `settings`, `tombstones`) has `_mod`: when it was last changed (ms), set by `db.js` on every put. Records from before v7 have none (= 0).
+- `tombstones`: `{ id: 'store:recordId', store, rid, at }`, written by `db.js` on every delete in a synced store.
+- Restore and merging a sync file write with `{ sync: false }` (times kept, no tombstones).
+- A sync file is a backup ZIP with `sync: { device, at }` in `data.json`, photo index entries carry `mod`. See `app/js/sync.js` for the merge rule.

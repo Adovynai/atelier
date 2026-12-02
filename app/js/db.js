@@ -3,10 +3,15 @@ const DB_NAME = 'beadwork';
 // v2: supplies · v3: shopping · v4: beads separate from tube positions, photos as Blobs, personal notes
 // v5: inspiration (replaces «idé» projects), attachments (PDF Blobs, linked to recipes)
 // v6: rooms (ateliers). Shared stores carry an optional `atelier` ('perler' if missing); knitting stores added.
-export const DB_VERSION = 6;
-export const SCHEMA_VERSION = 6;
+// v7: sync between two devices: every saved record carries `_mod` (when it was last changed, ms), and
+//     deletions leave a tombstone { id: 'store:recordId', store, rid, at } so the other device deletes too.
+export const DB_VERSION = 7;
+export const SCHEMA_VERSION = 7;
 export const STORES = ['beads', 'photos', 'supplies', 'journal', 'recipes', 'notes', 'projects', 'shopping', 'settings', 'inspiration', 'attachments',
-  'yarns', 'yarnStock', 'needles'];
+  'yarns', 'yarnStock', 'needles', 'tombstones'];
+/** Stores kept the same on both devices by «Synkroniser» (settings are per device). */
+export const SYNCED = STORES.filter((s) => s !== 'settings' && s !== 'tombstones');
+const SYNCED_SET = new Set(SYNCED);
 
 /**
  * Stores shared by both rooms. Reads of these are filtered to the current room
@@ -223,21 +228,45 @@ function recorder(names) {
  * backup reminder can never miss a change that was saved (and never records one that wasn't).
  * Resolves with the result of the request fn returns (if any) once committed.
  */
-function write(stores, fn, { track = true } = {}) {
+/**
+ * For sync, every write to a synced store is marked here, so no view can forget it:
+ * put() stamps `_mod`, delete() leaves a tombstone. Restore and merge pass { sync: false }
+ * to keep the times that came with the data.
+ */
+function syncStamped(map, all) {
+  const out = { ...map };
+  for (const s of all) {
+    if (!SYNCED_SET.has(s)) continue;
+    const real = map[s];
+    out[s] = new Proxy(real, {
+      get(target, prop) {
+        if (prop === 'put') return (rec, ...rest) => target.put(rec && typeof rec === 'object' ? { ...rec, _mod: Date.now() } : rec, ...rest);
+        if (prop === 'delete') return (key) => { map.tombstones.put({ id: `${s}:${key}`, store: s, rid: key, at: Date.now() }); return target.delete(key); };
+        const v = target[prop];
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+  }
+  return out;
+}
+
+function write(stores, fn, { track = true, sync = true } = {}) {
   const tracked = track && stores.some((s) => !UNTRACKED.has(s));
-  const all = tracked && !stores.includes('settings') ? [...stores, 'settings'] : stores;
+  let all = tracked && !stores.includes('settings') ? [...stores, 'settings'] : stores;
+  const stamp = sync && all.some((s) => SYNCED_SET.has(s));
+  if (stamp && !all.includes('tombstones')) all = [...all, 'tombstones'];
   return open().then(async (dbh) => {
     let rec = null;
     if (!blobsOK && all.some((s) => BLOB_STORES.has(s))) {
       rec = recorder(all);
-      fn(rec.stores);
+      fn(stamp ? syncStamped(rec.stores, all) : rec.stores);
       await rec.blobsToBytes();
     }
     return new Promise((resolve, reject) => {
     const tx = dbh.transaction(all, 'readwrite');
     const map = Object.fromEntries(all.map((s) => [s, tx.objectStore(s)]));
     let out;
-    try { if (rec) rec.replay(map); else out = fn(map); } catch (err) { try { tx.abort(); } catch { /* already done */ } reject(err); return; }
+    try { if (rec) rec.replay(map); else out = fn(stamp ? syncStamped(map, all) : map); } catch (err) { try { tx.abort(); } catch { /* already done */ } reject(err); return; }
     if (tracked) {
       const g = map.settings.get('app');
       g.onsuccess = () => map.settings.put({ ...(g.result || {}), id: 'app', lastChangeAt: Date.now() });
@@ -311,6 +340,7 @@ export const db = {
    * One transaction over several stores. fn(stores) queues requests; resolves when
    * everything is committed, rejects (and nothing is kept) if any request fails.
    * opts.track = false: not a change she made (a restore), so the backup reminder stays as it was.
+   * opts.sync = false: keep `_mod` as given and leave no tombstones (restore, merging a sync file).
    */
   tx: (stores, fn, opts) => write(stores, fn, opts).then(() => undefined),
 

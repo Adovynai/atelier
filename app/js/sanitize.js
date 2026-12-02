@@ -2,7 +2,7 @@
 // recipe bundles). Unknown fields are dropped; links, colours, ids and photos
 // are checked. Nothing here touches the database.
 import { safeUrl, safeColor } from './ui.js';
-import { dataUrlToBlob, slugRole, ideaToInspiration, SCOPED } from './db.js';
+import { dataUrlToBlob, slugRole, ideaToInspiration, SCOPED, SYNCED } from './db.js';
 
 // Limits are far above what the app itself produces: they guard against junk files, not her
 // own data. Anything cut is counted (cut.n) so a restore can say so instead of losing it quietly.
@@ -177,6 +177,7 @@ export const clean = {
     techniquesSeeded: !!s.techniquesSeeded, backupPdfs: !!s.backupPdfs,
     lastAtelier: s.lastAtelier === 'strikk' ? 'strikk' : 'perler', showBoth: s.showBoth === true,
     dismissed: (Array.isArray(s.dismissed) ? s.dismissed : []).filter((x) => ['install'].includes(x)),
+    deviceName: str(s.deviceName, 40), syncOutAt: ts(s.syncOutAt) || null, syncInAt: ts(s.syncInAt) || null, syncInFrom: str(s.syncInFrom, 40), syncInFile: str(s.syncInFile, 120),
     colourChoices: Object.fromEntries(Object.entries(s.colourChoices && typeof s.colourChoices === 'object' ? s.colourChoices : {}).filter(([k, v]) => typeof k === 'string' && k.length <= 80 && !RESERVED(k) && idOk(v)).slice(0, 300)),
   }),
 };
@@ -186,6 +187,7 @@ const STORE_CLEANERS = {
   notes: clean.note, projects: (p) => (p.kind === 'knit' ? clean.knitProject(p) : clean.project(p)), shopping: clean.shopping, settings: clean.settings,
   inspiration: clean.inspiration, attachments: clean.attachment,
   yarns: clean.yarn, yarnStock: clean.yarnStock, needles: clean.needle,
+  tombstones: (t) => (SYNCED.includes(t.store) && idOk(t.rid) && t.id === `${t.store}:${t.rid}` ? { id: t.id, store: t.store, rid: t.rid, at: ts(t.at) || 0 } : { id: '' }),
 };
 
 /** Clean every record of every known store; records without a valid id are dropped. */
@@ -199,6 +201,7 @@ export function cleanStores(data) {
       if (!rec || typeof rec !== 'object') continue;
       const c = fn(rec);
       if (rec.atelier === 'strikk' && SCOPED.has(store)) c.atelier = 'strikk'; // the room a shared record belongs to
+      if (Number.isFinite(rec._mod) && rec._mod > 0) c._mod = Math.round(rec._mod); // when it last changed (sync)
       if (c.id) out[store].push(c); else dropped.push(store);
     }
   }

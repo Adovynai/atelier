@@ -859,3 +859,6 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 .recipe-actions button.video-mac { flex-basis: 100%; }
 .work-video { margin: 4px 0 8px; }
 .work-video a { color: var(--accent); font-weight: 700; }
+/* Synkroniser */
+.sync-step h3 { font-size: 1.05rem; margin: 10px 0 4px; }
+.sync-step .choose-list { margin: 8px 0; }

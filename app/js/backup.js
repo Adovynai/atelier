@@ -36,23 +36,32 @@ async function blobEntry(name, blob) {
   return { name, blob, crc: crc32(bytes), size: bytes.length };
 }
 
-export async function exportBackup({ includePdfs = false } = {}) {
+/**
+ * Builds the backup ZIP. includePdfs: true/false, or a function (attachment) => boolean.
+ * sync: extra header for sync files ({ device, at }); a sync file is a complete backup too.
+ * deliver: false returns the Blob instead of downloading it (sync hands it to the share sheet).
+ */
+export async function buildBackup({ includePdfs = false, sync = null } = {}) {
   const snap = await db.snapshot(STORES); // both rooms
   const data = {};
   for (const s of DATA_STORES) data[s] = snap[s];
+  // Deletions older than about a year are surely on both devices by now.
+  const yearAgo = Date.now() - 400 * 86400000;
+  data.tombstones = (snap.tombstones || []).filter((t) => (t.at || 0) > yearAgo);
   const files = [];
   const index = [];
   for (const p of snap.photos) {
     if (!(p.blob instanceof Blob)) continue;
     const name = `bilder/${p.id}.${ext(p.blob.type)}`;
     files.push(await blobEntry(name, p.blob));
-    index.push({ id: p.id, file: name, type: p.blob.type || 'image/jpeg', createdAt: p.createdAt });
+    index.push({ id: p.id, file: name, type: p.blob.type || 'image/jpeg', createdAt: p.createdAt, mod: p._mod || undefined });
   }
   data.attachments = [];
   let pdfCount = 0;
+  const wantPdf = typeof includePdfs === 'function' ? includePdfs : () => !!includePdfs;
   for (const a of snap.attachments) {
     const { blob, ...meta } = a;
-    if (includePdfs && blob) {
+    if (blob && wantPdf(a)) {
       meta.file = `vedlegg/${a.id}.pdf`;
       files.push(await blobEntry(meta.file, blob));
       pdfCount++;
@@ -60,13 +69,18 @@ export async function exportBackup({ includePdfs = false } = {}) {
     data.attachments.push(meta);
   }
   const exportedAt = new Date().toISOString();
-  const manifest = { app: 'beadwork', kind: 'backup', schemaVersion: SCHEMA_VERSION, exportedAt, data, photos: index, pdfsIncluded: !!includePdfs };
+  const manifest = { app: 'beadwork', kind: 'backup', schemaVersion: SCHEMA_VERSION, exportedAt, data, photos: index, pdfsIncluded: pdfCount > 0, ...(sync ? { sync } : {}) };
   files.unshift({ name: 'data.json', data: JSON.stringify(manifest) });
   files.push({ name: 'LES-MEG.txt', data: "Tryggleikskopi frå L'atelier de Bia.\nHent fram i appen: Innstillingar → «Hent fram tryggleikskopi …».\nBileta ligg i mappa «bilder» og kan opnast utan appen.\n" });
   const zip = makeZip(files);
   files.length = 0; // let the copies go before the download holds the blob
-  download(zip, `atelier-sikkerhetskopi-${exportedAt.slice(0, 10)}.zip`);
-  return { photos: index.length, pdfs: pdfCount, pdfsLeftOut: includePdfs ? 0 : snap.attachments.filter((a) => a.blob).length, bytes: zip.size };
+  return { zip, exportedAt, photos: index.length, pdfs: pdfCount, pdfsLeftOut: snap.attachments.filter((a) => a.blob).length - pdfCount, bytes: zip.size };
+}
+
+export async function exportBackup({ includePdfs = false } = {}) {
+  const r = await buildBackup({ includePdfs });
+  download(r.zip, `atelier-sikkerhetskopi-${r.exportedAt.slice(0, 10)}.zip`);
+  return r;
 }
 
 /** She has said the file is saved: the reminder can rest. */
@@ -94,6 +108,12 @@ const PHOTO_ID = /^[\w.:\-]{1,120}$/;
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function planBackupFromZip(buf, file = null) {
+  const p = parseBackupZip(buf, file);
+  return planRestore(p.json.data, p.photos, p.json.exportedAt, p.pdfs, { pdfsBad: p.pdfsBad });
+}
+
+/** A backup (or sync) ZIP, checked and read: { json, photos, pdfs, pdfsBad }. Throws on damage. */
+export function parseBackupZip(buf, file = null) {
   const files = readZip(buf);
   // Photos and PDFs as slices of the chosen file (no second copy in memory) once their CRC is checked.
   const part = (bytes, type) => (file ? file.slice(bytes.byteOffset, bytes.byteOffset + bytes.length, type) : new Blob([bytes], { type }));
@@ -109,7 +129,7 @@ function planBackupFromZip(buf, file = null) {
   for (const p of Array.isArray(json.photos) ? json.photos : []) {
     const data = p && typeof p.file === 'string' ? files.get(p.file) : null;
     if (!data || !/^image\/(jpeg|png|webp)$/.test(p.type || 'image/jpeg') || !PHOTO_ID.test(p.id)) continue; // reported as missing below
-    photos.push({ id: p.id, blob: part(data, p.type || 'image/jpeg'), createdAt: p.createdAt });
+    photos.push({ id: p.id, blob: part(data, p.type || 'image/jpeg'), createdAt: p.createdAt, mod: Number.isFinite(p.mod) ? p.mod : undefined });
   }
   // PDFs included in the ZIP (optional); entries without a file are restored as links waiting for the PDF.
   const pdfs = new Map();
@@ -120,7 +140,7 @@ function planBackupFromZip(buf, file = null) {
     if (bytes && bytes[0] === 0x25 && bytes[1] === 0x50) pdfs.set(a.id, part(bytes, 'application/pdf')); // "%P"
     else pdfsBad++;
   }
-  return planRestore(json.data, photos, json.exportedAt, pdfs, { pdfsBad });
+  return { json, photos, pdfs, pdfsBad };
 }
 
 /**
@@ -167,7 +187,7 @@ function planRestore(rawData, photos, exportedAt, pdfs = new Map(), damage = {})
   const missing = [...photoRefs(data)].filter((id) => !photoIds.has(id));
   for (const j of data.journal) j.photoIds = j.photoIds.filter((id) => photoIds.has(id));
   for (const s of ['recipes', 'inspiration', 'yarns', 'yarnStock']) for (const r of data[s] || []) if (r.photoId && !photoIds.has(r.photoId)) r.photoId = s === 'recipes' ? undefined : null;
-  const total = DATA_STORES.filter((s) => s !== 'settings').reduce((n, s) => n + (data[s] || []).length, 0);
+  const total = DATA_STORES.filter((s) => s !== 'settings' && s !== 'tombstones').reduce((n, s) => n + (data[s] || []).length, 0);
   const summary = {
     exportedAt,
     counts: {
@@ -187,12 +207,15 @@ function planRestore(rawData, photos, exportedAt, pdfs = new Map(), damage = {})
     // A PDF already on the phone is kept when the backup only has its link (a copy made without PDFs).
     apply: async () => {
       const existing = new Map((await db.allRaw('attachments')).filter((a) => a.blob).map((a) => [a.id, a.blob]));
+      // This device's own name and sync history stay; everything else comes from the copy.
+      const here = (await db.getRaw('settings', 'app')) || {};
+      const own = Object.fromEntries(['deviceName', 'syncOutAt', 'syncInAt', 'syncInFrom', 'syncInFile'].map((k) => [k, here[k]]));
       await db.tx(STORES, (st) => {
         for (const s of STORES) st[s].clear();
-        for (const s of DATA_STORES) for (const rec of data[s] || []) st[s].put(rec);
-        for (const p of photos) st.photos.put({ id: p.id, blob: p.blob, createdAt: p.createdAt || Date.now() });
+        for (const s of DATA_STORES) for (const rec of data[s] || []) st[s].put(s === 'settings' ? { ...rec, ...own } : rec);
+        for (const p of photos) st.photos.put({ id: p.id, blob: p.blob, createdAt: p.createdAt || Date.now(), ...(p.mod ? { _mod: p.mod } : {}) });
         for (const a of data.attachments) st.attachments.put({ ...a, blob: pdfs.get(a.id) || existing.get(a.id) || null });
-      }, { track: false });
+      }, { track: false, sync: false });
       return { pdfsWaiting: data.attachments.filter((a) => !pdfs.has(a.id) && !existing.has(a.id)).length };
     },
   };
