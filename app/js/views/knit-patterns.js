@@ -5,6 +5,7 @@
 //   #/recipes/<id>           pattern: pick a size, see amounts, needles, text with that size picked out
 //   #/recipes/<id>/rediger   edit
 import { h, mount, pageHeader, downscale, hasFile, safeUrl, go, fold, toast, alertDialog, confirmDialog, errText, shareLink } from '../ui.js';
+import { videoPlayer } from '../video.js';
 import { db, uid } from '../db.js';
 import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { attachmentFor, attachPdf, detach, openPdf, sharePdf, canSharePdf, mb } from '../attachments.js';
@@ -13,6 +14,7 @@ import { inspirationFromRecipe } from './inspiration.js';
 import {
   isKnit, n, fmt, CATEGORIES, parseSizes, parseNumbers, parseValues, forSize, sizedText,
   libraryContext, readiness, readinessCard, amountLabel, READY_TEXT,
+  measureText,
 } from '../knit.js';
 import { startKnitProject } from './knit-projects.js';
 import { importSheet, parsePatterns, savePatterns, sizeMismatches, PATTERN_PROMPT } from '../knit-import.js';
@@ -116,7 +118,7 @@ async function renderPattern(root, id) {
           onclick: async () => { pick = i; await db.put('recipes', { ...p, sizePick: i }); p.sizePick = i; draw(); },
         }, s)))) : null,
       (p.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, 'Mål'),
-        h('dl', { class: 'facts' }, p.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, pick) ? `${String(forSize(m.values, pick)).replace('.', ',')} cm` : '–'))))) : null,
+        h('dl', { class: 'facts' }, p.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, pick) ? measureText(forSize(m.values, pick)) : '–'))))) : null,
       (p.yarns || []).length || (p.needles || []).length || p.gauge ? h('section', { class: 'card' },
         h('h2', {}, 'Garn og pinnar'),
         h('dl', { class: 'facts' },
@@ -159,6 +161,8 @@ async function renderPattern(root, id) {
     toast('Lagra.');
   };
 
+  const video = safeUrl(p.video);
+  const player = video ? videoPlayer(video, `${p.name || 'Mønster'} – video`) : null;
   mount(root,
     h('div', { class: 'title-row' }, h('a', { class: 'back', href: '#/recipes' }, '‹ Mønster'), h('a', { class: 'link', href: `#/recipes/${id}/rediger` }, 'Rediger')),
     p.photoId ? h('div', { class: 'plate post-mount' }, h('div', { class: 'plate-photo' }, photoImg(p.photoId, { class: 'post-photo' }))) : null,
@@ -168,6 +172,12 @@ async function renderPattern(root, id) {
       ' · ', h('button', { class: 'link small', onclick: () => shareLink(safeUrl(p.url), p.name) }, 'Send til Mac-en')] : null) : null,
     h('div', { class: 'recipe-actions main' },
       h('button', { class: 'primary', onclick: async () => { const pid = await startKnitProject(p, { sizeIndex: pick }); if (pid) go(`#/plan/${pid}`); } }, 'Byrj å strikke')),
+    player ? [player, h('p', { class: 'video-open small' },
+      h('button', { class: 'link', onclick: () => shareLink(video, `${p.name} – video`) }, 'Send videoen til Mac-en'),
+      h('span', { class: 'muted', 'aria-hidden': 'true' }, ' · '),
+      h('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, 'Opne i nettlesaren'))]
+      : video ? h('p', { class: 'small' }, h('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Sjå videoen'), ' · ',
+        h('button', { class: 'link small', onclick: () => shareLink(video, `${p.name} – video`) }, 'Send til Mac-en')) : null,
     h('p', { class: 'recipe-more small' },
       h('button', { class: 'link', onclick: async () => { if (await inspirationFromRecipe(p)) toast('Lagra til inspirasjon.'); } }, 'Lagre til inspirasjon')),
     body,
@@ -231,7 +241,7 @@ async function renderEditor(root, id) {
     const ch = photoChange(hasFile(file) ? await downscale(file) : null, hasFile(file) ? [p.photoId] : []);
     const photoId = ch.id || p.photoId || null;
     const rec = {
-      ...p, id: p.id || `k-${uid()}`, kind: 'knit', name: p.name.trim(), sizes, photoId, url: safeUrl(p.url) || '',
+      ...p, id: p.id || `k-${uid()}`, kind: 'knit', name: p.name.trim(), sizes, photoId, url: safeUrl(p.url) || '', video: safeUrl(p.video) || '',
       yarns: p.yarns.filter((y) => y.label || y.yarnName || y.amounts?.length),
       needles: p.needles.filter((x) => x.mm || x.label).map((x) => ({ ...x, mm: n(x.mm) || undefined, cm: n(x.cm) || undefined })),
       measures: p.measures.filter((m) => m.label || m.values?.length),
@@ -260,6 +270,7 @@ async function renderEditor(root, id) {
       field('Type', h('select', { onchange: (e) => { p.category = e.target.value; } }, Object.entries(CATEGORIES).map(([k, l]) => h('option', { value: k, selected: k === p.category }, l)))),
       field('Kjelde', input(p, 'source', { placeholder: 't.d. Hefte 2301, side 12' })),
       field('Lenke', input(p, 'url', { type: 'url', placeholder: 'https://…' })),
+      field('Videolenke', input(p, 'video', { type: 'url', placeholder: 'https://youtube.com/…' })),
       field(p.photoId ? 'Bytt bilete' : 'Bilete', photoIn),
       field('Storleikar', sizesIn, 'Skil med komma. Mengder og mål under blir skrivne i same rekkjefølgje.'),
       field('Strikkefastleik', input(p, 'gauge', { placeholder: 't.d. 22 m × 30 p på p 4 = 10 × 10 cm' })),

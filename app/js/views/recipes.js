@@ -365,7 +365,7 @@ async function renderRecipe(root, id) {
         video && !player ? h('button', { class: 'video-mac', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send videoen til Mac-en') : null) : null,
       // Plays here once tapped; «Opne» is for videos whose owner doesn't allow playing on other sites.
       player ? [player, h('p', { class: 'video-open small' },
-        h('button', { class: 'link', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send til Mac-en'),
+        h('button', { class: 'link', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send videoen til Mac-en'),
         h('span', { class: 'muted', 'aria-hidden': 'true' }, ' · '),
         h('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, 'Opne i nettlesaren'))] : null,
       technique ? null : h('p', { class: 'recipe-more small' },

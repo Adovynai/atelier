@@ -280,4 +280,11 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Under boksen: «Send til Mac-en» og «Opne i nettlesaren» (for videoar der eigaren ikkje tillèt avspeling på andre sider). Andre lenker er knappen «▶ Sjå videoen» som før.
 - Utan nett seier boksen at videoen treng nett.
 - Arbeidsmodus held på den vesle lenka; skjermen der er for teljaren.
+- Strikkemønster har fått eit eige felt «Videolenke» (ved sida av «Lenke» til mønsteret) med same avspelingsboks.
+- Mål blir viste med «cm» berre når verdien endar på eit tal («96» → «96 cm»); skriv ho «ca. 23 cm» eller «S/M», står det som skrive.
 - Test `s18` (testane slepper aldri ut til YouTube/Vimeo).
+
+## Testsett for strikkestova – 3.12
+- `scripts/make-knit-testset.py` lagar `strikketest.zip` (om lag 0,5 MB) til å sende til nokon med iPhone: tre gratis mønster som finst på nettet, kvar med YouTube-video (klassisk ribbelue frå Sheep and Stitch, tradisjonell diagonal klut frå Very Pink Knits, vintervottar av Veronika Stoncus). Mønstertekstane er korte notat med eigne ord og tal, ikkje kopiar; originalane er lenkja.
+- To ferdige prosjekt (kluter, lue) og eitt i gang (vottar, med teljarar og påminning), sju dagboksinnlegg september–desember 2026, garn og pinnar som dekkjer prosjekta, notat, inspirasjon og handleliste. Bileta er teikna (strikka flate på eit bord).
+- Test `s19`: fila blir henta fram utan feil og visast rett.

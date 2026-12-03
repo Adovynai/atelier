@@ -103,7 +103,7 @@ export const clean = {
   }),
   knitPattern: (r) => ({
     id: id(r.id), kind: 'knit', name: str(r.name, 2000), designer: str(r.designer, 2000), category: str(r.category, 2000), source: str(r.source, 2000),
-    url: safeUrl(r.url) || '', photoId: id(r.photoId) || undefined, notes: str(r.notes, 200000),
+    url: safeUrl(r.url) || '', video: safeUrl(r.video) || '', photoId: id(r.photoId) || undefined, notes: str(r.notes, 200000),
     sizePick: Math.max(0, Math.round(nr(r.sizePick))), updatedAt: ts(r.updatedAt), ...clean.knitBody(r),
   }),
   knitProject: (p) => ({

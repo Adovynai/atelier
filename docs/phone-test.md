@@ -12,6 +12,9 @@ an older one on hers is what to watch for.
 - To get them onto the phone: `cd ~/Documents/Workspace/testdata && python3 -m http.server 8000`,
   find the laptop's address with `hostname -I`, then open `http://<address>:8000` in Safari on the phone
   (same Wi-Fi). Tap a file → «Last ned» → it lands in Filer → Nedlastingar.
+- Knitting test set: `python3 scripts/make-knit-testset.py ~/Documents/Workspace/testdata` → `strikketest.zip` (≈ 0.5 MB):
+  three free patterns with YouTube videos, two finished projects and one in progress, a diary from Sept–Dec 2026,
+  a yarn and needle library. Restoring it **replaces** what is on the phone. Small enough to send by e-mail or Messenger.
 - NFC tag written (NFC Tools, URL record `https://adovynai.github.io/atelier/?rom=perler`).
 
 ## A. Session on the borrowed iPhone (≈ 60–75 min)
@@ -27,6 +30,7 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 5. Look around: home (Testbukett), the project, work mode (counters, «Del 1 av 2»), Dagbok with photos, Strikkestove (Testgenser, rows 42, counter, reminder).
 6. Recipe «Testvalmue»: PDF section → «Opne» shows the PDF; «Send til Mac-en eller annan app» opens the share sheet.
 7. «Send videoen til Mac-en» (recipe page) and «Send til Mac-en» (work mode): share sheet appears with the link. If a Mac is nearby, AirDrop it and check it opens in Safari there.
+7b. Video in the page (needs internet): restore `strikketest.zip` (see below) or open any recipe with a YouTube link, tap «Spel av videoen». The player appears in the box and plays inside the page; the full-screen button works; turning the phone sideways in full screen works. If YouTube shows «Video unavailable» or an error code, note the code – «Opne i nettlesaren» must still work. Flight mode on, reopen the page, tap the box: it says the video needs internet.
 
 **Working**
 8. New journal entry: take a photo with the **camera** (not the library), write a line, save. Then edit it and replace the photo. Photo shows, no error.

@@ -13,6 +13,9 @@ export const CATEGORIES = {
 };
 
 /** «2 år, 4 år, 6 år» → ['2 år', '4 år', '6 år'] */
+/** A measurement for display: «96» -> «96 cm»; text that already ends in a unit or word is left as typed. */
+export const measureText = (v) => { const t = String(v).trim(); return /\d$/.test(t) ? `${t.replace('.', ',')} cm` : t; };
+
 export const parseSizes = (s) => String(s || '').split(/[;,]\s*|\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12);
 /** «200-250-250 (300)» or «200, 250, 250, 300» → [200, 250, 250, 300] */
 export const parseNumbers = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map(n);

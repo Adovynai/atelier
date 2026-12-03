@@ -14,6 +14,7 @@ import { afterProjectStart, tidyAfter, recheck } from '../shopping-core.js';
 import { usedSection, freezeUsed } from '../used.js';
 import {
   isKnit, fmt, snapshotOf, knitProgress, libraryContext, readiness, amountLabel, forSize, sizedText,
+  measureText,
 } from '../knit.js';
 
 const TABS = [['active', 'Pågår', ''], ['inspiration', 'Inspirasjon', 'inspirasjon'], ['done', 'Ferdige', 'ferdige']];
@@ -220,8 +221,8 @@ async function renderProject(root, id) {
         h('span', { class: 'need-status' }, `${fmt(x.row.mm, 2)} mm${x.row.cm ? ` · ${fmt(x.row.cm, 0)} cm` : ''} – ${x.ok ? `har: ${x.matches.map((m) => m.text).join(', ')}` : 'ikkje i biblioteket'}`)))),
       p.status === 'active' && rd.state !== 'ok' ? h('button', { onclick: async () => { await recheck({ projectId: id }); } }, 'Til handlelista') : null) : null,
     p.status === 'done' ? await usedSection(p, { open: true }) : null,
-    (snap.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, `Mål · ${p.sizeLabel}`),
-      h('dl', { class: 'facts' }, snap.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, si) ? `${String(forSize(m.values, si)).replace('.', ',')} cm` : '–'))))) : null,
+    (snap.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, p.sizeLabel ? `Mål · ${p.sizeLabel}` : 'Mål'),
+      h('dl', { class: 'facts' }, snap.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, si) ? measureText(forSize(m.values, si)) : '–'))))) : null,
     h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { await db.put('projects', { ...p, notes: notesBox.value, updatedAt: Date.now() }); toast('Lagra.'); } }, 'Lagre notat')),
     h('section', { class: 'card' },
       h('div', { class: 'title-row' }, h('h2', {}, 'I strikkeboka'), h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: id, title: p.name, text: '' })) rerender(); } }, '+ Skriv')),
