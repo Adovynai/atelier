@@ -900,3 +900,12 @@ html[data-atelier="strikk"] .month-head { font-family: var(--caps); }
 .video-note { color: var(--danger); margin: 6px 0 0; }
 .video-open { margin: 4px 0 12px; text-align: right; }
 .video-open button.link { font-size: inherit; text-decoration: underline; }
+
+/* Photo field in forms: «Ta bilete» / «Vel bilete …» and a small preview */
+.photo-field .field-label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .06em; }
+.photo-pick .row { margin: 0; }
+.photo-pick .row button { flex: 1; }
+.photo-chosen { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.photo-chosen[hidden] { display: none; }
+.photo-chosen img { width: 64px; height: 64px; object-fit: cover; box-shadow: var(--shadow); }
+.photo-chosen span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

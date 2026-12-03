@@ -35,8 +35,14 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
   return new Promise((resolve) => {
     const form = h('form', { class: 'form' }, h('h2', {}, title), intro ? h('p', { class: 'muted small' }, intro) : null);
     let action = 'save';
+    const pickers = {};
     for (const f of fields) {
       let input;
+      if (f.type === 'file' && f.accept === 'image/*') {
+        pickers[f.name] = photoPicker(f.name);
+        form.append(h('div', { class: 'photo-field' }, h('span', { class: 'field-label' }, f.label), pickers[f.name].el));
+        continue;
+      }
       if (f.type === 'textarea') {
         input = h('textarea', { name: f.name, rows: f.rows || 4, placeholder: f.placeholder }, f.value || '');
       } else if (f.type === 'select') {
@@ -74,6 +80,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
     const done = (v) => {
       if (settled) return;
       settled = true;
+      Object.values(pickers).forEach((pk) => pk.clear());
       dlg.close();
       dlg.remove();
       resolve(v);
@@ -96,7 +103,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
       const out = {};
       for (const f of fields) {
         const v = fd.get(f.name);
-        out[f.name] = f.type === 'file' ? v : f.type === 'checkbox' ? v === 'on' : (v ?? '').toString().trim();
+        out[f.name] = pickers[f.name] ? pickers[f.name].file() : f.type === 'file' ? v : f.type === 'checkbox' ? v === 'on' : (v ?? '').toString().trim();
       }
       out._action = action;
       if (!onSave) { done(out); return; }
@@ -126,6 +133,39 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
     document.body.append(dlg);
     dlg.showModal();
   });
+}
+
+/** Phones and tablets get a camera button; on a Mac or PC «Ta bilete» would only open the file picker. */
+const hasCamera = () => window.matchMedia?.('(pointer: coarse)').matches;
+
+/**
+ * Photo choice with two ways in: «Ta bilete» opens the camera straight away (capture), «Vel bilete …»
+ * the photo library or files. (A single image input opens only the library on newer Android phones.)
+ * Shows a small preview with «Fjern». `file()` is the chosen File or null.
+ */
+export function photoPicker(name = 'photo') {
+  let chosen = null, url = null;
+  const preview = h('div', { class: 'photo-chosen', hidden: true });
+  const clear = () => { if (url) URL.revokeObjectURL(url); url = null; chosen = null; preview.hidden = true; preview.replaceChildren(); };
+  const take = (input) => {
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    clear();
+    chosen = f; url = URL.createObjectURL(f);
+    const img = h('img', { src: url, alt: '' });
+    img.onerror = () => img.remove(); // formats the browser can't show (HEIC on a PC) still save fine
+    preview.append(img, h('span', { class: 'small' }, f.name || 'Bilete'), h('button', { type: 'button', class: 'link small', onclick: clear }, 'Fjern'));
+    preview.hidden = false;
+  };
+  const cam = hasCamera() ? h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'hidden', onchange: (e) => take(e.target) }) : null;
+  const lib = h('input', { type: 'file', name, accept: 'image/*', class: 'hidden', onchange: (e) => take(e.target) });
+  const el = h('div', { class: 'photo-pick' },
+    h('div', { class: 'row' },
+      cam ? h('button', { type: 'button', class: 'take-photo', onclick: () => cam.click() }, 'Ta bilete') : null,
+      h('button', { type: 'button', class: 'choose-photo', onclick: () => lib.click() }, 'Vel bilete …')),
+    cam, lib, preview);
+  return { el, file: () => chosen, clear };
 }
 
 /** Downscale an image file to a JPEG Blob (max 1280 px). */

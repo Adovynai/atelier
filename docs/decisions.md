@@ -288,3 +288,10 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - `scripts/make-knit-testset.py` lagar `strikketest.zip` (om lag 0,5 MB) til å sende til nokon med iPhone: tre gratis mønster som finst på nettet, kvar med YouTube-video (klassisk ribbelue frå Sheep and Stitch, tradisjonell diagonal klut frå Very Pink Knits, vintervottar av Veronika Stoncus). Mønstertekstane er korte notat med eigne ord og tal, ikkje kopiar; originalane er lenkja.
 - To ferdige prosjekt (kluter, lue) og eitt i gang (vottar, med teljarar og påminning), sju dagboksinnlegg september–desember 2026, garn og pinnar som dekkjer prosjekta, notat, inspirasjon og handleliste. Bileta er teikna (strikka flate på eit bord).
 - Test `s19`: fila blir henta fram utan feil og visast rett.
+
+## Bilete i skjema: «Ta bilete» og «Vel bilete …» – 3.12
+- Bilete-feltet i skjemaa (dagbok i begge romma, inspirasjon, garn og banderole) har to knappar: «Ta bilete» opnar kameraet direkte (`capture="environment"`), «Vel bilete …» opnar biletbiblioteket eller filer. Eitt vanleg bilete-felt opnar berre biblioteket på nyare Android-telefonar, og på iPhone er kameraet gøymt i ein meny.
+- Det valde biletet blir vist som eit lite førehandsbilete med «Fjern». Teksten i skjemaet blir verande om ho byter bilete.
+- På Mac/PC (ingen berøringsskjerm) er det berre «Vel bilete …»; der ville «Ta bilete» berre opna filveljaren.
+- Bileta i mønster- og oppskriftsredigeringa (eigne sider, ikkje skjemaark) er uendra.
+- Test `s20`.

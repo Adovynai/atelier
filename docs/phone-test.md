@@ -33,7 +33,7 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 7b. Video in the page (needs internet): restore `strikketest.zip` (see below) or open any recipe with a YouTube link, tap «Spel av videoen». The player appears in the box and plays inside the page; the full-screen button works; turning the phone sideways in full screen works. If YouTube shows «Video unavailable» or an error code, note the code – «Opne i nettlesaren» must still work. Flight mode on, reopen the page, tap the box: it says the video needs internet.
 
 **Working**
-8. New journal entry: take a photo with the **camera** (not the library), write a line, save. Then edit it and replace the photo. Photo shows, no error.
+8. New journal entry: «Ta bilete» must open the **camera** directly; take a photo, check the small preview, write a line, save. Then edit it, «Vel bilete …» → pick one from the library (also try «Fjern» once). Photo shows, no error. Same «Ta bilete» in Strikkestove's diary and in «Ny inspirasjon».
 9. Work mode: tap «+» a few times, «−» at 0, «Hald skjermen på», lock and unlock the phone, «Nullstill» (asks about the follow counter).
 10. Strikkestove → work mode on the knit project: rows +/−, «Skriv inn tal», counter follows.
 11. «+ Ny oppskrift» → «Korleis lagar eg fila?» → «Kopier instruksjonen» → «Lim inn tekst» and paste (copies fine; the paste will be refused as not a recipe – expected).
