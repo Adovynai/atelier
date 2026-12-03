@@ -1,4 +1,5 @@
 import { h, mount, pageHeader, richText, safeUrl, swatchStyle, fold, toast, alertDialog, confirmDialog, errText, shareLink } from '../ui.js';
+import { videoPlayer } from '../video.js';
 import { db } from '../db.js';
 import { photoImg } from '../photos.js';
 import {
@@ -339,6 +340,7 @@ async function renderRecipe(root, id) {
   const favBtn = technique ? null : h('button', { class: `link fav ${fav ? 'on' : ''}`, 'aria-pressed': String(fav), onclick: async () => { await toggleFavorite(r.id); rerender(); } }, fav ? '★ Favoritt' : '☆ Favoritt');
 
   const video = safeUrl(r.video);
+  const player = video ? videoPlayer(video, `${r.name || 'Oppskrift'} – video`) : null;
   mount(root,
     h('div', { class: 'work-top' }, h('a', { class: 'back', href: '#/recipes' }, '‹ Oppskrifter'), h('span', {}, favBtn, textSizeButton(settings.textSize))),
     h('article', { class: 'post recipe-detail' },
@@ -357,10 +359,15 @@ async function renderRecipe(root, id) {
       technique ? null : h('div', { class: 'recipe-actions main' },
         h('button', { class: 'primary', onclick: start }, 'Byrj å lage')),
       // One obvious next step; the helpers beside it; the rarely used choices as quiet links.
-      (materials.length && !technique) || video ? h('div', { class: 'recipe-actions' },
+      (materials.length && !technique) || (video && !player) ? h('div', { class: 'recipe-actions' },
         materials.length && !technique ? h('a', { class: 'button', href: `#/beads/finn/r-${r.id}` }, 'Finn perlene') : null,
-        video ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Sjå videoen') : null,
-        video ? h('button', { class: 'video-mac', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send videoen til Mac-en') : null) : null,
+        video && !player ? h('a', { class: 'button video', href: video, target: '_blank', rel: 'noopener noreferrer' }, '▶ Sjå videoen') : null,
+        video && !player ? h('button', { class: 'video-mac', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send videoen til Mac-en') : null) : null,
+      // Plays here once tapped; «Opne» is for videos whose owner doesn't allow playing on other sites.
+      player ? [player, h('p', { class: 'video-open small' },
+        h('button', { class: 'link', onclick: () => shareLink(video, `${r.name} – video`) }, 'Send til Mac-en'),
+        h('span', { class: 'muted', 'aria-hidden': 'true' }, ' · '),
+        h('a', { href: video, target: '_blank', rel: 'noopener noreferrer' }, 'Opne i nettlesaren'))] : null,
       technique ? null : h('p', { class: 'recipe-more small' },
         h('button', { class: 'link', onclick: async () => { const iid = await inspirationFromRecipe(r); if (iid) location.hash = `#/plan/inspirasjon/${iid}`; } }, 'Lagre til inspirasjon'),
         comps.length ? [h('span', { class: 'muted', 'aria-hidden': 'true' }, ' · '), h('a', { href: `#/arbeid/r-${r.id}` }, 'Prøv i arbeidsmodus utan prosjekt')] : null),

@@ -273,3 +273,11 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - «↑»-knapp nede til høgre tek henne tilbake til toppen. Han viser seg når ho har bladd meir enn ein skjerm ned.
 - Tilbake frå eit innlegg (med «‹ Dagbok» eller tilbake-knappen) kjem ho til same stad i dagboka, med same søk. Kjem ho til dagboka på anna vis, startar ho øvst. Visninga kan be ruteren om ein rulleposisjon (`{ scrollY }`); elles går han til toppen som før.
 - Test `s17`.
+
+## Video i oppskrifter og teknikkar – 3.12
+- YouTube- og Vimeo-lenker blir ein avspelingsboks på sida (16:9). Spelaren blir lasta først når ho trykkjer – før det går ingen førespurnader til YouTube eller Vimeo, og ingen førehandsbilete blir henta.
+- YouTube går via `youtube-nocookie.com` (personvernmodus), med `playsinline` (spelar i sida på iPhone, fullskjerm er mogleg) og starttid frå lenka (`t=1m30s`, `t=90`). iframen sender opphavet til sida (`strict-origin-when-cross-origin`); utan det nektar YouTube å spele.
+- Under boksen: «Send til Mac-en» og «Opne i nettlesaren» (for videoar der eigaren ikkje tillèt avspeling på andre sider). Andre lenker er knappen «▶ Sjå videoen» som før.
+- Utan nett seier boksen at videoen treng nett.
+- Arbeidsmodus held på den vesle lenka; skjermen der er for teljaren.
+- Test `s18` (testane slepper aldri ut til YouTube/Vimeo).
