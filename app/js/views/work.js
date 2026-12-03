@@ -93,7 +93,7 @@ export async function render(root, arg) {
     const next = (counts[c.id] || 0) + delta;
     setCount(c, next, delta > 0 && next >= totalOf(c, qty));
   };
-  const addPhoto = async () => {
+  const addPhoto = async () => { // a diary entry (photo optional) without leaving work mode
     const r = await editEntry(project ? { projectId: project.id, title: project.name } : { title: recipe?.name || '' });
     if (r === 'saved') toast('Lagt i dagboka.');
   };
@@ -196,7 +196,7 @@ export async function render(root, arg) {
         compNotes.map((n) => h('p', { class: 'my-note' }, h('strong', {}, 'Notatet mitt: '), n.text)),
         h('div', { class: 'row work-links' },
           recipeId ? h('button', { class: 'link small', onclick: () => addNote(c) }, compNotes.length ? 'Endre notat' : '+ Notat til denne delen') : null,
-          h('button', { class: 'link small', onclick: addPhoto }, '+ Bilete i dagboka'))),
+          h('button', { class: 'link small write-diary', onclick: addPhoto }, 'Skriv i dagboka'))),
 
       c.instructions || c.techniques?.length || c.pages ? h('section', { class: 'work-instructions' },
         c.instructions ? [h('h2', {}, 'Framgangsmåte'), richText(c.instructions)] : null,

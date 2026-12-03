@@ -375,7 +375,9 @@ export async function renderWork(root, id) {
     countersBox,
     h('div', { class: 'row' },
       h('button', { class: 'link', onclick: () => editCounter(null) }, '+ Teljar'),
-      cur ? h('button', { class: 'link', onclick: addReminder }, '+ Påminning') : null),
+      cur ? h('button', { class: 'link', onclick: addReminder }, '+ Påminning') : null,
+      // A diary entry without leaving work mode; counters and the screen setting stay as they are.
+      h('button', { class: 'link write-diary', onclick: async () => { if (await editEntry({ projectId: p.id, title: p.name, text: '' }) === 'saved') toast('Lagt i dagboka.'); } }, 'Skriv i dagboka')),
     p.reminders.filter((r) => r.sectionId === key).length ? h('ul', { class: 'plain small muted reminders' }, p.reminders.filter((r) => r.sectionId === key).map((r) => h('li', {},
       `${r.text || 'Påminning'}: kvar ${r.every}. omgang${r.from ? ` etter omgang ${r.from}` : ''} `,
       h('button', { class: 'link small', onclick: async () => { p.reminders = p.reminders.filter((x) => x !== r); await persist(); rerender(); } }, 'Fjern')))) : null,

@@ -295,3 +295,9 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - På Mac/PC (ingen berøringsskjerm) er det berre «Vel bilete …»; der ville «Ta bilete» berre opna filveljaren.
 - Bileta i mønster- og oppskriftsredigeringa (eigne sider, ikkje skjemaark) er uendra.
 - Test `s20`.
+
+## «Skriv i dagboka» i arbeidsmodus – 3.12
+- Begge arbeidsmodusane har «Skriv i dagboka» i rekkja med små lenker: i strikkestova ved «+ Teljar» og «+ Påminning» (synleg utan å bla), i perlerommet ved «+ Notat til denne delen» (før «+ Bilete i dagboka», som lét som berre bilete).
+- Vanleg dagbokskjema med prosjektet og prosjektnamnet som tittel fylt ut, «Ta bilete» / «Vel bilete …», og tom notattekst – det er hennar dagbok, appen skriv ikkje logg for henne. Ho blir verande i arbeidsmodus; teljarar, «Hald skjermen på» og staden ho var på er urørte.
+- «+ Notat til denne delen» (høyrer til oppskrifta) og prosjektnotatet blir som før.
+- Test `s21` (strikk), `t4` (perler).

@@ -50,7 +50,7 @@ async def main():
         await pg.click('.big-counter button:has-text("+")'); await pg.wait_for_timeout(300)
         await pg.click('.big-counter button:has-text("+")'); await pg.wait_for_timeout(300)
         print('count:', (await pg.inner_text('.count-display')).replace('\n',' '), '| toast on complete:', await pg.locator('.toast').count())
-        await pg.click('text=+ Bilete i dagboka'); await pg.set_input_files('dialog input[name=photo]','/tmp/p0.jpg'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(800)
+        await pg.click('text=Skriv i dagboka'); await pg.set_input_files('dialog input[name=photo]','/tmp/p0.jpg'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(800)
         print('photo toast:', await pg.inner_text('.toast'), '| still in work mode:', (await pg.evaluate('location.hash'))[:9])
         await pg.goto(U+'#/settings'); await pg.wait_for_timeout(800); print('settings button:', await pg.locator('text=Hent fram tryggleikskopi').count())
         print('errors', errs)

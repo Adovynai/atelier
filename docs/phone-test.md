@@ -35,7 +35,7 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 **Working**
 8. New journal entry: «Ta bilete» must open the **camera** directly; take a photo, check the small preview, write a line, save. Then edit it, «Vel bilete …» → pick one from the library (also try «Fjern» once). Photo shows, no error. Same «Ta bilete» in Strikkestove's diary and in «Ny inspirasjon».
 9. Work mode: tap «+» a few times, «−» at 0, «Hald skjermen på», lock and unlock the phone, «Nullstill» (asks about the follow counter).
-10. Strikkestove → work mode on the knit project: rows +/−, «Skriv inn tal», counter follows.
+10. Strikkestove → work mode on the knit project: rows +/−, «Skriv inn tal», counter follows. «Skriv i dagboka» → take a photo → save: still in work mode, row count unchanged, «Hald skjermen på» still on.
 11. «+ Ny oppskrift» → «Korleis lagar eg fila?» → «Kopier instruksjonen» → «Lim inn tekst» and paste (copies fine; the paste will be refused as not a recipe – expected).
 12. Large text: Innstillingar (iPhone) → Skjerm og lysstyrke → Tekststorleik one step up; tabs still fit, nothing scrolls sideways. Set it back.
 
