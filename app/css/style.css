@@ -862,3 +862,20 @@ html[data-atelier="strikk"] .check-field > span, html[data-atelier="strikk"] .ch
 /* Synkroniser */
 .sync-step h3 { font-size: 1.05rem; margin: 10px 0 4px; }
 .sync-step .choose-list { margin: 8px 0; }
+
+/* Diary: month sections with a pinned heading, and the «Gå til månad» index */
+.title-actions { gap: 8px; flex-wrap: nowrap; margin: 0; align-items: center; }
+.month { scroll-margin-top: env(safe-area-inset-top); }
+.month-head {
+  position: sticky; top: env(safe-area-inset-top); z-index: 3;
+  margin: 18px -20px 0; padding: 9px 20px 6px; /* reaches the screen edges (main has 20px padding) */
+  background: linear-gradient(var(--line), var(--line)) 20px 100% / calc(100% - 40px) 1px no-repeat, var(--bg);
+  font: .82rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--muted);
+}
+/* Covers the strip above a pinned heading where the status bar may overlay the page. */
+.month-head::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: env(safe-area-inset-top); background: var(--bg); }
+html[data-atelier="strikk"] .month-head { font-family: var(--caps); }
+.month-index .month-years { display: grid; gap: 14px; max-height: 60vh; overflow-y: auto; }
+.month-index h3 { margin: 0 0 6px; }
+.month-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.month-btn { min-height: 44px; }

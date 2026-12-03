@@ -68,6 +68,45 @@ export const plateNo = (i, total) => total - i;
 /** "2026-11-27" -> "27.11.2026" */
 export const shortDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 
+const MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
+
+/** "2026-11-27" -> "2026-11"; '' when the date is missing or malformed. */
+export function monthKey(iso) {
+  const m = /^(\d{4})-(\d{2})/.exec(iso || '');
+  return m && +m[2] >= 1 && +m[2] <= 12 ? `${m[1]}-${m[2]}` : '';
+}
+
+/** "2026-11" -> "November 2026" (or "desember" with lower = true). */
+export function monthName(key, lower = false) {
+  if (!key) return 'Utan dato';
+  const name = MONTHS[+key.slice(5, 7) - 1];
+  return lower ? name : `${name[0].toUpperCase()}${name.slice(1)} ${key.slice(0, 4)}`;
+}
+
+/** Sheet like a book's index: one line per year, a button per month with entries. Resolves to a month key or null. */
+function monthIndex(months) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const dlg = h('dialog', { class: 'sheet' });
+    const done = (v) => { if (settled) return; settled = true; dlg.close(); dlg.remove(); resolve(v); };
+    const years = [];
+    for (const [k, n] of months) {
+      const y = k ? k.slice(0, 4) : 'Utan dato';
+      if (!years.length || years[years.length - 1].y !== y) years.push({ y, ms: [] });
+      years[years.length - 1].ms.push(h('button', { type: 'button', class: 'month-btn', onclick: () => done(k) },
+        k ? monthName(k, true) : 'utan dato', h('span', { class: 'muted' }, ` (${n})`)));
+    }
+    dlg.append(h('div', { class: 'form month-index' },
+      h('h2', {}, 'Gå til månad'),
+      h('div', { class: 'month-years' }, years.map((y) => h('div', { class: 'month-year' },
+        h('h3', {}, y.y), h('div', { class: 'month-btns' }, y.ms)))),
+      h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: () => done(null) }, 'Lukk'))));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
 /** Photo mounted with four corners (or a placeholder with the title). */
 export function mountedPhoto(e, corners = true, imgClass = '') {
   const pid = firstPhoto(e);
@@ -87,6 +126,7 @@ export async function render(root, arg) {
   const projects = new Map((await db.all('projects')).map((p) => [p.id, p.name]));
   const hay = entries.map((e) => fold([e.title, e.text, e.date, shortDate(e.date), projects.get(e.projectId)].filter(Boolean).join(' ')));
   let q = '';
+  let shown = []; // [key, count] of the months currently on screen, newest first
   const list = h('div', {});
   const plate = (e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e) },
     mountedPhoto(e),
@@ -95,17 +135,35 @@ export async function render(root, arg) {
       h('span', { class: 'label-title' }, e.title || 'Utan tittel'),
       e.text ? h('p', { class: 'clamp' }, e.text) : null));
   function draw() {
+    jump.hidden = true;
     if (!entries.length) { mount(list, h('p', { class: 'empty' }, getAtelier() === 'strikk' ? 'Ingen innlegg enno. Skriv om noko du har strikka, gjerne med bilete.' : 'Ingen innlegg enno. Skriv eit etter ei perleøkt, gjerne med bilete av resultatet.')); return; }
     const f = fold(q.trim());
     const hits = entries.map((e, i) => [e, i]).filter(([, i]) => !f || hay[i].includes(f));
+    // One section per month that has entries; its heading stays pinned while scrolling through it.
+    const groups = [];
+    for (const [e, i] of hits) {
+      const k = monthKey(e.date);
+      if (!groups.length || groups[groups.length - 1].k !== k) groups.push({ k, items: [] });
+      groups[groups.length - 1].items.push(plate(e, i));
+    }
+    shown = groups.map((g) => [g.k, g.items.length]);
     mount(list,
       f ? h('p', { class: 'muted small' }, `${hits.length} treff i dagboka. `, h('a', { href: `#/recipes/sok/${encodeURIComponent(q.trim())}` }, 'Søk òg i oppskrifter og notat ›')) : null,
-      hits.map(([e, i]) => plate(e, i)));
+      groups.map((g) => h('section', { class: 'month', 'data-month': g.k },
+        h('h2', { class: 'month-head' }, monthName(g.k)),
+        g.items)));
+    jump.hidden = shown.length < 2;
   }
   const search = h('input', { type: 'search', placeholder: 'Søk i dagboka …', oninput: (e) => { q = e.target.value; draw(); } });
+  const jump = h('button', { type: 'button', class: 'month-jump', 'aria-label': 'Gå til månad', onclick: async () => {
+    const k = await monthIndex(shown);
+    if (k === null) return;
+    const sec = [...list.querySelectorAll('section.month')].find((s) => s.dataset.month === k);
+    sec?.scrollIntoView({ block: 'start' });
+  } }, 'Månad');
 
   mount(root,
-    pageHeader('Dagbok', h('button', { class: 'primary', onclick: create }, '+ Nytt')),
+    pageHeader('Dagbok', h('span', { class: 'row title-actions' }, jump, h('button', { class: 'primary', onclick: create }, '+ Nytt'))),
     entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, getAtelier() === 'strikk' ? 'Strikkeboka – skriv ut eller lagre dagboka ›' : 'Herbarium – skriv ut eller lagre dagboka ›')) : null,
     entries.length ? search : null,
     list,

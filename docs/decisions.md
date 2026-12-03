@@ -262,3 +262,12 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 
 ## Namn – 2.12
 - Strikkerommet heiter no «Britas strikkestove» (før «Britas strikkestugu»). Kort namn i romvelgjaren: «Strikkestove»; i løpande tekst «strikkestova».
+
+## Dagbok: månadsoverskrifter og «Gå til månad» – 3.12
+- Dagboka er delt i månader etter datoen på innlegget (ikkje når det vart skrive), nyaste først. Berre månader med innlegg får overskrift («November 2026»); tomme månader blir hoppa over. Innlegg utan gyldig dato kjem sist under «Utan dato».
+- Overskrifta står fast øvst medan ho blar gjennom månaden, og blir skuva vekk av neste. Berre eitt nivå (månad og år), ingen eigne årsoverskrifter.
+- «Månad»-knappen øvst opnar eit register: ei linje per år, ein knapp per månad med tal på innlegg. Knappen er skjult når det berre er éin månad å vise.
+- Søk held på overskriftene, men berre for månader med treff, og registeret viser då berre dei.
+- Plansjenumra (Pl./Nr.) er uendra. Herbariet og Strikkeboka får ikkje månadsskilje.
+- Bileta i dagboka vart alt lasta først når dei nærmar seg skjermen (`photos.js`), så det trongst ikkje noko nytt der.
+- Test `s17`.
