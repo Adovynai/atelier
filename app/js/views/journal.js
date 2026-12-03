@@ -162,7 +162,16 @@ export async function render(root, arg) {
     sec?.scrollIntoView({ block: 'start' });
   } }, 'Månad');
 
+  // «↑ Til toppen»: shows once she is more than a screen down; the listener goes when the list leaves the page.
+  const toTop = h('button', { type: 'button', class: 'to-top', 'aria-label': 'Til toppen', hidden: true, onclick: () => window.scrollTo(0, 0) }, '↑');
+  const onScroll = () => {
+    if (!toTop.isConnected) { window.removeEventListener('scroll', onScroll); return; }
+    toTop.hidden = window.scrollY < window.innerHeight;
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   mount(root,
+    toTop,
     pageHeader('Dagbok', h('span', { class: 'row title-actions' }, jump, h('button', { class: 'primary', onclick: create }, '+ Nytt'))),
     entries.length ? h('p', { class: 'small herb-link' }, h('a', { href: '#/herbarium' }, getAtelier() === 'strikk' ? 'Strikkeboka – skriv ut eller lagre dagboka ›' : 'Herbarium – skriv ut eller lagre dagboka ›')) : null,
     entries.length ? search : null,

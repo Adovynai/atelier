@@ -20,6 +20,7 @@ async def main():
         # Empty diary: no jump button
         await pg.goto(U+'#/journal'); await pg.wait_for_selector('.empty')
         assert await pg.locator('.month-jump').is_hidden(), 'jump shown on empty diary'
+        assert await pg.locator('.to-top').is_hidden(), 'to-top shown on empty diary'
 
         rows = [('2025-03-%02d' % d, 'Valmue %d' % d) for d in range(1, 9)] \
              + [('2025-05-%02d' % d, 'Rose %d' % d) for d in range(1, 6)] \
@@ -55,6 +56,13 @@ async def main():
         pinned = await pg.evaluate("(() => { const h = document.querySelector('section.month[data-month=\"2026-11\"] .month-head'); return [h.getBoundingClientRect().top, document.elementFromPoint(100, 10)?.closest('.month-head')?.textContent]; })()")
         print('pinned:', pinned); assert abs(pinned[0]) < 2 and 'ovember' in pinned[1]
         await pg.screenshot(path='/tmp/hd/s17-pinned.png')
+
+        # «Til toppen»: visible far down, takes her to the top, hidden there
+        assert await pg.locator('.to-top').is_visible(), 'to-top hidden far down'
+        await pg.click('.to-top'); await pg.wait_for_timeout(300)
+        print('scrollY after to-top:', await pg.evaluate('scrollY')); assert await pg.evaluate('scrollY') == 0
+        await pg.wait_for_timeout(100)
+        assert await pg.locator('.to-top').is_hidden(), 'to-top visible at top'
 
         # Search: only months with hits, index follows, single month hides the button
         await pg.evaluate('window.scrollTo(0,0)')

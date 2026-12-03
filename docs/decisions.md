@@ -270,4 +270,5 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Søk held på overskriftene, men berre for månader med treff, og registeret viser då berre dei.
 - Plansjenumra (Pl./Nr.) er uendra. Herbariet og Strikkeboka får ikkje månadsskilje.
 - Bileta i dagboka vart alt lasta først når dei nærmar seg skjermen (`photos.js`), så det trongst ikkje noko nytt der.
+- «↑»-knapp nede til høgre tek henne tilbake til toppen. Han viser seg når ho har bladd meir enn ein skjerm ned.
 - Test `s17`.
