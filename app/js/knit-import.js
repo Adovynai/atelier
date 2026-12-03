@@ -1,7 +1,7 @@
 // Adding knitting patterns and yarn from a file or pasted text (usually JSON made by ChatGPT or Claude
 // from a pattern PDF or a photo of a yarn label). The app itself uses no AI: it only offers the
 // instruction to copy, and reads the JSON that comes back.
-import { h, toast, copyText, formDialog, fold, alertDialog, errText } from './ui.js';
+import { h, toast, copyText, formDialog, fold, alertDialog, errText, labelDialog } from './ui.js';
 import { db, uid } from './db.js';
 import { clean } from './sanitize.js';
 import { CATEGORIES, n, fmt } from './knit.js';
@@ -228,6 +228,7 @@ export function importSheet({ title, fileHint, pasteHint, manualLabel, manualHin
       h('button', { type: 'button', onclick: async () => { if (await copyText(prompt, 'Instruksjon')) toast('Instruksjonen er kopiert.'); } }, 'Kopier instruksjonen')),
     h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: close }, 'Avbryt'))));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  labelDialog(dlg);
   document.body.append(dlg);
   dlg.showModal();
 }

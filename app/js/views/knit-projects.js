@@ -2,7 +2,8 @@
 //   #/plan                      projects in progress (tabs: Pågår · Inspirasjon · Ferdige)
 //   #/plan/<id>                 project: size, yarn and colours, needles, parts, counters, notes
 //   #/arbeid/<id>               knitting mode: big row counter, extra counters, reminders, the part's text
-import { h, mount, pageHeader, formDialog, chooseDialog, go, toast, askNumber, confirmDialog, showSaveError } from '../ui.js';
+import { h, mount, pageHeader, formDialog, chooseDialog, go, toast, askNumber, confirmDialog, showSaveError, formError } from '../ui.js';
+import { wakeButton } from '../wake.js';
 import { db, uid } from '../db.js';
 import { photoImg } from '../photos.js';
 import { attachmentFor, openPdf } from '../attachments.js';
@@ -212,7 +213,7 @@ async function renderProject(root, id) {
     h('h1', {}, p.name || 'Utan namn'),
     pattern ? h('a', { class: 'recipe-link small', href: `#/recipes/${pattern.id}` }, `Mønster: ${pattern.name} ›`) : snap.recipeName ? h('p', { class: 'small muted' }, `Mønster: ${snap.recipeName}`) : null,
     p.status === 'active' ? h('div', { class: 'recipe-actions main' },
-      h('a', { class: 'button primary', href: `#/arbeid/${id}` }, pr.count && pr.finished ? 'Hald fram å strikke' : 'Strikkemodus'),
+      h('a', { class: 'button primary', href: `#/arbeid/${id}` }, hasProgress(p) ? 'Hald fram å strikke' : 'Byrj å strikke'),
       h('button', { onclick: () => finishKnit(p) }, 'Merk som ferdig')) : null,
     pr.count ? h('section', { class: 'card' }, h('h2', {}, `Delar · ${pr.finished} av ${pr.count}`), snap.sections.map(partRow)) : null,
     yarnRows.length || rd.needles.length ? h('section', { class: 'card' }, h('h2', {}, 'Garn og pinnar'),
@@ -225,17 +226,28 @@ async function renderProject(root, id) {
       h('dl', { class: 'facts' }, snap.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, si) ? measureText(forSize(m.values, si)) : '–'))))) : null,
     h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { await db.put('projects', { ...p, notes: notesBox.value, updatedAt: Date.now() }); toast('Lagra.'); } }, 'Lagre notat')),
     h('section', { class: 'card' },
-      h('div', { class: 'title-row' }, h('h2', {}, 'I strikkeboka'), h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: id, title: p.name, text: '' })) rerender(); } }, '+ Skriv')),
+      h('div', { class: 'title-row' }, h('h2', {}, 'Frå dagboka'), h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: id, title: p.name, text: '' })) rerender(); } }, '+ Skriv')),
       photos.length ? h('div', { class: 'knit-thumbs' }, photos.map((e) => h('a', { href: entryHref(e), class: 'knit-thumb' }, firstPhoto(e) ? photoImg(firstPhoto(e)) : h('span', { class: 'small' }, e.title || 'Innlegg'))))
         : h('p', { class: 'muted small' }, 'Ingenting enno. Bilete undervegs er fine å ha seinare.')));
 }
 
 // ---------------------------------------------------------------- knitting mode
 
-let wakeWanted = false, wakeLock = null;
-const acquireWake = async () => { try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener?.('release', () => { wakeLock = null; }); } catch { wakeLock = null; } };
-document.addEventListener('visibilitychange', () => { if (wakeWanted && document.visibilityState === 'visible' && !wakeLock) acquireWake(); });
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/arbeid')) { wakeWanted = false; wakeLock?.release?.(); wakeLock = null; } });
+
+/**
+ * Where a reminder stands at row count R: due (this is one of its rounds), the last round it came
+ * up (or null) and the next one. Rounds: «from» and every «every» after it; without «from»,
+ * every «every» from the start. Same rule as before this was written, just spelled out.
+ */
+export function reminderAt(r, R) {
+  const first = r.from > 0 ? r.from : r.every;
+  if (R < first) return { due: false, last: null, next: first };
+  const last = first + Math.floor((R - first) / r.every) * r.every;
+  return { due: last === R, last: last === R ? null : last, next: last + r.every };
+}
+
+/** Any round counted, counter moved or section finished: the button says «Hald fram». */
+const hasProgress = (p) => (p.done || []).length > 0 || Object.values(p.rows || {}).some((n) => n > 0) || (p.counters || []).some((c) => c.value > 0);
 
 export async function renderWork(root, id) {
   const p = await db.get('projects', id);
@@ -268,8 +280,15 @@ export async function renderWork(root, id) {
   const reminderBox = h('div', {});
   const drawCount = () => {
     big.textContent = rowsNow();
-    const due = p.reminders.filter((r) => r.every > 0 && r.sectionId === key && rowsNow() >= (r.from || 0) && rowsNow() > 0 && (rowsNow() - (r.from || 0)) % r.every === 0);
-    mount(reminderBox, due.map((r) => h('p', { class: 'notice reminder' }, `${r.text || 'Påminning'} – omgang ${rowsNow()}`)));
+    // Worked out from the row count alone (nothing to tick off or sync): highlighted on the round
+    // itself, then a quiet line with the last and next round, so a round counted past isn't lost.
+    const R = rowsNow();
+    mount(reminderBox, p.reminders.filter((r) => r.every > 0 && r.sectionId === key).map((r) => {
+      const { due, last, next } = reminderAt(r, R);
+      const what = r.text || 'Påminning';
+      if (due) return h('div', { class: 'notice reminder' }, h('strong', {}, `${what} – omgang ${R}`), h('span', { class: 'small' }, ` Neste: omgang ${next}.`));
+      return h('p', { class: 'reminder-quiet small' }, last ? `${what} – sist omgang ${last}, neste omgang ${next}` : `${what} – første gong på omgang ${next}`);
+    }));
   };
   // Counters that follow the rows move by the change actually made (never below 0, so a
   // «−» at 0 moves nothing).
@@ -328,18 +347,25 @@ export async function renderWork(root, id) {
     await persist(); drawCounters();
   };
   const addReminder = async () => {
+    const whole = (t) => /^\d+$/.test(String(t).trim());
     const v = await formDialog({
       title: 'Påminning',
       intro: 'Appen minner deg på det når omgangsteljaren for denne delen kjem dit.',
       fields: [
-        { name: 'text', label: 'Kva', placeholder: 't.d. Auk 2 m under ermet' },
-        { name: 'every', label: 'Kvar … omgang', inputmode: 'numeric', placeholder: 't.d. 6' },
-        { name: 'from', label: 'Første gong etter omgang (valfritt)', inputmode: 'numeric', placeholder: '0' },
+        { name: 'text', label: 'Kva skal du hugse?', placeholder: 't.d. Auk 2 m under ermet' },
+        { name: 'every', label: 'Kor ofte? (tal på omgangar)', inputmode: 'numeric', placeholder: 't.d. 6' },
+        { name: 'from', label: 'Første påminning ved omgang', inputmode: 'numeric', placeholder: 'valfritt',
+          hint: 'Lat feltet stå tomt dersom den første påminninga skal kome etter det vanlege intervallet.' },
       ],
+      // Checked before the sheet closes, so what she typed stays.
+      onSave: async (v) => {
+        if (!whole(v.every) || +v.every < 1) throw formError('Skriv inn kor mange omgangar det skal vere mellom kvar påminning.');
+        if (v.from !== '' && !whole(v.from)) throw formError('Skriv eit heilt tal for første omgang, eller lat feltet stå tomt.');
+        p.reminders.push({ id: uid().slice(0, 8), sectionId: key, text: v.text, every: +v.every, from: v.from === '' ? 0 : +v.from });
+        await persist();
+      },
     });
-    if (!v || !(+v.every > 0)) return;
-    p.reminders.push({ id: uid().slice(0, 8), sectionId: key, text: v.text, every: Math.round(+v.every), from: Math.max(0, Math.round(+v.from || 0)) });
-    await persist(); rerender();
+    if (v) rerender();
   };
 
   const goSection = async (s) => { p.current = s.id; await persist(); rerender(); };
@@ -352,10 +378,9 @@ export async function renderWork(root, id) {
     await persist();
     await finishKnit(p);
   };
-  const wakeBtn = h('button', { class: 'link small', 'aria-pressed': String(wakeWanted), onclick: async () => { wakeWanted = !wakeWanted; if (wakeWanted) await acquireWake(); else { wakeLock?.release?.(); wakeLock = null; } wakeBtn.setAttribute('aria-pressed', String(wakeWanted)); wakeBtn.textContent = wakeWanted ? 'Skjermen blir halden på' : 'Hald skjermen på'; } }, wakeWanted ? 'Skjermen blir halden på' : 'Hald skjermen på');
 
   mount(root,
-    h('div', { class: 'work-top' }, h('a', { class: 'back', href: `#/plan/${id}` }, '‹ Prosjektet'), 'wakeLock' in navigator ? wakeBtn : null, textSizeButton(settings.textSize)),
+    h('div', { class: 'work-top' }, h('a', { class: 'back', href: `#/plan/${id}` }, '‹ Prosjektet'), wakeButton(), textSizeButton(settings.textSize)),
     h('p', { class: 'eyebrow' }, [p.name, p.sizeLabel].filter(Boolean).join(' · ')),
     secs.length > 1 ? h('nav', { class: 'chips section-chips', 'aria-label': 'Delar' }, secs.map((s) => h('button', {
       class: 'chip-toggle', 'aria-pressed': String(s === cur), onclick: () => goSection(s),
@@ -367,19 +392,19 @@ export async function renderWork(root, id) {
       h('div', { class: 'counter-buttons' },
         h('button', { class: 'minus', 'aria-label': 'Ein mindre', onclick: () => step(-1) }, '−'),
         h('button', { class: 'plus primary', 'aria-label': 'Ein til', onclick: () => step(1) }, '+')),
-      h('div', { class: 'row' },
+      h('div', { class: 'row counter-tools' },
         h('button', { class: 'link small', onclick: async () => { const v = await askNumber({ title: 'Omgangsteljar', label: 'Står no på', value: rowsNow(), max: 9999 }); if (v != null && setRows(v)) await persist(); } }, 'Skriv inn tal'),
         h('button', { class: 'link small', onclick: resetRows }, 'Nullstill')),
       saveState),
     reminderBox,
     countersBox,
-    h('div', { class: 'row' },
-      h('button', { class: 'link', onclick: () => editCounter(null) }, '+ Teljar'),
+    h('div', { class: 'row work-actions' },
+      h('button', { class: 'link', onclick: () => editCounter(null) }, '+ Ekstra teljar'),
       cur ? h('button', { class: 'link', onclick: addReminder }, '+ Påminning') : null,
       // A diary entry without leaving work mode; counters and the screen setting stay as they are.
       h('button', { class: 'link write-diary', onclick: async () => { if (await editEntry({ projectId: p.id, title: p.name, text: '' }) === 'saved') toast('Lagt i dagboka.'); } }, 'Skriv i dagboka')),
     p.reminders.filter((r) => r.sectionId === key).length ? h('ul', { class: 'plain small muted reminders' }, p.reminders.filter((r) => r.sectionId === key).map((r) => h('li', {},
-      `${r.text || 'Påminning'}: kvar ${r.every}. omgang${r.from ? ` etter omgang ${r.from}` : ''} `,
+      `${r.text || 'Påminning'}: kvar ${r.every}. omgang${r.from ? `, første gong på omgang ${r.from}` : ''} `,
       h('button', { class: 'link small', onclick: async () => { p.reminders = p.reminders.filter((x) => x !== r); await persist(); rerender(); } }, 'Fjern')))) : null,
     cur?.text ? h('section', { class: 'card part-text' }, sizedText(cur.text, snap.sizes || [], p.sizeIndex || 0)) : null,
     att?.blob ? h('button', { onclick: () => openPdf(att) }, 'Opne mønster-PDF') : null,

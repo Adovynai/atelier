@@ -51,7 +51,8 @@ function activeCard(active, entries) {
           h('strong', {}, p.name || w.untitled),
           nextText ? h('span', { class: 'small' }, w.next, nextText) : h('span', { class: 'small muted' }, pr.count ? w.allDone : w.noParts),
           pr.count ? h('span', { class: 'small muted' }, w.parts(pr.finished, pr.count)) : null)),
-      p.snapshot?.components?.length ? h('a', { class: 'button primary continue', href: `#/arbeid/${p.id}` }, w.cont) : null),
+      // Knitting: work mode is useful even without sections (the row counter); beads need parts to count.
+      p.kind === 'knit' || p.snapshot?.components?.length ? h('a', { class: 'button primary continue', href: `#/arbeid/${p.id}` }, w.cont) : null),
     active.length > 1 ? h('a', { class: 'small active-more', href: '#/plan' }, w.more(active.length - 1)) : null);
 }
 

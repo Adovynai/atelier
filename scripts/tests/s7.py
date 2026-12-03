@@ -22,7 +22,7 @@ async def main():
         print('matches:', json.dumps(res, ensure_ascii=False))
         # bead details in a finished project
         await pg.goto(U+'#/beads'); await pg.wait_for_timeout(500)
-        await pg.wait_for_selector('.tube'); await pg.locator('.tube').nth(0).click(); await pg.fill('dialog input[name=name]','Grønn'); await pg.fill('dialog input[name=maker]','Miyuki'); await pg.fill('dialog input[name=code]','11-0146'); await pg.fill('dialog input[name=shop]','Perlehuset'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(500)
+        await pg.wait_for_selector('.tube'); await pg.locator('.tube').nth(0).click(); await pg.fill('dialog input[name=name]','Grønn'); await pg.evaluate("document.querySelectorAll('dialog[open] details.more-fields').forEach(d => d.open = true)"); await pg.fill('dialog input[name=maker]','Miyuki'); await pg.fill('dialog input[name=code]','11-0146'); await pg.fill('dialog input[name=shop]','Perlehuset'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(500)
         await pg.goto(U+'#/plan'); await pg.wait_for_timeout(400); await pg.click('button:has-text("+ Ny")'); await pg.click('dialog button:has-text("Start utan oppskrift")'); await pg.fill('dialog input[name=name]','Test'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(600)
         # give it a snapshot with one material via the DB (scratch projects have none)
         await pg.evaluate('''async () => { const {db} = await import('./js/db.js'); const ps = await db.all('projects'); const p = ps[0];
@@ -34,7 +34,7 @@ async def main():
         # knitting: yarn with dye lot and shop, finished project shows it
         await pg.goto(U+'?rom=strikk#/garn'); await pg.wait_for_timeout(600)
         await pg.click('text=+ Nytt garn'); await pg.click('dialog .choose-option:has-text("Lim inn")'); await pg.fill('dialog textarea[name=text]', Y); await pg.click('dialog button.primary'); await pg.fill('dialog input[name=amount]','4'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(600)
-        await pg.locator('.stock-main').first.click(); await pg.fill('dialog input[name=shop]','Husfliden Trondheim'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(400)
+        await pg.locator('.stock-main').first.click(); await pg.evaluate("document.querySelectorAll('dialog[open] details.more-fields').forEach(d => d.open = true)"); await pg.fill('dialog input[name=shop]','Husfliden Trondheim'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(400)
         await pg.goto(U+'#/recipes'); await pg.wait_for_timeout(300); await pg.click('text=+ Nytt mønster'); await pg.click('dialog .choose-option:has-text("Lim inn")'); await pg.fill('dialog textarea[name=text]', P); await pg.click('dialog button.primary'); await pg.wait_for_selector('.size-picker')
         await pg.click('text=Byrj å strikke'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(500)
         if await pg.locator('dialog[open] button:has-text("Ikkje no")').count(): await pg.click('dialog[open] button:has-text("Ikkje no")')

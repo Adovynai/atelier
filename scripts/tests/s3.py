@@ -13,12 +13,13 @@ async def main():
         bead_sup = await pg.locator('.supply').count()
         await pg.goto(U+'?rom=strikk'); await pg.wait_for_selector('.room-switch'); await pg.click('a[href="#/garn"]'); await pg.wait_for_timeout(500)
         print('tabs:', await pg.locator('.segmented a').all_inner_texts())
-        await pg.click('text=+ Nytt garn'); await pg.click('dialog .choose-option:has-text("Skriv inn sjølv")')
-        await pg.fill('dialog input[name=name]','Peer Gynt'); await pg.fill('dialog input[name=brand]','Sandnes Garn'); await pg.fill('dialog input[name=fibre]','100 % ull')
+        await pg.click('text=+ Nytt garn'); await pg.click('dialog .choose-option:has-text("Skriv inn")')
+        await pg.fill('dialog input[name=name]','Peer Gynt'); await pg.fill('dialog input[name=brand]','Sandnes Garn'); await pg.evaluate("document.querySelectorAll('dialog[open] details.more-fields').forEach(d => d.open = true)"); await pg.fill('dialog input[name=fibre]','100 % ull')
         await pg.select_option('dialog select[name=weightClass]','dk'); await pg.fill('dialog input[name=ballGrams]','50'); await pg.fill('dialog input[name=ballMetres]','91')
         await pg.set_input_files('dialog input[name=photo]','/tmp/p1.jpg'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(1000)
         print('after new yarn ->', await pg.evaluate('location.hash')[:9] if False else (await pg.evaluate('location.hash'))[:9])
-        await pg.click('text=+ Farge'); await pg.fill('dialog input[name=colourName]','Djup raud'); await pg.fill('dialog input[name=colourCode]','4219'); await pg.fill('dialog input[name=lot]','2231'); await pg.fill('dialog input[name=balls]','2,5'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(600)
+        # a new yarn goes straight on to its first colour
+        await pg.wait_for_selector('dialog[open] input[name=colourName]'); await pg.fill('dialog input[name=colourName]','Djup raud'); await pg.fill('dialog input[name=colourCode]','4219'); await pg.fill('dialog input[name=lot]','2231'); await pg.fill('dialog input[name=balls]','2,5'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(600)
         print('stock:', (await pg.locator('.stock-row').first.inner_text()).replace('\n',' | '))
         await pg.click('[aria-label="Eitt nøste meir"]'); await pg.wait_for_timeout(500)
         print('after +:', (await pg.locator('.stock-row .muted').first.inner_text()))
@@ -41,7 +42,7 @@ async def main():
         print('bead equipment unchanged:', await pg.locator('.supply').count() == bead_sup, bead_sup)
         # backup round trip
         await pg.goto(U+'#/settings'); await pg.wait_for_timeout(600)
-        async with pg.expect_download() as d: await pg.click('text=Eksporter tryggleikskopi')
+        async with pg.expect_download() as d: await pg.click('text=Lagre tryggleikskopi')
         z=await d.value; await z.save_as('/tmp/hd/knit.zip')
         m=json.loads(zipfile.ZipFile('/tmp/hd/knit.zip').read('data.json'))['data']
         print('backup:', len(m['yarns']), len(m['yarnStock']), len(m['needles']), 'supplies strikk/perler', sum(1 for s in m['supplies'] if s.get('atelier')=='strikk'), sum(1 for s in m['supplies'] if not s.get('atelier')), m['yarnStock'][0]['grams'], m['needles'][0].get('tipsMm') or m['needles'][-1].get('tipsMm'))

@@ -16,6 +16,7 @@ export async function editInspiration(i = {}) {
     .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'nb'));
   const options = { '': 'Ingen' };
   for (const r of recipes) options[r.id] = r.name || 'Utan namn';
+  const id = i.id || `i-${uid()}`;
   const v = await formDialog({
     title: i.id ? 'Rediger inspirasjon' : 'Ny inspirasjon',
     intro: i.id ? null : getAtelier() === 'strikk' ? 'Noko du har lyst til å strikke – med eller utan mønster.' : 'Ein blome du har lyst til å lage – med eller utan oppskrift.',
@@ -27,6 +28,16 @@ export async function editInspiration(i = {}) {
       { name: 'recipeId', label: getAtelier() === 'strikk' ? 'Mønster' : 'Oppskrift', type: 'select', options, value: i.recipeId || '' },
     ],
     onDelete: !!i.id,
+    // Saved before the sheet closes, so the note and photo stay if the save fails.
+    onSave: async (v) => {
+      const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [i.photoId] : []);
+      const photoId = ch.id || i.photoId || null;
+      const title = v.title || options[v.recipeId] || 'Utan tittel';
+      await db.put('inspiration', {
+        ...i, id, title, note: v.note, url: safeUrl(v.url) || '', recipeId: v.recipeId || null, photoId,
+        createdAt: i.createdAt || Date.now(), updatedAt: Date.now(),
+      }, ch);
+    },
   });
   if (!v) return null;
   if (v === 'delete') {
@@ -35,14 +46,6 @@ export async function editInspiration(i = {}) {
     if (i.photoId) await deletePhotos([i.photoId]);
     return 'deleted';
   }
-  const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [i.photoId] : []);
-  const photoId = ch.id || i.photoId || null;
-  const id = i.id || `i-${uid()}`;
-  const title = v.title || options[v.recipeId] || 'Utan tittel';
-  await db.put('inspiration', {
-    ...i, id, title, note: v.note, url: safeUrl(v.url) || '', recipeId: v.recipeId || null, photoId,
-    createdAt: i.createdAt || Date.now(), updatedAt: Date.now(),
-  }, ch);
   if (v.recipeId && v.recipeId !== i.recipeId) await afterInspirationSaved(id, await db.get('recipes', v.recipeId));
   return id;
 }

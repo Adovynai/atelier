@@ -40,40 +40,45 @@ export async function editBead(bead, { rows, cols, beads }) {
   const locOptions = { '': 'Ikkje i stasjonen' };
   for (const p of positions(rows, cols)) if (!taken.has(p) || p === bead.location) locOptions[p] = p;
 
+  let saved = null;
+  // Everyday use is checking how much is left, so that comes first, as one tap; what rarely
+  // changes sits under «Fleire opplysningar».
   const v = await formDialog({
     title: isNew ? (bead.location ? `Nye perler i ${bead.location}` : 'Nye perler') : (bead.name || 'Perler'),
     fields: [
+      { name: 'level', label: 'Kor mykje er att?', type: 'choice', options: LEVELS, value: bead.level || 'unknown' },
       { name: 'name', label: 'Fargenamn', value: bead.name, placeholder: 't.d. Støvrosa' },
-      { name: 'color', label: 'Fargeprøve', type: 'color', value: bead.color || '#d9c7b8', presets: BEAD_COLOURS, nameField: 'name' },
-      { name: 'level', label: 'Kor mykje er att', type: 'select', options: LEVELS, value: bead.level || 'unknown' },
+      { name: 'color', label: 'Fargeprøve', type: 'color', value: bead.color || '#d9c7b8', presets: BEAD_COLOURS, nameField: 'name', more: !isNew },
       { name: 'location', label: 'Plass i stasjonen', type: 'select', options: locOptions, value: bead.location || '' },
-      { name: 'size', label: 'Storleik', value: bead.size || '11/0', placeholder: '11/0' },
-      { name: 'finish', label: 'Overflate (valfritt)', value: bead.finish, placeholder: 'matt, AB, sølvfôra …' },
-      { name: 'maker', label: 'Merke (valfritt)', value: bead.maker, placeholder: 't.d. Miyuki' },
-      { name: 'code', label: 'Produktkode (valfritt)', value: bead.code, placeholder: 't.d. 11-0596' },
-      { name: 'shop', label: 'Kjøpt hos (valfritt)', value: bead.shop, placeholder: 't.d. Perlehuset, nettbutikk' },
-      { name: 'grams', label: 'Vekt i gram (valfritt)', type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: bead.grams ?? '' },
-      { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: bead.notes, placeholder: 'Kvar kjøpt …' },
+      { name: 'size', label: 'Storleik', value: bead.size || '11/0', placeholder: '11/0', more: true },
+      { name: 'finish', label: 'Overflate', value: bead.finish, placeholder: 'matt, AB, sølvfôra …', more: true },
+      { name: 'maker', label: 'Merke', value: bead.maker, placeholder: 't.d. Miyuki', more: true },
+      { name: 'code', label: 'Produktkode', value: bead.code, placeholder: 't.d. 11-0596', more: true },
+      { name: 'shop', label: 'Kjøpt hos', value: bead.shop, placeholder: 't.d. Perlehuset, nettbutikk', more: true },
+      { name: 'grams', label: 'Vekt i gram', type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: bead.grams ?? '', more: true },
+      { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: bead.notes, placeholder: 'Kvar kjøpt …', more: true },
     ],
     onDelete: !isNew,
+    moreOpen: false,
     extraSubmit: [{ label: 'Lagre og neste', action: 'next' }],
+    onSave: async (v) => {
+      // A weight is only valid for the fill level it was measured at.
+      const level = v.level || bead.level || 'unknown';
+      const gramsChanged = String(v.grams) !== String(bead.grams ?? '');
+      let grams = v.grams === '' ? '' : +v.grams;
+      let gramsLevel = bead.gramsLevel;
+      if (gramsChanged) gramsLevel = grams === '' ? undefined : level;
+      else if (level !== bead.level && grams !== '') { grams = ''; gramsLevel = undefined; }
+      saved = {
+        ...bead, name: v.name, color: v.color, level, location: v.location, size: v.size || '11/0',
+        finish: v.finish, maker: v.maker, code: v.code, shop: v.shop, grams, gramsLevel, notes: v.notes,
+        id: bead.id || `b-${uid()}`, updatedAt: Date.now(),
+      };
+      await db.put('beads', saved);
+    },
   });
   if (!v) return null;
   if (v === 'delete') { await db.del('beads', bead.id); return { saved: true, action: 'delete' }; }
-
-  // A weight is only valid for the fill level it was measured at.
-  const gramsChanged = String(v.grams) !== String(bead.grams ?? '');
-  let grams = v.grams === '' ? '' : +v.grams;
-  let gramsLevel = bead.gramsLevel;
-  if (gramsChanged) gramsLevel = grams === '' ? undefined : v.level;
-  else if (v.level !== bead.level && grams !== '') { grams = ''; gramsLevel = undefined; }
-
-  const saved = {
-    ...bead, name: v.name, color: v.color, level: v.level, location: v.location, size: v.size || '11/0',
-    finish: v.finish, maker: v.maker, code: v.code, shop: v.shop, grams, gramsLevel, notes: v.notes,
-    id: bead.id || `b-${uid()}`, updatedAt: Date.now(),
-  };
-  await db.put('beads', saved);
   return { saved: true, action: v._action, bead: saved };
 }
 
@@ -132,7 +137,7 @@ async function renderGrid(root) {
 
   mount(root,
     libraryHeader('beads', h('button', { class: 'primary', onclick: () => open({ location: '' }) }, '+ Ny')),
-    h('input', { type: 'search', placeholder: 'Søk farge, merke, kode …', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }),
+    h('input', { type: 'search', placeholder: 'Søk farge, merke, kode …', 'aria-label': 'Søk i perlebiblioteket', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }),
     grid,
     !beads.length ? h('p', { class: 'empty' }, 'Trykk på ein plass for å registrere perlene i det røret. Du treng ikkje registrere alt på ein gong.') : null,
     outside.length ? h('section', { class: 'card' }, h('h2', {}, 'Utanfor stasjonen'),

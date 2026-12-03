@@ -62,9 +62,9 @@ export function newRecipeSheet(onImported) {
   };
   importSheet({
     title: 'Ny oppskrift',
-    fileHint: 'Ei oppskriftspakke, eller ei oppskrift gjort om til JSON (.json)',
-    pasteHint: 'Lim inn heile svaret – appen finn JSON-en sjølv.',
-    manualLabel: 'Skriv inn sjølv', manualHint: 'Namn, bilete, fargar og delar',
+    fileHint: 'Ei oppskriftspakke, eller ei fil frå ChatGPT eller Claude (.json)',
+    pasteHint: 'Lim inn heile svaret frå ChatGPT eller Claude.',
+    manualLabel: 'Skriv inn oppskrifta sjølv', manualHint: 'Namn, bilete, fargar og delar',
     onManual: () => { location.hash = '#/recipes/ny'; },
     prompt: BEAD_PROMPT,
     promptHint: 'Opne ChatGPT eller Claude, last opp oppskrifts-PDF-en (eller bilete av sidene), lim inn instruksjonen og send. Lagre svaret som fil, eller kopier det og vel «Lim inn tekst». Legg ved PDF-en på oppskriftssida etterpå – har fleire oppskrifter same PDF, blir dei kopla saman.',
@@ -194,7 +194,7 @@ async function renderList(root, initialQuery = '') {
 
   mount(root,
     pageHeader('Oppskrifter', h('button', { class: 'primary', onclick: () => newRecipeSheet(() => renderList(root)) }, '+ Ny')),
-    recipes.length ? h('input', { type: 'search', value: initialQuery, placeholder: 'Søk i oppskrifter og eigne notat …', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
+    recipes.length ? h('input', { type: 'search', value: initialQuery, placeholder: 'Søk i oppskrifter og eigne notat …', 'aria-label': 'Søk i oppskriftene', oninput: (e) => { filter = e.target.value.trim(); draw(); } }) : null,
     regular.length && beadCount ? h('div', { class: 'filter-row' }, useBtn) : null,
     list,
   );

@@ -12,7 +12,7 @@ async def main():
         await pg.goto(U+'?rom=strikk'); await pg.wait_for_selector('.room-switch'); await pg.wait_for_timeout(500)
         await pg.goto(U+'#/journal'); await pg.wait_for_timeout(500); await pg.click('text=+ Nytt'); await pg.fill('dialog input[name=title]','Strikke-innlegg'); await pg.click('dialog button.primary'); await pg.wait_for_timeout(1200)
         await pg.goto(U+'#/settings'); await pg.wait_for_timeout(600)
-        async with pg.expect_download() as d: await pg.click('text=Eksporter tryggleikskopi')
+        async with pg.expect_download() as d: await pg.click('text=Lagre tryggleikskopi')
         z=await d.value; await z.save_as('/tmp/hd/rooms.zip')
         m=json.loads(zipfile.ZipFile('/tmp/hd/rooms.zip').read('data.json')); print('backup journal:', [(j['title'], j.get('atelier')) for j in m['data']['journal']])
         c2 = await b.new_context(); p2 = await c2.new_page(); p2.on('dialog', lambda d: asyncio.ensure_future(d.accept()))

@@ -14,10 +14,10 @@ import { importSheet, parseYarns, addYarnFromLabel, YARN_PROMPT } from '../knit-
 function newYarnSheet() {
   importSheet({
     title: 'Nytt garn',
-    fileHint: 'Garnbanderole gjort om til JSON (.json)',
-    pasteHint: 'Lim inn heile svaret – appen finn JSON-en sjølv.',
-    manualLabel: 'Skriv inn sjølv', manualHint: 'Namn, fiber, nøste, fargar',
-    onManual: async () => { const r = await editYarn(); if (r && r !== 'deleted') go(`#/garn/y/${r.id}`); },
+    fileHint: 'Fil frå ChatGPT eller Claude (.json)',
+    pasteHint: 'Lim inn heile svaret frå ChatGPT eller Claude.',
+    manualLabel: 'Skriv inn opplysningane sjølv', manualHint: 'Namn, fiber, nøste, fargar',
+    onManual: async () => { const r = await editYarn(); if (r && r !== 'deleted') { go(`#/garn/y/${r.id}`); if (await editStock(r)) render(document.getElementById('view'), 'y', [r.id]); } },
     prompt: YARN_PROMPT,
     promptHint: 'Ta bilete av banderolen. Opne ChatGPT eller Claude, last opp biletet, lim inn instruksjonen og send. Kopier svaret og vel «Lim inn tekst». Etterpå spør appen kor mange nøste du har.',
     onText: async (text) => {
@@ -64,24 +64,38 @@ export const WEIGHTS = {
 };
 
 async function editYarn(y = {}) {
+  let rec = null;
   const v = await formDialog({
     title: y.id ? 'Rediger garn' : 'Nytt garn',
     intro: y.id ? null : 'Garnet som type (t.d. Sandnes Peer Gynt). Fargane du har av det, legg du til etterpå.',
+    submitLabel: y.id ? 'Lagre' : 'Lagre og legg til farge',
     onDelete: !!y.id,
     fields: [
       { name: 'name', label: 'Namn', value: y.name, placeholder: 't.d. Peer Gynt' },
       { name: 'brand', label: 'Produsent', value: y.brand, placeholder: 't.d. Sandnes Garn' },
-      { name: 'fibre', label: 'Fiber', value: y.fibre, placeholder: 't.d. 100 % norsk ull' },
-      { name: 'weightClass', label: 'Tjukkleik', type: 'select', options: WEIGHTS, value: y.weightClass || '' },
       dec('ballGrams', 'Gram per nøste', y.ballGrams, 't.d. 50'),
       dec('ballMetres', 'Meter per nøste', y.ballMetres, 't.d. 91'),
-      { name: 'needleMm', label: 'Tilrådd pinne', value: y.needleMm, placeholder: 't.d. 3,5–4 mm' },
-      { name: 'gauge', label: 'Strikkefastleik', value: y.gauge, placeholder: 't.d. 22 m × 30 p = 10 cm' },
-      { name: 'care', label: 'Vask', value: y.care, placeholder: 't.d. Handvask 30 °C' },
-      { name: 'url', label: 'Lenke', type: 'url', value: y.url, placeholder: 'https://…' },
-      { name: 'photo', label: y.photoId ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*' },
-      { name: 'notes', label: 'Notat', type: 'textarea', rows: 3, value: y.notes, placeholder: 'Kvar kjøpt, kva det passar til, kor det kjennest …' },
+      { name: 'fibre', label: 'Fiber', value: y.fibre, placeholder: 't.d. 100 % norsk ull', more: true },
+      { name: 'weightClass', label: 'Tjukkleik', type: 'select', options: WEIGHTS, value: y.weightClass || '', more: true },
+      { name: 'needleMm', label: 'Tilrådd pinne', value: y.needleMm, placeholder: 't.d. 3,5–4 mm', more: true },
+      { name: 'gauge', label: 'Strikkefastleik', value: y.gauge, placeholder: 't.d. 22 m × 30 p = 10 cm', more: true },
+      { name: 'care', label: 'Vask', value: y.care, placeholder: 't.d. Handvask 30 °C', more: true },
+      { name: 'url', label: 'Lenke', type: 'url', value: y.url, placeholder: 'https://…', more: true },
+      { name: 'photo', label: y.photoId ? 'Bytt bilete' : 'Bilete', type: 'file', accept: 'image/*', more: true },
+      { name: 'notes', label: 'Notat', type: 'textarea', rows: 3, value: y.notes, placeholder: 'Kvar kjøpt, kva det passar til, kor det kjennest …', more: true },
     ],
+    // Saved before the sheet closes, so nothing she typed is lost if the save fails.
+    onSave: async (v) => {
+      if (v._action !== 'save') return;
+      const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [y.photoId] : []);
+      const photoId = ch.id || y.photoId || null;
+      rec = {
+        ...y, id: y.id || uid(), name: v.name || 'Utan namn', brand: v.brand, fibre: v.fibre, weightClass: v.weightClass,
+        ballGrams: n(v.ballGrams) || undefined, ballMetres: n(v.ballMetres) || undefined, needleMm: v.needleMm, gauge: v.gauge,
+        care: v.care, url: safeUrl(v.url) || '', photoId, notes: v.notes, updatedAt: Date.now(),
+      };
+      await db.put('yarns', rec, ch);
+    },
   });
   if (!v) return null;
   if (v === 'delete') {
@@ -92,41 +106,41 @@ async function editYarn(y = {}) {
     await db.del('yarns', y.id);
     return 'deleted';
   }
-  const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [y.photoId] : []);
-  const photoId = ch.id || y.photoId || null;
-  const rec = {
-    ...y, id: y.id || uid(), name: v.name || 'Utan namn', brand: v.brand, fibre: v.fibre, weightClass: v.weightClass,
-    ballGrams: n(v.ballGrams) || undefined, ballMetres: n(v.ballMetres) || undefined, needleMm: v.needleMm, gauge: v.gauge,
-    care: v.care, url: safeUrl(v.url) || '', photoId, notes: v.notes, updatedAt: Date.now(),
-  };
-  await db.put('yarns', rec, ch);
   return rec;
 }
 
 async function editStock(yarn, k = {}) {
   const perBall = yarn.ballGrams || 0;
+  // New colours come in balls; what is left of one is often weighed, so editing asks for grams.
+  const inBalls = perBall && !k.id;
   const fields = [
     { name: 'colourName', label: 'Farge', value: k.colourName, placeholder: 't.d. Djup raud' },
     { name: 'colourCode', label: 'Fargenummer', value: k.colourCode, placeholder: 't.d. 4219' },
-    { name: 'color', label: 'Fargeprøve', type: 'color', value: k.color || NO_COLOR },
     { name: 'lot', label: 'Fargeparti', value: k.lot, placeholder: 'Står på banderolen' },
-    { name: 'shop', label: 'Kjøpt hos (valfritt)', value: k.shop, placeholder: 't.d. Husfliden' },
-    perBall
-      ? dec('balls', `Kor mange nøste (à ${fmt(perBall)} g)`, k.grams ? k.grams / perBall : 0, 't.d. 3 eller 2,5')
-      : dec('grams', 'Gram', k.grams, 't.d. 150'),
-    { name: 'photo', label: k.photoId ? 'Bytt bilete av banderolen' : 'Bilete av banderolen (valfritt)', type: 'file', accept: 'image/*' },
-    { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: k.notes, placeholder: 'Kvar kjøpt, sett av til eit prosjekt …' },
+    inBalls
+      ? dec('balls', `Kor mange nøste? (à ${fmt(perBall)} g)`, 0, 't.d. 3 eller 2,5')
+      : { ...dec('grams', 'Gram att', k.grams, 't.d. 150'), hint: perBall ? `1 nøste = ${fmt(perBall)} g${k.grams ? ` · no ca. ${fmt(k.grams / perBall)} nøste` : ''}` : null },
+    { name: 'color', label: 'Fargeprøve', type: 'color', value: k.color || NO_COLOR, more: true },
+    { name: 'shop', label: 'Kjøpt hos', value: k.shop, placeholder: 't.d. Husfliden', more: true },
+    { name: 'photo', label: k.photoId ? 'Bytt bilete av banderolen' : 'Bilete av banderolen', type: 'file', accept: 'image/*', more: true },
+    { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: k.notes, placeholder: 'Kvar kjøpt, sett av til eit prosjekt …', more: true },
   ];
-  const v = await formDialog({ title: k.id ? 'Rediger farge' : `Ny farge – ${yarn.name}`, fields, onDelete: !!k.id });
+  const v = await formDialog({
+    title: k.id ? 'Rediger farge' : `Ny farge – ${yarn.name}`, fields, onDelete: !!k.id,
+    submitLabel: k.id ? 'Lagre' : 'Lagre i garnhylla',
+    onSave: async (v) => {
+      if (v._action !== 'save') return;
+      const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [k.photoId] : []);
+      const photoId = ch.id || k.photoId || null;
+      const grams = inBalls ? Math.round(n(v.balls) * perBall * 10) / 10 : Math.round(n(v.grams) * 10) / 10;
+      await db.put('yarnStock', {
+        ...k, id: k.id || uid(), yarnId: yarn.id, colourName: v.colourName, colourCode: v.colourCode,
+        color: v.color && v.color !== NO_COLOR ? v.color : '', lot: v.lot, shop: v.shop, grams, photoId, notes: v.notes, updatedAt: Date.now(),
+      }, ch);
+    },
+  });
   if (!v) return false;
   if (v === 'delete') { if (k.photoId) await deletePhotos([k.photoId]); await db.del('yarnStock', k.id); return true; }
-  const ch = photoChange(hasFile(v.photo) ? await downscale(v.photo) : null, hasFile(v.photo) ? [k.photoId] : []);
-  const photoId = ch.id || k.photoId || null;
-  const grams = perBall ? Math.round(n(v.balls) * perBall * 10) / 10 : n(v.grams);
-  await db.put('yarnStock', {
-    ...k, id: k.id || uid(), yarnId: yarn.id, colourName: v.colourName, colourCode: v.colourCode,
-    color: v.color && v.color !== NO_COLOR ? v.color : '', lot: v.lot, shop: v.shop, grams, photoId, notes: v.notes, updatedAt: Date.now(),
-  }, ch);
   return true;
 }
 
@@ -188,7 +202,7 @@ async function renderShelf(root) {
 
   mount(root,
     libraryHeader('yarn', h('button', { class: 'primary', onclick: newYarnSheet }, '+ Nytt garn')),
-    yarns.length ? h('input', { type: 'search', placeholder: 'Søk garn, farge, fargenummer …', oninput: (e) => { filter = fold(e.target.value.trim()); draw(); } }) : null,
+    yarns.length ? h('input', { type: 'search', placeholder: 'Søk garn, farge, fargenummer …', 'aria-label': 'Søk i garnhylla', oninput: (e) => { filter = fold(e.target.value.trim()); draw(); } }) : null,
     list,
     band('wave'));
   draw();
@@ -212,7 +226,7 @@ async function renderYarn(root, id) {
     for (const k of ks) { if (k.photoId) await deletePhotos([k.photoId]); await db.del('yarnStock', k.id); }
   };
   const step = async (k, d) => {
-    const g = Math.max(0, (k.grams || 0) + d * (yarn.ballGrams || 50));
+    const g = Math.max(0, (k.grams || 0) + d * yarn.ballGrams);
     if (g === 0 && await confirmDialog(`${[k.colourName, k.colourCode].filter(Boolean).join(' ') || 'Fargen'} er brukt opp. Fjerne han frå garnhylla?\n\nFerdige prosjekt beheld opplysningane om garnet.`, { ok: 'Fjern', cancel: 'Behald som tom' })) await removeStock([k]);
     else await db.put('yarnStock', { ...k, grams: g, updatedAt: Date.now() });
     rerender();
@@ -224,9 +238,10 @@ async function renderYarn(root, id) {
       h('span', { class: 'supply-main' },
         h('strong', {}, [k.colourName || 'Utan namn', k.colourCode && `(${k.colourCode})`].filter(Boolean).join(' ')),
         h('span', { class: 'muted small' }, [amountText(yarn, k.grams), k.lot && `parti ${k.lot}`].filter(Boolean).join(' · ')))),
-    h('span', { class: 'stepper' },
+    // − and + move one ball, so they are only there when the weight of a ball is known.
+    yarn.ballGrams ? h('span', { class: 'stepper' },
       h('button', { 'aria-label': 'Eitt nøste mindre', disabled: !k.grams, onclick: () => step(k, -1) }, '−'),
-      h('button', { 'aria-label': 'Eitt nøste meir', onclick: () => step(k, 1) }, '+')));
+      h('button', { 'aria-label': 'Eitt nøste meir', onclick: () => step(k, 1) }, '+')) : null);
 
   mount(root,
     h('a', { class: 'back', href: '#/garn' }, '‹ Garnhylla'),
@@ -241,7 +256,8 @@ async function renderYarn(root, id) {
         h('button', { class: 'link', onclick: async () => { if (await editStock(yarn)) rerender(); } }, '+ Farge')),
       stock.length ? stock.map(row) : h('p', { class: 'muted small' }, 'Ingen fargar enno. Trykk «+ Farge».'),
       stock.length > 1 ? h('p', { class: 'small muted' }, `I alt: ${amountText(yarn, total)}`) : null,
-      stock.length ? h('p', { class: 'small muted' }, `− og + endrar med eitt nøste (${fmt(yarn.ballGrams || 50)} g).`) : null,
+      stock.length ? h('p', { class: 'small muted' }, yarn.ballGrams ? `− og + endrar med eitt nøste (${fmt(yarn.ballGrams)} g). Trykk på fargen for å skrive inn gram.`
+        : 'Trykk på ein farge for å endre mengda. Skriv inn gram per nøste under «Rediger», så kan du bruke − og +.') : null,
       empty.length ? h('button', { class: 'link small', onclick: async () => { if (await confirmDialog(`Fjerne ${empty.length} tomme ${empty.length === 1 ? 'farge' : 'fargar'}?`, { ok: 'Fjern', cancel: 'Behald', danger: true })) { await removeStock(empty); rerender(); } } }, `Fjern tomme fargar (${empty.length})`) : null));
 }
 
@@ -280,14 +296,19 @@ async function editNeedle(x) {
     { name: 'count', label: x.kind === 'dpn' ? 'Kor mange sett' : 'Kor mange', inputmode: 'numeric', value: x.count ?? 1 },
     { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: x.notes },
   ].filter(Boolean);
-  const v = await formDialog({ title: x.id ? 'Rediger' : NEEDLE_KINDS[x.kind], fields, onDelete: !!x.id });
+  const v = await formDialog({
+    title: x.id ? 'Rediger' : NEEDLE_KINDS[x.kind], fields, onDelete: !!x.id,
+    onSave: async (v) => {
+      if (v._action !== 'save') return;
+      const rec = { ...x, ...v, id: x.id || uid(), updatedAt: Date.now() };
+      delete rec._action;
+      if (isSet) { rec.tipsMm = numList(v.tipsMm); rec.cablesCm = numList(v.cablesCm); }
+      else { rec.mm = n(v.mm) || undefined; rec.cm = n(v.cm) || undefined; rec.count = Math.max(0, Math.round(n(v.count))); }
+      await db.put('needles', rec);
+    },
+  });
   if (!v) return false;
   if (v === 'delete') { await db.del('needles', x.id); return true; }
-  const rec = { ...x, ...v, id: x.id || uid(), updatedAt: Date.now() };
-  delete rec._action;
-  if (isSet) { rec.tipsMm = numList(v.tipsMm); rec.cablesCm = numList(v.cablesCm); }
-  else { rec.mm = n(v.mm) || undefined; rec.cm = n(v.cm) || undefined; rec.count = Math.max(0, Math.round(n(v.count))); }
-  await db.put('needles', rec);
   return true;
 }
 
@@ -378,12 +399,15 @@ async function editKnitSupply(s) {
       { name: 'location', label: 'Oppbevaring', value: s.location, placeholder: 't.d. strikkeveska' },
       { name: 'notes', label: 'Notat', type: 'textarea', rows: 2, value: s.notes },
     ],
+    onSave: async (v) => {
+      if (v._action !== 'save') return;
+      const rec = { ...s, ...v, id: s.id || uid(), updatedAt: Date.now() };
+      delete rec._action;
+      await db.put('supplies', rec);
+    },
   });
   if (!v) return false;
   if (v === 'delete') { await db.del('supplies', s.id); return true; }
-  const rec = { ...s, ...v, id: s.id || uid(), updatedAt: Date.now() };
-  delete rec._action;
-  await db.put('supplies', rec);
   return true;
 }
 

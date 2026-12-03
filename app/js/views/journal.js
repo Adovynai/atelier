@@ -1,4 +1,4 @@
-import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold, alertDialog, errText } from '../ui.js';
+import { h, mount, formDialog, downscale, hasFile, today, fmtDate, pageHeader, consumeNew, shareOrDownload, toast, fold, alertDialog, errText, labelDialog } from '../ui.js';
 import { db, uid, getAtelier } from '../db.js';
 import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 
@@ -102,6 +102,7 @@ function monthIndex(months) {
         h('h3', {}, y.y), h('div', { class: 'month-btns' }, y.ms)))),
       h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: () => done(null) }, 'Lukk'))));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+    labelDialog(dlg);
     document.body.append(dlg);
     dlg.showModal();
   });
@@ -163,7 +164,7 @@ export async function render(root, arg) {
         g.items)));
     jump.hidden = shown.length < 2;
   }
-  const search = h('input', { type: 'search', placeholder: 'Søk i dagboka …', oninput: (e) => { q = e.target.value; draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Søk i dagboka …', 'aria-label': 'Søk i dagboka', oninput: (e) => { q = e.target.value; draw(); } });
   const jump = h('button', { type: 'button', class: 'month-jump', 'aria-label': 'Gå til månad', onclick: async () => {
     const k = await monthIndex(shown);
     if (k === null) return;

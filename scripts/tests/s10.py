@@ -86,20 +86,20 @@ async def main():
             if d.type == 'confirm' and answers: (await d.accept()) if answers.pop(0) else (await d.dismiss())
             else: await d.accept()
         pg.on('dialog', lambda d: asyncio.ensure_future(on_dialog(d))); pg.on('pageerror', lambda e: errors.append(str(e)))
-        await pg.goto(U + '#/settings'); await pg.wait_for_selector('text=Eksporter tryggleikskopi')
+        await pg.goto(U + '#/settings'); await pg.wait_for_selector('text=Lagre tryggleikskopi')
         await pg.evaluate(SEED, LONG)
         before = await pg.evaluate(DUMP)
 
         # Export: not marked saved until she says yes
         await pg.reload(); await pg.wait_for_selector('text=Ta med mønster-PDF-ane'); await pg.check('text=Ta med mønster-PDF-ane')
         answers[:] = [False]
-        async with pg.expect_download() as d: await pg.click('text=Eksporter tryggleikskopi')
+        async with pg.expect_download() as d: await pg.click('text=Lagre tryggleikskopi')
         await (await d.value).save_as('/tmp/hd/rt.zip'); await pg.wait_for_timeout(600)
         print('saved-question:', [m for m in msgs if 'lagra fila' in m][:1])
         last = await pg.evaluate("(async()=>{const {getSettings}=await import('./js/store.js');return (await getSettings()).lastExport})()")
         print('lastExport after «nei»:', last)
         answers[:] = [True]
-        async with pg.expect_download() as d: await pg.click('text=Eksporter tryggleikskopi')
+        async with pg.expect_download() as d: await pg.click('text=Lagre tryggleikskopi')
         await (await d.value).save_as('/tmp/hd/rt.zip'); await pg.wait_for_timeout(600)
         last = await pg.evaluate("(async()=>{const {getSettings}=await import('./js/store.js');return (await getSettings()).lastExport})()")
         print('lastExport after «ja» set:', bool(last))
@@ -152,7 +152,7 @@ async def main():
 
         # Copy made without PDFs: the PDF already on the phone stays
         async with pg.expect_download() as d:
-            await pg.goto(U + '#/settings'); await pg.wait_for_selector('text=Ta med mønster-PDF-ane'); await pg.uncheck('text=Ta med mønster-PDF-ane'); await pg.click('text=Eksporter tryggleikskopi')
+            await pg.goto(U + '#/settings'); await pg.wait_for_selector('text=Ta med mønster-PDF-ane'); await pg.uncheck('text=Ta med mønster-PDF-ane'); await pg.click('text=Lagre tryggleikskopi')
         await (await d.value).save_as('/tmp/hd/nopdf.zip'); await pg.wait_for_timeout(500)
         msgs.clear()
         await pg.set_input_files('input[type=file]', '/tmp/hd/nopdf.zip'); await pg.wait_for_selector('.choose-option'); await pg.click('.choose-option:has-text("utan kopi")'); await pg.wait_for_timeout(1500)

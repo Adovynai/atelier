@@ -28,19 +28,38 @@ export function fmtDate(iso) {
  * Modal form as a bottom sheet. Resolves to an object of field values,
  * 'delete' if the delete button was used, or null if cancelled.
  * Field types: text (default), textarea, select, color, date, number, file.
+ * Also: choice (one-tap buttons, f.options), hint (small line under a field), more: true (the field
+ * goes under «Fleire opplysningar (valfritt)», shown open when one of those already has a value,
+ * unless moreOpen says otherwise).
  * onSave(values): optional async save. The sheet then stays open, with everything she
  * typed, until the save has succeeded; on failure it says so and she can try again.
+ * An error made with formError('…') is shown as written (for checks such as a missing number).
  */
-export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel = 'Avbryt', onDelete = false, extraSubmit = [], intro = null, onSave = null }) {
+let formSeq = 0;
+export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel = 'Avbryt', onDelete = false, extraSubmit = [], intro = null, onSave = null, moreOpen = null }) {
   return new Promise((resolve) => {
-    const form = h('form', { class: 'form' }, h('h2', {}, title), intro ? h('p', { class: 'muted small' }, intro) : null);
+    const titleId = `form-title-${++formSeq}`;
+    const form = h('form', { class: 'form' }, h('h2', { id: titleId }, title), intro ? h('p', { class: 'muted small' }, intro) : null);
     let action = 'save';
     const pickers = {};
+    const hasValue = (f) => f.type !== 'file' && f.type !== 'checkbox' && f.type !== 'color' && f.value != null && String(f.value).trim() !== '';
+    const moreFields = fields.filter((f) => f.more);
+    const more = moreFields.length ? h('details', { class: 'more-fields', open: (moreOpen ?? moreFields.some(hasValue)) || undefined },
+      h('summary', {}, 'Fleire opplysningar (valfritt)')) : null;
+    // Fields marked «more» collect in the fold, which goes after all the others.
+    const place = (f, ...els) => { const list = els.filter(Boolean); if (f.more) more.append(...list); else form.append(...list); };
     for (const f of fields) {
       let input;
+      const hint = f.hint ? h('p', { class: 'muted small field-hint' }, f.hint) : null;
       if (f.type === 'file' && f.accept === 'image/*') {
         pickers[f.name] = photoPicker(f.name);
-        form.append(h('div', { class: 'photo-field' }, h('span', { class: 'field-label' }, f.label), pickers[f.name].el));
+        place(f, h('div', { class: 'photo-field' }, h('span', { class: 'field-label' }, f.label), pickers[f.name].el), hint);
+        continue;
+      }
+      if (f.type === 'choice') {
+        place(f, h('fieldset', { class: 'choice-field' }, h('legend', {}, f.label),
+          h('div', { class: 'choice-btns' }, Object.entries(f.options).map(([k, label]) => h('label', { class: 'choice' },
+            h('input', { type: 'radio', name: f.name, value: k, checked: k === f.value }), h('span', {}, label))))), hint);
         continue;
       }
       if (f.type === 'textarea') {
@@ -50,7 +69,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
           Object.entries(f.options).map(([k, label]) => h('option', { value: k, selected: k === f.value }, label)));
       } else if (f.type === 'checkbox') {
         input = h('input', { name: f.name, type: 'checkbox', checked: !!f.value });
-        form.append(h('label', { class: 'check-field' }, input, h('span', {}, f.label)));
+        place(f, h('label', { class: 'check-field' }, input, h('span', {}, f.label)), hint);
         continue;
       } else {
         input = h('input', {
@@ -58,7 +77,7 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
           min: f.min, max: f.max, step: f.step, inputmode: f.inputmode, value: f.type === 'file' ? null : (f.value ?? ''),
         });
       }
-      form.append(h('label', {}, h('span', {}, f.label), input));
+      place(f, h('label', {}, h('span', {}, f.label), input), hint);
       // Colour fields can offer ready-made swatches; tapping one also fills an empty name field.
       if (f.type === 'color' && f.presets) {
         const el = input;
@@ -71,11 +90,12 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
             row.querySelectorAll('.preset').forEach((b) => b.classList.toggle('on', b === e.currentTarget));
           },
         })));
-        form.append(row, h('p', { class: 'muted small presets-hint' }, 'Trykk ein farge, eller bruk fargeveljaren for ein annan.'));
+        place(f, row, h('p', { class: 'muted small presets-hint' }, 'Trykk ein farge, eller bruk fargeveljaren for ein annan.'));
       }
     }
 
-    const dlg = h('dialog', { class: 'sheet' }, form);
+    if (more) form.append(more);
+    const dlg = h('dialog', { class: 'sheet', 'aria-labelledby': titleId }, form);
     let settled = false;
     const done = (v) => {
       if (settled) return;
@@ -118,9 +138,9 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
         await onSave(out);
         done(out);
       } catch (err) {
-        console.error(err);
+        if (!err?.formMessage) console.error(err);
         const full = /quota/i.test(`${err?.name} ${err?.message}`);
-        errorLine.textContent = full ? 'Ikkje lagra: telefonen er full. Frigjer litt plass og prøv att – teksten din står her framleis.'
+        errorLine.textContent = err?.formMessage ? err.formMessage : full ? 'Ikkje lagra: telefonen er full. Frigjer litt plass og prøv att – teksten din står her framleis.'
           : `Ikkje lagra (${err?.message || err}). Prøv att – teksten din står her framleis.`;
       } finally {
         busy = false;
@@ -134,6 +154,9 @@ export function formDialog({ title, fields, submitLabel = 'Lagre', cancelLabel =
     dlg.showModal();
   });
 }
+
+/** A check that failed inside onSave: the form stays open and shows this text as it is. */
+export function formError(message) { const e = new Error(message); e.formMessage = message; return e; }
 
 /** Phones and tablets get a camera button; on a Mac or PC «Ta bilete» would only open the file picker. */
 const hasCamera = () => window.matchMedia?.('(pointer: coarse)').matches;
@@ -284,6 +307,14 @@ export function showSaveError(err) {
     : 'Det siste vart ikkje lagra.\n\nPrøv att. Skjer det igjen, lukk appen heilt og opne han på nytt. Det som alt er lagra, er trygt.', { title: 'Ikkje lagra' });
 }
 
+/** Screen readers announce a sheet by its heading, or by the start of its message when it has none. */
+let dlgSeq = 0;
+export function labelDialog(dlg, fallback = '') {
+  const head = dlg.querySelector('h2');
+  if (head) { head.id ||= `dlg-title-${++dlgSeq}`; dlg.setAttribute('aria-labelledby', head.id); }
+  else if (fallback) dlg.setAttribute('aria-label', String(fallback).split('\n')[0].slice(0, 120));
+}
+
 export function confirmDialog(message, { title = '', ok = 'OK', cancel = 'Avbryt', danger = false } = {}) {
   if (navigator.webdriver && !window.__inAppDialogs) return Promise.resolve(window.confirm(message));
   return new Promise((resolve) => {
@@ -295,6 +326,7 @@ export function confirmDialog(message, { title = '', ok = 'OK', cancel = 'Avbryt
         h('span', { class: 'spacer' }),
         h('button', { type: 'button', onclick: () => done(false) }, cancel),
         h('button', { type: 'button', class: danger ? 'danger-solid' : 'primary', onclick: () => done(true) }, ok))));
+    labelDialog(dlg, message);
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
     document.body.append(dlg);
     dlg.showModal();
@@ -310,6 +342,7 @@ export function alertDialog(message, { title = '', ok = 'OK' } = {}) {
       title ? h('h2', {}, title) : null,
       String(message).split('\n\n').map((para) => h('p', { class: 'pre' }, para)),
       h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', class: 'primary', onclick: done }, ok))));
+    labelDialog(dlg, message);
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(); });
     document.body.append(dlg);
     dlg.showModal();
@@ -327,6 +360,7 @@ export function chooseDialog({ title, options, cancelLabel = 'Avbryt' }) {
       h('div', { class: 'choose-list' }, options.map((o) => h('button', { type: 'button', class: 'choose-option', onclick: () => done(o.value) },
         h('strong', {}, o.label), o.hint ? h('span', { class: 'muted small' }, o.hint) : null))),
       h('div', { class: 'actions' }, h('span', { class: 'spacer' }), h('button', { type: 'button', onclick: () => done(null) }, cancelLabel))));
+    labelDialog(dlg);
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
     document.body.append(dlg);
     dlg.showModal();

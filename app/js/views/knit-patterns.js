@@ -23,9 +23,9 @@ import { importSheet, parsePatterns, savePatterns, sizeMismatches, PATTERN_PROMP
 export function newPatternSheet(onDone) {
   importSheet({
     title: 'Nytt mønster',
-    fileHint: 'Mønster gjort om til JSON (.json)',
-    pasteHint: 'Lim inn heile svaret – appen finn JSON-en sjølv.',
-    manualLabel: 'Skriv inn sjølv', manualHint: 'Storleikar, garn, pinnar og delar',
+    fileHint: 'Fil frå ChatGPT eller Claude (.json)',
+    pasteHint: 'Lim inn heile svaret frå ChatGPT eller Claude.',
+    manualLabel: 'Skriv inn mønsteret sjølv', manualHint: 'Storleikar, garn, pinnar og delar',
     onManual: () => go('#/recipes/ny'),
     prompt: PATTERN_PROMPT,
     promptHint: 'Opne ChatGPT eller Claude, last opp mønster-PDF-en (eller bilete av sidene), lim inn instruksjonen og send. Lagre svaret som fil, eller kopier det og vel «Lim inn tekst». Legg ved PDF-en på mønstersida etterpå.',
@@ -82,7 +82,7 @@ async function renderList(root, initialQuery = '') {
       : h('p', { class: 'empty' }, patterns.length ? 'Ingen treff.' : 'Ingen mønster enno. Trykk «+ Nytt mønster» → «Hent frå fil» for å legge inn eit mønster du har fått laga om til JSON, eller «Skriv inn sjølv».'));
   }
 
-  const search = h('input', { type: 'search', placeholder: 'Søk i mønster, garn og notat …', value: initialQuery, oninput: (e) => { q = fold(e.target.value.trim()); draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Søk i mønster, garn og notat …', 'aria-label': 'Søk i mønstra', value: initialQuery, oninput: (e) => { q = fold(e.target.value.trim()); draw(); } });
   mount(root,
     pageHeader('Mønster', h('button', { class: 'primary', onclick: () => newPatternSheet(() => renderList(root)) }, '+ Nytt mønster')),
     patterns.length ? search : null,

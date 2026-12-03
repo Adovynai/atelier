@@ -75,17 +75,22 @@ async function editSupply(s) {
     if (!category) return false;
     s = { category, level: category === 'tool' ? undefined : 'full' };
   }
-  const v = await formDialog({ title: s.id ? 'Rediger' : CATEGORIES[s.category], fields: fieldsFor(s), onDelete: !!s.id });
+  let merged = null;
+  const v = await formDialog({
+    title: s.id ? 'Rediger' : CATEGORIES[s.category], fields: fieldsFor(s), onDelete: !!s.id,
+    // Saved before the sheet closes, so nothing typed is lost if the save fails.
+    onSave: async (v) => {
+      merged = { ...s, ...v, id: s.id || uid(), updatedAt: Date.now() };
+      delete merged._action;
+      if (v.category !== s.category) { if (v.category === 'tool') delete merged.have; else if (!merged.level) merged.level = 'full'; }
+      merged = cleanForType(merged);
+      await db.put('supplies', merged);
+    },
+  });
   if (!v) return false;
   if (v === 'delete') { await db.del('supplies', s.id); return true; }
-  const merged = { ...s, ...v, id: s.id || uid(), updatedAt: Date.now() };
-  if (v.category !== s.category) {
-    // Type changed: reopen with the new type's fields, starting from what was entered.
-    if (v.category === 'tool') delete merged.have; else if (!merged.level) merged.level = 'full';
-    await db.put('supplies', cleanForType(merged));
-    return editSupply(cleanForType(merged));
-  }
-  await db.put('supplies', cleanForType(merged));
+  // Type changed: reopen with the new type's fields, starting from what was entered.
+  if (v.category !== s.category) return editSupply(merged);
   return true;
 }
 
@@ -167,7 +172,7 @@ export async function renderSupplies(root, openNew = false) {
 
   mount(root,
     libraryHeader('supplies', h('button', { class: 'primary', onclick: () => edit() }, '+ Ny')),
-    items.length ? h('input', { type: 'search', placeholder: 'Søk type, tjukkleik, farge …', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }) : null,
+    items.length ? h('input', { type: 'search', placeholder: 'Søk type, tjukkleik, farge …', 'aria-label': 'Søk i utstyret', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } }) : null,
     low.length
       ? h('a', { class: 'notice', href: '#/beads/handleliste' }, `Snart tomt: ${low.map((s) => [s.name, s.spec].filter(Boolean).join(' ')).join(', ')} – sjå handlelista`)
       : null,

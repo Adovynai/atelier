@@ -38,7 +38,7 @@ async def main():
         await pg.fill('dialog textarea[name=text]', YARN1); await pg.click('dialog button.primary'); await pg.wait_for_timeout(500)
         print('wrong kind:', msgs[:1])
         # manual still works
-        await pg.click('text=+ Nytt mønster'); await pg.click('dialog .choose-option:has-text("Skriv inn sjølv")'); await pg.wait_for_selector('.editor'); print('manual editor ok')
+        await pg.click('text=+ Nytt mønster'); await pg.click('dialog .choose-option:has-text("Skriv inn")'); await pg.wait_for_selector('.editor'); print('manual editor ok')
         await b.close()
     print('errors', errors)
 asyncio.run(main())

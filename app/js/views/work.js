@@ -1,4 +1,4 @@
-import { h, mount, richText, formDialog, swatchStyle, toast, askNumber, shareLink, safeUrl } from '../ui.js';
+import { h, mount, richText, formDialog, swatchStyle, toast, askNumber, shareLink, safeUrl, showSaveError } from '../ui.js';
 import { db } from '../db.js';
 import { snapshotFor, ensureSnapshot, progressOf, totalOf, beadFor, convertFact, calibration, materialsOf } from '../model.js';
 import { projectFromRecipe, finishProject } from './plan.js';
@@ -7,19 +7,13 @@ import { textSizeButton } from './recipes.js';
 import { isTechnique } from '../techniques.js';
 import { attachmentFor, openPdf, firstPage } from '../attachments.js';
 import { editEntry } from './journal.js';
+import { wakeButton } from '../wake.js';
 
 // Counters when working straight from a recipe (no project): kept while the app is open.
 const sessionCounts = new Map(); // recipeId -> { counts, index }
 
-// ---------- Screen wake lock (optional) ----------
-let wakeWanted = false, wakeLock = null;
-async function acquireWake() {
-  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener?.('release', () => { wakeLock = null; }); } catch { wakeLock = null; }
-}
-document.addEventListener('visibilitychange', () => { if (wakeWanted && document.visibilityState === 'visible' && !wakeLock) acquireWake(); });
-addEventListener('hashchange', () => {
-  if (!location.hash.startsWith('#/arbeid')) { wakeWanted = false; wakeLock?.release?.(); wakeLock = null; document.body.classList.remove('working'); }
-});
+// Work mode's look goes when she leaves it (the screen lock is handled in wake.js).
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/arbeid')) document.body.classList.remove('working'); });
 
 /** #/arbeid/<projectId> or #/arbeid/r-<recipeId> */
 export async function render(root, arg) {
@@ -64,13 +58,24 @@ export async function render(root, arg) {
 
   function backHref() { return project ? `#/plan/${project.id}` : `#/recipes/${recipe?.id}`; }
 
-  async function persist() {
-    if (project) {
-      project.counts = counts; project.workIndex = index; project.workComp = comps[index]?.id; project.updatedAt = Date.now();
-      await db.put('projects', project);
-    } else {
-      sessionCounts.set(recipe.id, { counts, index });
-    }
+  // Saves go one after another in a queue, so the number on screen can change at once and fast
+  // taps are still saved in order. A failed save says so next to the counter, with «Prøv att».
+  const saveState = h('p', { class: 'save-state small', role: 'alert' });
+  let queue = Promise.resolve(true);
+  function persist() {
+    if (!project) { sessionCounts.set(recipe.id, { counts, index }); return Promise.resolve(true); }
+    queue = queue.then(() => {
+      project.counts = { ...counts }; project.workIndex = index; project.workComp = comps[index]?.id; project.updatedAt = Date.now();
+      return db.put('projects', project);
+    }).then(
+      () => { if (saveState.textContent) mount(saveState); return true; },
+      (err) => {
+        console.error(err);
+        mount(saveState, 'Siste endring er ikkje lagra. ', h('button', { class: 'link small', onclick: () => persist() }, 'Prøv att'));
+        showSaveError(err);
+        return false;
+      });
+    return queue;
   }
 
   // Set a counter; «Angre» restores the previous value (always a valid number for that part).
@@ -79,13 +84,14 @@ export async function render(root, arg) {
     const prev = counts[c.id] || 0;
     const next = Math.max(0, Math.min(total, value));
     if (next === prev) return;
-    const wasDone = project ? progressOf(project).allDone : false;
+    const wasDone = project ? progressOf({ ...project, counts }).allDone : false;
     counts[c.id] = next;
-    await persist();
+    draw(); // the number changes at once; the save follows in the queue
+    if (!(await persist())) return;
     if (project && project.status === 'active' && !wasDone && progressOf(project).allDone) {
       if (await finishProject(project)) return;
+      draw();
     }
-    draw();
     if (undoable) toast(`${c.name}: ${next}/${total}`, 'Angre', () => { if (location.hash === here) setCount(c, prev, false); }, 4500);
   }
   // «Angre» only where a slip matters: a typed number, or a tap that completes the part.
@@ -118,22 +124,16 @@ export async function render(root, arg) {
       intro: 'Blir vist her og på oppskrifta neste gong du lagar den. Endrar ikkje sjølve oppskrifta.',
       fields: [{ name: 'text', label: 'Notat', type: 'textarea', rows: 4, value: cur?.text, placeholder: 't.d. To rader ekstra gav rundare kronblad' }],
       onDelete: !!cur,
+      onSave: async (v) => {
+        if (!v.text) return; // an emptied note is removed below
+        const rec = { id: nid, recipeId, componentId: c.id, text: v.text, updatedAt: Date.now() };
+        await db.put('notes', rec);
+        if (cur) Object.assign(cur, rec); else notes.push(rec);
+      },
     });
     if (!v) return;
-    if (v === 'delete' || !v.text) { await db.del('notes', nid); notes.splice(notes.indexOf(cur), 1); }
-    else {
-      const rec = { id: nid, recipeId, componentId: c.id, text: v.text, updatedAt: Date.now() };
-      await db.put('notes', rec);
-      if (cur) Object.assign(cur, rec); else notes.push(rec);
-    }
+    if ((v === 'delete' || !v.text) && cur) { await db.del('notes', nid); notes.splice(notes.indexOf(cur), 1); }
     draw();
-  }
-
-  async function toggleWake(btn) {
-    wakeWanted = !wakeWanted;
-    if (wakeWanted) await acquireWake(); else { await wakeLock?.release?.(); wakeLock = null; }
-    btn.textContent = wakeWanted ? (wakeLock ? 'Skjermen blir halden på' : 'Skjermen kan ikkje haldast på her') : 'Hald skjermen på';
-    btn.setAttribute('aria-pressed', String(wakeWanted && !!wakeLock));
   }
 
   function draw() {
@@ -149,18 +149,15 @@ export async function render(root, arg) {
     });
     const compNotes = notes.filter((n) => n.componentId === c.id);
     const allComplete = comps.every((x) => (counts[x.id] || 0) >= totalOf(x, qty));
-    const wakeBtn = h('button', { class: 'link small', 'aria-pressed': String(wakeWanted && !!wakeLock), onclick: (e) => toggleWake(e.currentTarget) },
-      wakeWanted ? (wakeLock ? 'Skjermen blir halden på' : 'Skjermen kan ikkje haldast på her') : 'Hald skjermen på');
-
     mount(root,
       h('div', { class: 'work-top' },
         h('a', { class: 'back', href: backHref(), title: project?.name || recipe?.name || '' }, project ? '‹ Prosjektet' : '‹ Oppskrifta'),
-        h('span', {}, 'wakeLock' in navigator ? wakeBtn : null, textSizeButton(settings.textSize))),
+        h('span', {}, wakeButton(), textSizeButton(settings.textSize))),
       // While her hands are busy: the video on the Mac's big screen, the counters here.
       safeUrl(recipe?.video) ? h('p', { class: 'work-video small' },
         h('a', { href: safeUrl(recipe.video), target: '_blank', rel: 'noopener noreferrer' }, '▶ Video'), ' · ',
         h('button', { class: 'link small', onclick: () => shareLink(safeUrl(recipe.video), `${recipe.name} – video`) }, 'Send til Mac-en')) : null,
-      !project ? h('p', { class: 'notice small' }, 'Du jobbar rett frå oppskrifta – teljarane blir lagra berre mens appen er open. ',
+      !project ? h('p', { class: 'notice small' }, 'Du tel utan prosjekt. Lukkar du appen, kan teljinga bli borte. ',
         h('button', {
           class: 'link', onclick: async () => {
             const pid = await projectFromRecipe(recipe);
@@ -181,9 +178,10 @@ export async function render(root, arg) {
       h('section', { class: `work-card ${complete ? 'complete' : ''}` },
         h('h1', {}, c.name),
         h('div', { class: 'big-counter' },
-          h('button', { class: 'step big', 'aria-label': `Én mindre ${c.name}`, onclick: () => bump(c, -1), disabled: done <= 0 }, '−'),
+          h('button', { class: 'step big', 'aria-label': `Éin mindre ${c.name}`, onclick: () => bump(c, -1), disabled: done <= 0 }, '−'),
           h('button', { class: 'count-display', 'aria-live': 'polite', 'aria-label': `${done} av ${total} – trykk for å skrive inn`, onclick: () => typeCount(c) }, h('span', { class: 'n' }, done), h('span', { class: 'of' }, `av ${total}`)),
-          h('button', { class: 'step big', 'aria-label': `Én til ${c.name}`, onclick: () => bump(c, 1), disabled: complete }, '+')),
+          h('button', { class: 'step big', 'aria-label': `Éin til ${c.name}`, onclick: () => bump(c, 1), disabled: complete }, '+')),
+        saveState,
         complete ? h('p', { class: 'done-msg' }, index < comps.length - 1 ? 'Ferdig! Trykk › for neste del.' : 'Ferdig!') : null,
         c.recipeId ? h('a', { class: 'button', href: `#/arbeid/r-${c.recipeId}` }, `Arbeidsmodus for ${c.name}`) : null,
         c.facts?.length ? h('ul', { class: 'work-facts' }, c.facts.map((f) => {

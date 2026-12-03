@@ -23,7 +23,7 @@ const baseName = (name = '') => name.replace(/\s+×\s+\d+$/, '');
 /** Create an active project from a recipe. Resolves to the new id, or null. */
 export async function projectFromRecipe(r, extra = {}) {
   const isBouquet = !!r.parts?.length;
-  const unit = isBouquet ? 'buketter' : (r.yields || 'stk');
+  const unit = isBouquet ? 'bukettar' : (r.yields || 'stk');
   const v = await formDialog({
     title: 'Byrj å lage',
     fields: [
@@ -125,7 +125,7 @@ function pickRecipe(recipes, favIds, recentIds) {
     dlg.append(h('div', { class: 'form' },
       h('h2', {}, 'Nytt prosjekt'),
       h('p', { class: 'muted small' }, 'Vel oppskrifta du vil lage.'),
-      recipes.length > 6 ? h('input', { type: 'search', placeholder: 'Søk oppskrift …', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } }) : null,
+      recipes.length > 6 ? h('input', { type: 'search', placeholder: 'Søk oppskrift …', 'aria-label': 'Søk etter oppskrift', oninput: (e) => { q = e.target.value.trim().toLowerCase(); draw(); } }) : null,
       list,
       h('div', { class: 'actions' },
         h('button', { type: 'button', onclick: () => done('scratch') }, 'Start utan oppskrift'),
@@ -437,9 +437,9 @@ async function renderProject(root, id) {
         myUses.map((u) => h('span', { class: 'small muted use-line' }, ` ${u.n} frå samlinga`, p.status === 'active' ? h('button', { class: 'link', 'aria-label': 'Angre bruk frå samlinga', onclick: () => removeUse(u) }, '×') : null)),
         srcs.length && !c.complete ? h('button', { class: 'link small', onclick: () => useExisting(c) }, `Bruk ferdige (${srcs.reduce((a, x) => a + stats.get(x.id).available, 0)})`) : null),
       h('span', { class: 'counter' },
-        h('button', { class: 'step', 'aria-label': `Én mindre ${c.name}`, onclick: () => setCount(c, c.done - 1, false), disabled: c.done <= 0 }, '−'),
+        h('button', { class: 'step', 'aria-label': `Éin mindre ${c.name}`, onclick: () => setCount(c, c.done - 1, false), disabled: c.done <= 0 }, '−'),
         h('button', { class: 'count', 'aria-label': `${c.done} av ${c.total} – trykk for å skrive inn`, onclick: () => typeCount(c) }, `${c.done}/${c.total}`),
-        h('button', { class: 'step', 'aria-label': `Én til ${c.name}`, onclick: () => setCount(c, c.done + 1, c.done + 1 >= c.total), disabled: c.complete }, '+')));
+        h('button', { class: 'step', 'aria-label': `Éin til ${c.name}`, onclick: () => setCount(c, c.done + 1, c.done + 1 >= c.total), disabled: c.complete }, '+')));
   })) : null);
 
   // Her own extra steps (and the whole checklist for projects without a recipe).

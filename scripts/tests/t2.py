@@ -36,7 +36,7 @@ async def main():
         print('1 tube text:', await pg.locator('text=Eit fullt rør rommar').count(), await pg.locator('input[placeholder="t.d. 20"]').count())
         await pg.goto(U+'#/beads'); await pg.wait_for_selector('.tube'); await pg.locator('.tube').nth(0).click()
         for n,c,lv in [('hvit','#ffffff','full'),('grønn','#4a7d4a','half'),('gull','#d4a537','low'),('lyserosa','#e8b3bd','full')]:
-            await pg.fill('dialog input[name=name]', n); await pg.fill('dialog input[name=color]', c); await pg.select_option('dialog select[name=level]', lv)
+            await pg.fill('dialog input[name=name]', n); await pg.fill('dialog input[name=color]', c); await pg.click(f'dialog label.choice:has(input[value="{lv}"])')
             await pg.click('dialog button:has-text("Lagre og neste")'); await pg.wait_for_timeout(250)
         await pg.click('dialog button:has-text("Avbryt")')
 
@@ -152,10 +152,10 @@ async def main():
 
         # backup without and with PDFs
         await pg.goto(U+'#/settings'); await pg.wait_for_selector('text=Ta med mønster-PDF-ane')
-        async with pg.expect_download() as d1: await pg.click('text=Eksporter tryggleikskopi')
+        async with pg.expect_download() as d1: await pg.click('text=Lagre tryggleikskopi')
         z1 = await d1.value; await z1.save_as('/tmp/hd/b-nopdf.zip')
         await pg.check('text=Ta med mønster-PDF-ane'); 
-        async with pg.expect_download() as d2: await pg.click('text=Eksporter tryggleikskopi')
+        async with pg.expect_download() as d2: await pg.click('text=Lagre tryggleikskopi')
         z2 = await d2.value; await z2.save_as('/tmp/hd/b-pdf.zip')
         for zp in ['/tmp/hd/b-nopdf.zip','/tmp/hd/b-pdf.zip']:
             z = zipfile.ZipFile(zp); n = z.namelist(); m = json.loads(z.read('data.json'))

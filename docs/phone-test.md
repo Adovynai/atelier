@@ -64,3 +64,21 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 ## Also possible on the laptop (Safari engine, no phone)
 `source .venv/bin/activate && BROWSER=webkit bash scripts/tests/run.sh` – WebKit on Linux is not iOS
 Safari (no home screen, no iOS storage rules), but it catches engine differences.
+
+## C. Usability (does she get it without help?)
+
+For each: does it work, **and** could she do it without being told how? Note where she hesitates.
+
+1. Home screen → resume the knitting project in progress, without instructions.
+2. Work mode: 20 taps on + with the thumb, some fast, then correct one with −. The number on screen and the saved count agree after reopening the app.
+3. Add a reminder every 6th round. Count past round 6 without looking: is «sist omgang 6, neste omgang 12» noticed? Type «seks» as the interval once: the message explains, nothing typed is lost.
+4. Register three balls of an unknown yarn («+ Nytt garn» → «Skriv inn opplysningane sjølv» → straight on to the colour). Then set what's left to 37 g.
+5. Find tube F10 and mark it «Lite» with one hand.
+6. Long diary entry: take a photo, edit the last line with the keyboard open, save. The «Lagre» button is reachable; tapping a field does **not** zoom the page.
+7. Largest «Aa»: work mode, counters and navigation still usable.
+8. In work mode with «Hald skjermen på» on: open the camera from «Skriv i dagboka», switch app, lock the phone, come back. Counters intact; the button says «Skjermen held seg på» again (or honestly says it couldn't).
+9. Phone → Mac with a change, without help. Then a different change on the Mac → phone. The message after saving says what to do on the other device.
+10. Cancel the file picker and the share sheet once each: nothing claims it was saved.
+11. Restore a recent sync file into an empty test install (another browser profile on the Mac): which pattern PDFs are there, and is it clear which are missing?
+12. Scan the NFC tag with the home-screen app closed.
+13. VoiceOver: work mode (counter buttons are named), one form (heading read out).

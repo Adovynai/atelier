@@ -22,8 +22,8 @@ async def main():
         print('photo shown in diary:', shown)
         if not shown: errors.append('photo not shown')
         # backup round trip
-        await pg.goto(U + '#/settings'); await pg.wait_for_selector('text=Eksporter tryggleikskopi')
-        async with pg.expect_download() as d: await pg.click('text=Eksporter tryggleikskopi')
+        await pg.goto(U + '#/settings'); await pg.wait_for_selector('text=Lagre tryggleikskopi')
+        async with pg.expect_download() as d: await pg.click('text=Lagre tryggleikskopi')
         await (await d.value).save_as('/tmp/hd/noblob.zip'); await pg.wait_for_timeout(500)
         names = zipfile.ZipFile('/tmp/hd/noblob.zip').namelist()
         print('backup has photo:', [n for n in names if n.startswith('bilder/')])
