@@ -28,8 +28,11 @@ async function route() {
   const [name, arg, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
   const view = (getAtelier() === 'strikk' && knitRoutes[name]) || routes[name] || home;
   const root = document.getElementById('view');
+  let y = 0;
   try {
-    await view.render(root, arg, rest);
+    // A view may ask to come back to a scroll position (the diary after an entry); otherwise the top.
+    const r = await view.render(root, arg, rest);
+    y = typeof r?.scrollY === 'number' ? r.scrollY : 0;
   } catch (err) {
     console.error(err);
     root.replaceChildren(h('section', { class: 'card error-card' },
@@ -38,7 +41,7 @@ async function route() {
       h('p', { class: 'small muted' }, String(err?.message || err)),
       h('div', { class: 'row' }, h('a', { class: 'button primary', href: '#/' }, 'Til framsida'), h('button', { onclick: () => location.reload() }, 'Prøv att'))));
   }
-  window.scrollTo(0, 0);
+  window.scrollTo(0, y);
 }
 
 addEventListener('hashchange', route);

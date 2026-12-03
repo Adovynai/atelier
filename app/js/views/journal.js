@@ -117,6 +117,15 @@ export function mountedPhoto(e, corners = true, imgClass = '') {
       : h('div', { class: 'nophoto' }, h('span', {}, e.title || e.name || 'Utan tittel')));
 }
 
+// Where she was in the diary when she opened an entry, so «‹ Dagbok» or Back returns there.
+// Kept only for list → entry → list; any other way of reaching the diary starts at the top.
+let place = null; // { room, y, q }
+const LIST = /^#\/journal\/?$/, ENTRY = /^#\/journal\/(?!new$)[^/]+$/;
+addEventListener('hashchange', (ev) => {
+  const from = String(ev.oldURL || '').replace(/^[^#]*/, ''), to = location.hash;
+  if (!((LIST.test(from) && ENTRY.test(to)) || (ENTRY.test(from) && LIST.test(to)))) place = null;
+});
+
 export async function render(root, arg) {
   if (arg && arg !== 'new') return renderEntry(root, arg);
 
@@ -128,7 +137,7 @@ export async function render(root, arg) {
   let q = '';
   let shown = []; // [key, count] of the months currently on screen, newest first
   const list = h('div', {});
-  const plate = (e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e) },
+  const plate = (e, i) => h('a', { class: 'plate entry-plate', href: entryHref(e), onclick: () => { place = { room: getAtelier(), y: window.scrollY, q }; } },
     mountedPhoto(e),
     h('div', { class: 'label' },
       h('div', { class: 'label-head' }, h('span', {}, `${NO()} ${plateNo(i, entries.length)}`), h('span', {}, shortDate(e.date))),
@@ -179,7 +188,14 @@ export async function render(root, arg) {
   );
   draw();
 
-  if (arg === 'new') { consumeNew('journal'); create(); }
+  if (arg === 'new') { consumeNew('journal'); create(); return; }
+  // Coming back from an entry: same search, same place (photo boxes have fixed heights, so the layout is ready now).
+  const back = place?.room === getAtelier() ? place : null;
+  place = null;
+  if (back) {
+    if (back.q) { q = back.q; search.value = q; draw(); }
+    return { scrollY: back.y };
+  }
 }
 
 /** Single post: full photo on its mount, typed label, notes; editing is a separate step. */

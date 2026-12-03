@@ -78,6 +78,29 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         assert await pg.locator('dialog[open]').count() == 0
 
+        # Back from an entry: same place («‹ Dagbok» link and the Back button), same search; elsewhere → top
+        await pg.fill('input[type=search]', '')
+        await pg.evaluate("window.scrollTo(0, document.querySelector('section.month[data-month=\"2025-05\"]').offsetTop + 300)")
+        await pg.wait_for_timeout(200)
+        y0 = await pg.evaluate('scrollY')
+        await pg.evaluate("t => [...document.querySelectorAll('.entry-plate')].find(a => a.querySelector('.label-title').textContent === t).click()", 'Rose 3'); await pg.wait_for_selector('article.post')
+        await pg.click('a.back'); await pg.wait_for_selector('.month-head'); await pg.wait_for_timeout(200)
+        y1 = await pg.evaluate('scrollY'); print('place after «‹ Dagbok»:', y0, y1); assert abs(y1 - y0) < 3
+        await pg.evaluate("t => [...document.querySelectorAll('.entry-plate')].find(a => a.querySelector('.label-title').textContent === t).click()", 'Rose 3'); await pg.wait_for_selector('article.post')
+        await pg.go_back(); await pg.wait_for_selector('.month-head'); await pg.wait_for_timeout(200)
+        y2 = await pg.evaluate('scrollY'); print('place after Back:', y2); assert abs(y2 - y0) < 3
+        await pg.fill('input[type=search]', 'lilje'); await pg.evaluate('window.scrollTo(0, 1500)'); await pg.wait_for_timeout(150)
+        y0 = await pg.evaluate('scrollY')
+        await pg.evaluate("t => [...document.querySelectorAll('.entry-plate')].find(a => a.querySelector('.label-title').textContent === t).click()", 'Lilje 9'); await pg.wait_for_selector('article.post')
+        await pg.click('a.back'); await pg.wait_for_selector('.month-head'); await pg.wait_for_timeout(200)
+        print('search kept:', await pg.input_value('input[type=search]'), '| y:', y0, await pg.evaluate('scrollY'))
+        assert await pg.input_value('input[type=search]') == 'lilje' and abs(await pg.evaluate('scrollY') - y0) < 3
+        await pg.evaluate("t => [...document.querySelectorAll('.entry-plate')].find(a => a.querySelector('.label-title').textContent === t).click()", 'Lilje 4'); await pg.wait_for_selector('article.post')
+        await pg.goto(U+'#/'); await pg.wait_for_selector('.hero')
+        await pg.goto(U+'#/journal'); await pg.wait_for_selector('.month-head'); await pg.wait_for_timeout(200)
+        print('via home → top:', await pg.evaluate('scrollY'), '| search:', repr(await pg.input_value('input[type=search]')))
+        assert await pg.evaluate('scrollY') == 0 and await pg.input_value('input[type=search]') == ''
+
         # Knitting room has its own diary and headings
         await pg.goto(U+'?rom=strikk#/journal'); await pg.wait_for_selector('.empty')
         await pg.evaluate(SEED, [('2027-01-05', 'Lue'), ('2026-10-02', 'Votter')])

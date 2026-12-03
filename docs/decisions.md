@@ -271,4 +271,5 @@ Gjennomgangen er vurdert punkt for punkt; dette er det som er endra. Val tekne a
 - Plansjenumra (Pl./Nr.) er uendra. Herbariet og Strikkeboka får ikkje månadsskilje.
 - Bileta i dagboka vart alt lasta først når dei nærmar seg skjermen (`photos.js`), så det trongst ikkje noko nytt der.
 - «↑»-knapp nede til høgre tek henne tilbake til toppen. Han viser seg når ho har bladd meir enn ein skjerm ned.
+- Tilbake frå eit innlegg (med «‹ Dagbok» eller tilbake-knappen) kjem ho til same stad i dagboka, med same søk. Kjem ho til dagboka på anna vis, startar ho øvst. Visninga kan be ruteren om ein rulleposisjon (`{ scrollY }`); elles går han til toppen som før.
 - Test `s17`.
