@@ -18,6 +18,8 @@ function redraw() {
 async function acquire() {
   try {
     const l = await navigator.wakeLock.request('screen');
+    // Turned off again while the request was on its way (a quick double tap): let it go.
+    if (!wanted) { l.release?.(); lock = null; redraw(); return; }
     lock = l;
     l.addEventListener?.('release', () => { if (lock === l) lock = null; redraw(); });
   } catch { lock = null; }

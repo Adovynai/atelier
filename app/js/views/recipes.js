@@ -160,7 +160,7 @@ async function renderList(root, initialQuery = '') {
     };
     const titles = { ok: 'Ingen kjente manglar', check: 'Bør sjekkast', short: 'Manglar noko' };
     mount(list,
-      h('p', { class: 'muted small' }, 'Ut frå det som er registrert i biblioteket, for én stk. «Ikkje registrert» betyr ikkje at du ikkje har det.'),
+      h('p', { class: 'muted small' }, 'Ut frå det som er registrert i biblioteket, for eitt stk. «Ikkje registrert» betyr ikkje at du ikkje har det.'),
       ['ok', 'check', 'short'].map((k) => (groups[k].length ? h('section', { class: `recipe-group ready-group ${k}` },
         h('h2', {}, `${titles[k]} (${groups[k].length})`), groups[k].map((x) => card(x.r, why(x)))) : null)));
   }
@@ -244,7 +244,7 @@ async function renderRecipe(root, id) {
       const { short, check } = readinessLists(rd);
       readyLine = h('p', { class: `ready-line ${READY[rd.state][1]}` }, h('strong', {}, READY[rd.state][0]),
         short.length ? ` – manglar ${short.map((x) => x.label).join(', ')}` : check.length ? ` – sjekk ${check.slice(0, 3).map((x) => x.label).join(', ')}${check.length > 3 ? ' …' : ''}` : '',
-        h('span', { class: 'muted' }, ' (for én stk)'));
+        h('span', { class: 'muted' }, ' (for eitt stk.)'));
     }
   }
 

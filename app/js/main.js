@@ -136,6 +136,8 @@ function startUpdates() {
       if (document.querySelector('dialog[open]')) return false;
       const name = location.hash.replace(/^#\/?/, '').split('/')[0];
       if (name === 'arbeid') return false;
+      // The recipe and pattern editors are full pages, not sheets: never reload under them.
+      if (/^#\/recipes\/(ny|ny-teknikk|new|[^/]+\/rediger)$/.test(location.hash)) return false;
       return cameBack || name === '' || name === 'home';
     };
     // A waiting worker that was asleep does not always get the first message: repeat a few

@@ -104,7 +104,7 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
         h('p', { class: 'readiness-title' }, label),
         short.length ? h('p', { class: 'small' }, 'Manglar: ', short.map((x) => x.label).join(', ')) : null,
         check.length ? h('p', { class: 'small' }, 'Bør sjekkast: ', check.map((x) => x.label + (x.hint ? ` (brukt ${x.hint.name}${x.hint.location ? ' ' + x.hint.location : ''} før)` : '')).join(', ')) : null,
-        h('p', { class: 'small muted' }, 'For én stk. Berre eit råd – du kan byrje likevel.'));
+        h('p', { class: 'small muted' }, 'For eitt stk. Berre eit råd – du kan byrje likevel.'));
     }
   }
 
@@ -122,7 +122,7 @@ export async function renderInspiration(root, id, { startProject, newScratch }) 
       h('p', { class: 'eyebrow' }, `Til inspirasjon · ${fmtDate(today(new Date(i.createdAt || Date.now())))}`),
       h('h1', {}, i.title || 'Utan tittel'),
       i.note ? h('p', { class: 'pre' }, i.note) : null,
-      url ? h('a', { class: 'button', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›') : null,
+      url ? h('a', { class: 'button', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenka ›') : null,
       recipe ? h('a', { class: 'card recipe-row', href: `#/recipes/${recipe.id}` },
         recipe.photoId ? photoImg(recipe.photoId) : h('div', { class: 'nophoto thumb-sm' }),
         h('span', {}, h('strong', {}, recipe.name), h('span', { class: 'muted small' }, getAtelier() === 'strikk' ? 'Mønster ›' : 'Oppskrift ›'))) : null,

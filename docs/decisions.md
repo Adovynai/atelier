@@ -318,3 +318,22 @@ Funna vart sjekka mot koden; dette vart gjort:
 - **Ord:** «Éin mindre/til» (var bokmål «Én»), «bukettar», «+ Ekstra teljar», «Kor mykje er att?», «Lim inn heile svaret frå ChatGPT eller Claude», «Fil frå ChatGPT eller Claude (.json)», «Skriv inn opplysningane / mønsteret / oppskrifta sjølv», «Du tel utan prosjekt. Lukkar du appen, kan teljinga bli borte.»
 - **Ikkje gjort, med vilje:** «Gjort»-knapp for påminningar (ny tilstand å lagre og synke), PDF-ar i kvar kopi som standard, radvis perlevising (søket dekkjer det; prøv på telefonen først), klebrig teljar, hugse «Hald skjermen på», synlegare romveljar. Ord som vart verande: «Skriv inn tal», «følgjer omgangane», «Ikkje i stasjonen», «Opne mønster-PDF», «Denne eininga heiter».
 - Testar `s22` (strikk: heimeside, knapp, vekkelås, påminningar, trykkflater, 16 px) og `s23` (garn, skjema som feilar, perleskjema, perleteljar, synk-melding).
+
+## Gjennomgang før lansering – 4.12
+Kvart funn vart stadfesta i koden før det vart retta; `s24` sjekkar dei (A2 berre i koden, sjå under).
+- A1 Prosjektnotat i strikkestova: «Lagre notat» oppdaterer prosjektet i minnet òg, så ein seinare lagring (hake av ein del, fargeval, «Merk som ferdig») ikkje skriv det gamle notatet tilbake.
+- A2 Oppdatering: aldri omlasting medan redigeringssida for oppskrift eller mønster er open (heile sider, ikkje ark), heller ikkje etter 10 minutt borte. Ikkje testa automatisk (treng ein ventande service worker).
+- A3 Synk: fila blir alltid henta inn (trygt når ho ikkje har noko nytt), så ei fil med berre slettingar, fargeval eller ein PDF som mangla her, verkar – og hentinga blir registrert. Ein PDF som fyller eit hol, tel som «endra». «Ta med alle mønster-PDF-ane» fungerer no som gjenoppretting.
+- A4 Mønsternotat: same id kvar gong (`n-<mønster>`, som i perlerommet), så to lagringar gjev eitt notat, ikkje to.
+- B5 Påminning som ikkje vart lagra: arket står ope med «Påminninga vart ikkje lagra. Prøv att.», og påminninga blir ikkje lagd til.
+- B6 Val av storleik på eit mønster blir lagra utan nytt endringsstempel og tel ikkje som endring – eit visingsval skal ikkje vinne over ei ekte endring frå den andre eininga.
+- B7 «Hald skjermen på» av og på raskt: ein lås som kjem etter at ho slo av, blir sleppt med ein gong.
+- B8 Teljarane på prosjektsida i perlerommet reknar frå det lagra talet når ho trykkjer, så eit raskt trykk nummer to ikkje forsvinn.
+- B9 Redigeringssidene for oppskrift (perler) og mønster (strikk) viser feil ved lagring (t.d. eit bilete som ikkje kan lesast); det ho skreiv, står att.
+- B10 `saveSettings` les og skriv i éin transaksjon, så eit endringsstempel som kom imellom, ikkje blir sett tilbake.
+- C11 Gjenoppretting når synk er i bruk: ei linje om at det som er sletta på den andre eininga, kjem att ved neste henting, med mindre same kopi blir henta fram der òg.
+- C12 Mac: Safari si «Opne trygge filer etter nedlasting» pakkar ut .zip og kastar arkivet. Steg B6 i `phone-test.md`, `nfc-and-hosting.md`, og ei linje i synk-teksten for Mac.
+- C13 `phone-test.md` steg 13: «Lagre tryggleikskopi» er ei nedlasting på alle einingar; sjekk at fila hamnar i Filer frå heimeskjerm-appen, reserveløysinga er skildra. «Sjekk telefonen» seier no «Dele filer (synk-fila)», og at tryggleikskopien alltid blir lasta ned.
+- C14 `phone-test.md`: lukk og opne appen etter gjenoppretting og sjekk bilete og PDF-ar; kva som er retta om kamerabiletet gjev «NotReadableError».
+- D Nynorsk: «Raud», «Opne lenka», «éin verdi», «éi oppskrift», «Éi rad», «éin blome», «for eitt stk.», «6-tråda», «òg».
+- Ikkje funne: «Henri Purnell-mønstrene» står ikkje i `calc.js` (der står «Mønstera»). Standardutstyret med «6-trådet» som alt er lagra i appen, beheld teksten sin; berre nye får «6-tråda».

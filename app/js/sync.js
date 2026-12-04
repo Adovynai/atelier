@@ -96,6 +96,7 @@ export async function planSync(file) {
         counts.sletta++;
       } else if (store === 'attachments' && lr && !lr.blob && parsed.pdfs.get(id)) {
         puts.push({ store, rec: { ...lr, blob: parsed.pdfs.get(id) } }); // the PDF this device was waiting for
+        counts.endra++;
       }
     }
   }

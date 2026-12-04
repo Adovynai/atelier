@@ -36,7 +36,7 @@ const TYPE_FIELDS = {
 };
 const SPEC = {
   wire: ['Tjukkleik', 't.d. 0,4 mm'], stem: ['Tjukkleik og lengde', 't.d. 1,2 mm, 50 cm'],
-  thread: ['Tjukkleik / type', 't.d. 0,2 mm nylon'], floss: ['Type', 't.d. 6-trådet'],
+  thread: ['Tjukkleik / type', 't.d. 0,2 mm nylon'], floss: ['Type', 't.d. 6-tråda'],
   tape: ['Breidd', 't.d. 12 mm'], needle: ['Storleik', 't.d. nr. 10'],
   findings: ['Storleik', 't.d. 6 mm hoppringar'], other: ['Storleik / type', ''],
 };
@@ -102,8 +102,8 @@ const STARTER = [
   { id: 'std-stem-20', category: 'stem', name: 'Stilktråd', spec: '2 mm, 30–40 cm' },
   { id: 'std-tape-green', category: 'tape', name: 'Floristtape', colorName: 'grøn' },
   { id: 'std-tape-brown', category: 'tape', name: 'Floristtape', colorName: 'brun' },
-  { id: 'std-floss-green', category: 'floss', name: 'Brodergarn', spec: '6-trådet, blir delt i 3 × 2', colorName: 'grønt' },
-  { id: 'std-floss-brown', category: 'floss', name: 'Brodergarn', spec: '6-trådet, blir delt i 3 × 2', colorName: 'brunt' },
+  { id: 'std-floss-green', category: 'floss', name: 'Brodergarn', spec: '6-tråda, blir delt i 3 × 2', colorName: 'grønt' },
+  { id: 'std-floss-brown', category: 'floss', name: 'Brodergarn', spec: '6-tråda, blir delt i 3 × 2', colorName: 'brunt' },
   { id: 'std-cutter', category: 'tool', name: 'Avbitertang' },
   { id: 'std-scissors', category: 'tool', name: 'Saks' },
   { id: 'std-tape-measure', category: 'tool', name: 'Målebånd', notes: 'Både langt og kort – mønstera måler i cm perler.' },

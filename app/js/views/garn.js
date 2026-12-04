@@ -249,7 +249,7 @@ async function renderYarn(root, id) {
       h('button', { class: 'link', onclick: async () => { const r = await editYarn(yarn); if (r === 'deleted') go('#/garn'); else if (r) rerender(); } }, 'Rediger')),
     yarn.photoId ? h('div', { class: 'yarn-photo' }, photoImg(yarn.photoId)) : null,
     facts.length ? h('dl', { class: 'facts' }, facts.map(([k, v]) => h('div', { class: 'fact' }, h('dt', {}, k), h('dd', {}, v)))) : null,
-    yarn.url ? h('p', {}, h('a', { href: yarn.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›')) : null,
+    yarn.url ? h('p', {}, h('a', { href: yarn.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenka ›')) : null,
     yarn.notes ? h('p', { class: 'notes' }, yarn.notes) : null,
     h('section', { class: 'card supply-group' },
       h('div', { class: 'title-row' }, h('h2', {}, 'Fargar eg har'),

@@ -73,7 +73,7 @@ export async function runSelfTest() {
     return days > 30 ? warn('Tryggleikskopi', `Siste for ${days} dagar sidan.`) : ok('Tryggleikskopi', days ? `for ${days} dagar sidan` : 'i dag');
   }));
   out.push('wakeLock' in navigator ? ok('Hald skjermen på') : warn('Hald skjermen på', 'Ikkje støtta her (krev iOS 18.4 eller nyare frå heimeskjermen).'));
-  out.push(navigator.canShare?.({ files: [new File(['x'], 'x.zip', { type: 'application/zip' })] }) ? ok('Dele filer') : warn('Dele filer', 'Kopien blir lasta ned i staden for delt.'));
+  out.push(navigator.canShare?.({ files: [new File(['x'], 'x.zip', { type: 'application/zip' })] }) ? ok('Dele filer (synk-fila)') : warn('Dele filer (synk-fila)', 'Synk-fila blir lasta ned i staden for delt. (Tryggleikskopien blir alltid lasta ned.)'));
   return out;
 }
 

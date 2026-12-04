@@ -115,7 +115,9 @@ async function renderPattern(root, id) {
         h('h2', {}, 'Storleik'),
         h('div', { class: 'chips' }, sizes.map((s, i) => h('button', {
           class: 'chip-toggle', 'aria-pressed': String(i === pick),
-          onclick: async () => { pick = i; await db.put('recipes', { ...p, sizePick: i }); p.sizePick = i; draw(); },
+          // Choosing a size is a view setting: saved without a new change stamp, so it never beats a
+          // real edit from the other device in sync, and it doesn't count as a change to back up.
+          onclick: async () => { pick = i; p.sizePick = i; draw(); await db.tx(['recipes'], (st) => st.recipes.put({ ...p, sizePick: i }), { track: false, sync: false }); },
         }, s)))) : null,
       (p.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, 'Mål'),
         h('dl', { class: 'facts' }, p.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, pick) ? measureText(forSize(m.values, pick)) : '–'))))) : null,
@@ -156,8 +158,8 @@ async function renderPattern(root, id) {
   const noteBox = h('textarea', { rows: 3, placeholder: 'Endringar du gjorde, kva som passa, storleik som vart bra …' }, note?.text || '');
   const saveNote = async () => {
     const text = noteBox.value.trim();
-    if (note) await db.put('notes', { ...note, text, updatedAt: Date.now() });
-    else if (text) await db.put('notes', { id: uid(), recipeId: id, componentId: '', text, updatedAt: Date.now() });
+    // One note per pattern: the same id every time, also when there was none when the page opened.
+    if (note || text) await db.put('notes', { ...(note || {}), id: note?.id || `n-${id}`, recipeId: id, componentId: '', text, updatedAt: Date.now() });
     toast('Lagra.');
   };
 
@@ -168,7 +170,7 @@ async function renderPattern(root, id) {
     p.photoId ? h('div', { class: 'plate post-mount' }, h('div', { class: 'plate-photo' }, photoImg(p.photoId, { class: 'post-photo' }))) : null,
     h('p', { class: 'eyebrow' }, [CATEGORIES[p.category], p.designer].filter(Boolean).join(' · ')),
     h('h1', {}, p.name || 'Utan namn'),
-    p.source || p.url ? h('p', { class: 'small' }, p.source || '', p.url && safeUrl(p.url) ? [p.source ? ' · ' : '', h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenken ›'),
+    p.source || p.url ? h('p', { class: 'small' }, p.source || '', p.url && safeUrl(p.url) ? [p.source ? ' · ' : '', h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'Opne lenka ›'),
       ' · ', h('button', { class: 'link small', onclick: () => shareLink(safeUrl(p.url), p.name) }, 'Send til Mac-en')] : null) : null,
     h('div', { class: 'recipe-actions main' },
       h('button', { class: 'primary', onclick: async () => { const pid = await startKnitProject(p, { sizeIndex: pick }); if (pid) go(`#/plan/${pid}`); } }, 'Byrj å strikke')),
@@ -290,5 +292,5 @@ async function renderEditor(root, id) {
         orig ? h('button', { type: 'button', class: 'danger', onclick: del }, 'Slett') : null,
         h('span', { class: 'spacer' }),
         h('a', { class: 'button', href: back }, 'Avbryt'),
-        h('button', { type: 'button', class: 'primary', onclick: save }, 'Lagre'))));
+        h('button', { type: 'button', class: 'primary', onclick: () => save().catch((err) => { console.error(err); alertDialog(`Ikkje lagra: ${errText(err)}\n\nDet du skreiv, står her framleis.`); }) }, 'Lagre'))));
 }

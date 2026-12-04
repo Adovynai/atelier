@@ -22,11 +22,11 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 
 **Install and offline**
 1. Safari → https://adovynai.github.io/atelier/ → Del → «Legg til på Hjem-skjerm». Check the icon: gold frame even all round, no dark corners. Open from the icon.
-2. Innstillingar → «Sjekk telefonen». Close the app completely (swipe it away), open again, run it once more. Expected ✓: opna frå heimeskjermen, fråkopla bruk, lagring av bilete (not «rådata»), bilete blir gjort mindre, dele filer. «Hald skjermen på» ✓ on iOS 18.4+. Tap «Del resultatet» and send it to yourself.
+2. Innstillingar → «Sjekk telefonen». Close the app completely (swipe it away), open again, run it once more. Expected ✓: opna frå heimeskjermen, fråkopla bruk, lagring av bilete (not «rådata»), bilete blir gjort mindre, dele filer (synk-fila). «Hald skjermen på» ✓ on iOS 18.4+. Tap «Del resultatet» and send it to yourself.
 3. Flight mode on, swipe the app away, open it: it starts. Flight mode off.
 
 **Restore and content**
-4. Innstillingar → «Hent fram tryggleikskopi …» → `testkopi.zip` → «Gjenopprett utan kopi». Summary shows 3 dagbokinnlegg, 4 bilete, 3 oppskrifter, 2 prosjekt …; the app says it is restored.
+4. Innstillingar → «Hent fram tryggleikskopi …» → `testkopi.zip` → «Gjenopprett utan kopi». Summary shows 3 dagbokinnlegg, 4 bilete, 3 oppskrifter, 2 prosjekt …; the app says it is restored. Then **swipe the app away, reopen it**, and check that the photos and the PDF still show (stored data, not just what was on screen).
 5. Look around: home (Testbukett), the project, work mode (counters, «Del 1 av 2»), Dagbok with photos, Strikkestove (Testgenser, rows 42, counter, reminder).
 6. Recipe «Testvalmue»: PDF section → «Opne» shows the PDF; «Send til Mac-en eller annan app» opens the share sheet.
 7. «Send videoen til Mac-en» (recipe page) and «Send til Mac-en» (work mode): share sheet appears with the link. If a Mac is nearby, AirDrop it and check it opens in Safari there.
@@ -34,14 +34,15 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 
 **Working**
 8. New journal entry: «Ta bilete» must open the **camera** directly; take a photo, check the small preview, write a line, save. Then edit it, «Vel bilete …» → pick one from the library (also try «Fjern» once). Photo shows, no error. Same «Ta bilete» in Strikkestove's diary and in «Ny inspirasjon».
+   If saving a camera photo fails with «NotReadableError»: the fix is in `ui.js` → `photoPicker`, stop resetting `input.value` in `take()` and reset it in `clear()` instead (iOS may drop the file when the input is reset straight away).
 9. Work mode: tap «+» a few times, «−» at 0, «Hald skjermen på», lock and unlock the phone, «Nullstill» (asks about the follow counter).
 10. Strikkestove → work mode on the knit project: rows +/−, «Skriv inn tal», counter follows. «Skriv i dagboka» → take a photo → save: still in work mode, row count unchanged, «Hald skjermen på» still on.
 11. «+ Ny oppskrift» → «Korleis lagar eg fila?» → «Kopier instruksjonen» → «Lim inn tekst» and paste (copies fine; the paste will be refused as not a recipe – expected).
 12. Large text: Innstillingar (iPhone) → Skjerm og lysstyrke → Tekststorleik one step up; tabs still fit, nothing scrolls sideways. Set it back.
 
 **Backup and update**
-13. Innstillingar → «Eksporter tryggleikskopi» with PDFs → «Lagre i Filer» → «Fekk du lagra fila?» → «Ja». The file is in Filer.
-14. Big library: restore `testkopi-stor.zip` (≈ 240 MB). Note how long it takes and that the app stays responsive. Then «Eksporter tryggleikskopi» **with** PDFs: does it finish? (If it fails or the app restarts: try without PDFs and note it.)
+13. Innstillingar → «Lagre tryggleikskopi» with PDFs. This is a download (`<a download>`), not the share sheet, on every device: check that it **actually ends up in Filer** when the app runs from the home screen (iOS shows a download prompt or puts it in Filer › Nedlastingar). Then «Fekk du lagra fila?» → «Ja». If nothing is saved: note it – the fallback is the sync sheet's two-step pattern (build the file, then a button that calls `shareOrDownload`). Don't change the code unless this fails.
+14. Big library: restore `testkopi-stor.zip` (≈ 240 MB). Note how long it takes and that the app stays responsive. Then «Lagre tryggleikskopi» **with** PDFs: does it finish? (If it fails or the app restarts: try without PDFs and note it.)
 15. Update while working: open «+ Nytt» in Dagbok and start typing. On the laptop, bump `CACHE` in `app/sw.js`, commit and push. Wait 2 minutes: the app must **not** reload, the text stays. Close the sheet, go to the home page (or leave the app for 10+ minutes): it reloads once into the new version («Sjekk telefonen» shows the new version).
 
 **Print**
@@ -54,12 +55,13 @@ Write down anything that looks wrong, with a screenshot (side button + volume up
 **Clean up the borrowed phone**
 19. Delete the app from the home screen (this deletes its data), remove the Snarvegar automation, and in Innstillingar → Apps → Safari → Avansert → Nettstaddata remove `adovynai.github.io`. Delete the test files in Filer.
 
-## B. On her phone, on the day (≈ 10 min, together with her)
+## B. On her phone and Mac, on the day (≈ 15 min, together with her)
 1. Install from Safari to the home screen, open from the icon.
 2. «Sjekk telefonen»: all ✓ except backup (none yet) and possibly «varig lagring».
 3. Restore the backup with the recipes and equipment you prepared (from the home-screen app, not Safari).
 4. Scan the tag once (or set up the automation if A18 worked).
 5. First backup together, saved to iCloud Drive; she answers «Ja» to «Fekk du lagra fila?».
+6. On her Mac: Safari → Innstillingar → Generelt → turn **off** «Opne trygge filer etter nedlasting». Otherwise Safari unzips every downloaded `.zip` (backups and sync files) and throws the archive away, and the app can't read the folder that is left.
 
 ## Also possible on the laptop (Safari engine, no phone)
 `source .venv/bin/activate && BROWSER=webkit bash scripts/tests/run.sh` – WebKit on Linux is not iOS

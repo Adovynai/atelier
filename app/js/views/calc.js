@@ -52,7 +52,7 @@ export async function renderCalc(root) {
     libraryHeader('calc'),
     h('section', { class: 'card' },
       h('h2', {}, 'Omregning'),
-      h('p', { class: 'muted small' }, 'Mønstera måler i cm perler på tråden, men oppgjev mengder i gram. Skriv inn én verdi.'),
+      h('p', { class: 'muted small' }, 'Mønstera måler i cm perler på tråden, men oppgjev mengder i gram. Skriv inn éin verdi.'),
       cm.el, g.el, n.el, meters),
     h('section', { class: 'card' },
       h('h2', {}, 'Kalibrering'),

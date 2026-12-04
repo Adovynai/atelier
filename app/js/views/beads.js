@@ -29,7 +29,7 @@ const positions = (rows, cols) => {
 /** Common seed-bead colours, so registering doesn't require the system colour wheel. */
 const BEAD_COLOURS = [
   ['Kvit', '#F7F5EE'], ['Krem', '#EFE3C8'], ['Lys rosa', '#F2C6CF'], ['Rosa', '#E68FA6'], ['Fuksia', '#C2306E'],
-  ['Rød', '#B3242E'], ['Oransje', '#E0782A'], ['Gul', '#EFC93A'], ['Gull', '#C9A13B'], ['Lys grøn', '#A8C98A'],
+  ['Raud', '#B3242E'], ['Oransje', '#E0782A'], ['Gul', '#EFC93A'], ['Gull', '#C9A13B'], ['Lys grøn', '#A8C98A'],
   ['Grøn', '#4F8A4A'], ['Mørk grøn', '#2F5B3A'], ['Turkis', '#3FA7A8'], ['Lys blå', '#9CC3E6'], ['Blå', '#3D63B0'],
   ['Lavendel', '#B7A4D6'], ['Lilla', '#7E4FA0'], ['Brun', '#7A5236'], ['Grå', '#9A9A96'], ['Sølv', '#C8CBCF'], ['Svart', '#222222'],
 ];

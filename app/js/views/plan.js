@@ -403,6 +403,7 @@ async function renderProject(root, id) {
       rerender();
     }, 4500);
   }
+  const doneNow = (c) => Math.min(c.total, Math.max(0, (p.counts || {})[c.id] || 0));
   const typeCount = async (c) => {
     const n = await askNumber({ title: c.name, label: 'Ferdige', value: c.done, max: c.total });
     if (n != null) setCount(c, n);
@@ -437,9 +438,10 @@ async function renderProject(root, id) {
         myUses.map((u) => h('span', { class: 'small muted use-line' }, ` ${u.n} frå samlinga`, p.status === 'active' ? h('button', { class: 'link', 'aria-label': 'Angre bruk frå samlinga', onclick: () => removeUse(u) }, '×') : null)),
         srcs.length && !c.complete ? h('button', { class: 'link small', onclick: () => useExisting(c) }, `Bruk ferdige (${srcs.reduce((a, x) => a + stats.get(x.id).available, 0)})`) : null),
       h('span', { class: 'counter' },
-        h('button', { class: 'step', 'aria-label': `Éin mindre ${c.name}`, onclick: () => setCount(c, c.done - 1, false), disabled: c.done <= 0 }, '−'),
+        // From the saved count at the moment of the tap, so a fast second tap isn't lost.
+        h('button', { class: 'step', 'aria-label': `Éin mindre ${c.name}`, onclick: () => setCount(c, doneNow(c) - 1, false), disabled: c.done <= 0 }, '−'),
         h('button', { class: 'count', 'aria-label': `${c.done} av ${c.total} – trykk for å skrive inn`, onclick: () => typeCount(c) }, `${c.done}/${c.total}`),
-        h('button', { class: 'step', 'aria-label': `Éin til ${c.name}`, onclick: () => setCount(c, c.done + 1, c.done + 1 >= c.total), disabled: c.complete }, '+')));
+        h('button', { class: 'step', 'aria-label': `Éin til ${c.name}`, onclick: () => setCount(c, doneNow(c) + 1, doneNow(c) + 1 >= c.total), disabled: c.complete }, '+')));
   })) : null);
 
   // Her own extra steps (and the whole checklist for projects without a recipe).

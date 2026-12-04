@@ -19,17 +19,28 @@ const DEFAULTS = {
   showBoth: false,       // no longer used: the room switch is always shown (kept so old backups stay valid)
 };
 
-export async function getSettings() {
-  const s = { ...DEFAULTS, ...(await db.get('settings', 'app')) };
+function withDefaults(stored) {
+  const s = { ...DEFAULTS, ...(stored || {}) };
   s.favorites = Array.isArray(s.favorites) ? s.favorites : [];
   s.recent = Array.isArray(s.recent) ? s.recent : [];
   s.readPos = s.readPos && typeof s.readPos === 'object' ? s.readPos : {};
   return s;
 }
 
+export async function getSettings() {
+  return withDefaults(await db.get('settings', 'app'));
+}
+
+/**
+ * Read and write in one transaction, so a change stamp (lastChangeAt) written by another save
+ * in between is not put back to its old value.
+ */
 export async function saveSettings(patch) {
-  const s = { ...(await getSettings()), ...patch, id: 'app' };
-  await db.put('settings', s);
+  let s = null;
+  await db.tx(['settings'], (st) => {
+    const g = st.settings.get('app');
+    g.onsuccess = () => { s = { ...withDefaults(g.result), ...patch, id: 'app' }; st.settings.put(s); };
+  });
   return s;
 }
 

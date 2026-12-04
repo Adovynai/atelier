@@ -29,3 +29,6 @@
 - [ ] Tap the tag with the app installed: does it open the app (with data) or an empty browser copy?
 - [ ] Export a backup (ZIP), then import it again
 - [ ] «Hold skjermen på» in Arbeidsmodus keeps the screen on
+
+## Mac: Safari and .zip files
+Safari's «Opne trygge filer etter nedlasting» (Innstillingar → Generelt) unzips downloaded `.zip` files and removes the archive. Backups and sync files are `.zip`, and the app needs the archive itself, so turn this off on her Mac when setting up (also in `phone-test.md`, B6). The sync sheet mentions it in the Mac text.

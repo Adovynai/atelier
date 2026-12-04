@@ -224,7 +224,7 @@ async function renderProject(root, id) {
     p.status === 'done' ? await usedSection(p, { open: true }) : null,
     (snap.measures || []).length ? h('section', { class: 'card' }, h('h2', {}, p.sizeLabel ? `Mål · ${p.sizeLabel}` : 'Mål'),
       h('dl', { class: 'facts' }, snap.measures.map((m) => h('div', { class: 'fact' }, h('dt', {}, m.label), h('dd', {}, forSize(m.values, si) ? measureText(forSize(m.values, si)) : '–'))))) : null,
-    h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { await db.put('projects', { ...p, notes: notesBox.value, updatedAt: Date.now() }); toast('Lagra.'); } }, 'Lagre notat')),
+    h('section', { class: 'card my-notes' }, h('h2', {}, 'Notat'), notesBox, h('button', { onclick: async () => { p.notes = notesBox.value; p.updatedAt = Date.now(); await db.put('projects', p); toast('Lagra.'); } }, 'Lagre notat')),
     h('section', { class: 'card' },
       h('div', { class: 'title-row' }, h('h2', {}, 'Frå dagboka'), h('button', { class: 'link', onclick: async () => { if (await editEntry({ projectId: id, title: p.name, text: '' })) rerender(); } }, '+ Skriv')),
       photos.length ? h('div', { class: 'knit-thumbs' }, photos.map((e) => h('a', { href: entryHref(e), class: 'knit-thumb' }, firstPhoto(e) ? photoImg(firstPhoto(e)) : h('span', { class: 'small' }, e.title || 'Innlegg'))))
@@ -265,11 +265,12 @@ export async function renderWork(root, id) {
   const persist = () => {
     p.updatedAt = Date.now();
     queue = queue.then(() => db.put('projects', p)).then(
-      () => { if (saveState.textContent) mount(saveState); },
+      () => { if (saveState.textContent) mount(saveState); return true; },
       (err) => {
         console.error(err);
         mount(saveState, 'Siste endring er ikkje lagra. ', h('button', { class: 'link small', onclick: () => persist() }, 'Prøv att'));
         showSaveError(err);
+        return false; // callers that must know (the reminder form) check this
       });
     return queue;
   };
@@ -362,7 +363,7 @@ export async function renderWork(root, id) {
         if (!whole(v.every) || +v.every < 1) throw formError('Skriv inn kor mange omgangar det skal vere mellom kvar påminning.');
         if (v.from !== '' && !whole(v.from)) throw formError('Skriv eit heilt tal for første omgang, eller lat feltet stå tomt.');
         p.reminders.push({ id: uid().slice(0, 8), sectionId: key, text: v.text, every: +v.every, from: v.from === '' ? 0 : +v.from });
-        await persist();
+        if (await persist() === false) { p.reminders.pop(); throw formError('Påminninga vart ikkje lagra. Prøv att.'); }
       },
     });
     if (v) rerender();

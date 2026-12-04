@@ -1,4 +1,4 @@
-import { h, mount, pageHeader, downscale, hasFile, safeUrl, confirmDialog } from '../ui.js';
+import { h, mount, pageHeader, downscale, hasFile, safeUrl, confirmDialog, errText } from '../ui.js';
 import { db, uid, slugRole } from '../db.js';
 import { savePhoto, deletePhotos, photoImg, photoChange } from '../photos.js';
 import { materialsOf, componentsOf } from '../model.js';
@@ -122,15 +122,15 @@ export async function renderEditor(root, id, { technique: asTechnique = false } 
     h('a', { class: 'back', href: existing ? `#/recipes/${r.id}` : '#/recipes' }, existing ? `‹ ${r.name}` : '‹ Oppskrifter'),
     h('h1', {}, existing ? 'Rediger oppskrift' : 'Ny oppskrift'),
     r.origin ? h('p', { class: 'notice' }, 'Denne oppskrifta kom frå ein oppskriftspakke. Når du lagrar endringar, blir seinare oppdateringar av pakken hoppa over for den – så endringane dine aldri blir skrivne over.') : null,
-    h('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save(); } },
+    h('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save().catch((err) => { console.error(err); status.textContent = `Ikkje lagra: ${errText(err)} Det du skreiv, står her framleis.`; }); } },
       field('Namn', name),
       r.photoId ? h('div', { class: 'edit-photo' }, photoImg(r.photoId)) : null,
       field(r.photoId ? 'Bytt bilete' : 'Bilete', photo),
       h('div', { class: 'edit-row' }, field('Samling', collection), field('Nivå', level)),
-      field('Eining', yields, 'Kva én oppskrift gjev, i fleirtal: blomar, stilkar, greiner …'),
+      field('Eining', yields, 'Kva éi oppskrift gjev, i fleirtal: blomar, stilkar, greiner …'),
       field('Teknikk', technique),
       h('h2', {}, 'Perler per stk'),
-      h('p', { class: 'muted small' }, 'Én rad per farge, med omtrent kor mange gram én blome brukar. Blir brukt til å rekne ut og sjekke mengder i prosjekt.'),
+      h('p', { class: 'muted small' }, 'Éi rad per farge, med omtrent kor mange gram éin blome brukar. Blir brukt til å rekne ut og sjekke mengder i prosjekt.'),
       matList,
       field('Tråd og utstyr', supplies),
       isBouquet ? h('p', { class: 'muted small' }, 'Buketten er sett saman av andre oppskrifter og blir ikkje redigert her.') : [
@@ -187,7 +187,7 @@ function renderTechniqueEditor(root, r, existing) {
     h('a', { class: 'back', href: existing ? `#/recipes/${r.id}` : '#/recipes' }, existing ? `‹ ${r.name}` : '‹ Oppskrifter'),
     h('h1', {}, existing ? 'Rediger teknikk' : 'Ny teknikk'),
     r.origin && r.origin.bundleId !== 'atelier' ? h('p', { class: 'notice' }, 'Denne teksten kom frå ein oppskriftspakke. Når du lagrar, blir seinare oppdateringar hoppa over for den.') : null,
-    h('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save(); } },
+    h('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save().catch((err) => { console.error(err); status.textContent = `Ikkje lagra: ${errText(err)} Det du skreiv, står her framleis.`; }); } },
       field('Namn', name),
       r.photoId ? h('div', { class: 'edit-photo' }, photoImg(r.photoId)) : null,
       field(r.photoId ? 'Bytt bilete' : 'Bilete eller teikning', photo),

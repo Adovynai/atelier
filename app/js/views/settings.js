@@ -47,11 +47,15 @@ async function confirmImport(plan) {
   if (gaps.length && !(await confirmDialog(`Kopien er ikkje heilt fullstendig:\n\n${gaps.join('\n')}\n\nResten kan hentast fram som vanleg.`, { title: 'Hente fram likevel?', ok: 'Hent fram likevel', cancel: 'Avbryt' }))) return false;
   const ONE = { oppskrifter: 'oppskrift', perler: 'perle', inspirasjonar: 'inspirasjon', pinnar: 'pinne', 'PDF-ar': 'PDF' };
   const counts = Object.entries(s.counts).map(([k, v]) => `${v} ${v === 1 ? ONE[k] || k : k}`).join(', ');
+  // With sync in use, the other device still has what this copy is about to remove, and its next
+  // sync file brings it back unless the same copy is restored there too.
+  const st = await getSettings();
+  const synced = st.syncInAt || st.syncOutAt ? ' Merk: det du har sletta på den andre eininga sidan kopien vart laga, kjem att neste gong du hentar synk-fila – med mindre du hentar fram same kopi der òg.' : '';
   const choice = await chooseDialog({
     title: 'Hente fram tryggleikskopi?',
     options: [
       { value: 'copy', label: 'Lagre ein kopi først', hint: 'Tilrådd: tek vare på alt som ligg i appen no (òg PDF-ane), og hentar fram deretter' },
-      { value: 'restore', label: 'Gjenopprett utan kopi', hint: `Erstattar alt med kopien${s.exportedAt ? ` frå ${new Date(s.exportedAt).toLocaleDateString(['nn-NO', 'nb-NO'])}` : ''}: ${counts}` },
+      { value: 'restore', label: 'Gjenopprett utan kopi', hint: `Erstattar alt med kopien${s.exportedAt ? ` frå ${new Date(s.exportedAt).toLocaleDateString(['nn-NO', 'nb-NO'])}` : ''}: ${counts}.${synced}` },
     ],
   });
   if (!choice) return false;
@@ -121,7 +125,7 @@ async function syncSheet(onDone) {
       fetched ? h('p', { class: 'small' }, fetched) : null,
       h('h3', {}, '2. Lagre fila frå denne eininga'),
       h('p', { class: 'small' }, `«${built.name}» – ${built.photos} bilete${built.pdfs ? `, ${built.pdfs} nye PDF-ar` : ''}, ${mb(built.bytes)}.`),
-      h('p', { class: 'small muted' }, touch ? 'Vel «Lagre i Filer» og mappa «Atelier» i iCloud Drive.' : 'Fila hamnar i nedlastingsmappa. Flytt ho til iCloud Drive › Atelier (eller still Safari til å lagre nedlastingar der).'),
+      h('p', { class: 'small muted' }, touch ? 'Vel «Lagre i Filer» og mappa «Atelier» i iCloud Drive.' : 'Fila hamnar i nedlastingsmappa. Flytt ho til iCloud Drive › Atelier (eller still Safari til å lagre nedlastingar der). Pakkar Safari ut fila, slå av «Opne trygge filer etter nedlasting» i Safari-innstillingane.'),
       h('button', { class: 'primary', onclick: async () => {
         const how = await sync.deliverSyncFile(built);
         if (how === 'cancelled') return;
@@ -144,7 +148,9 @@ async function syncSheet(onDone) {
       const c = plan.counts;
       const total = c.nye + c.endra + c.sletta;
       if (total && !(await confirmDialog(`Frå ${plan.from} (${when(plan.at)}): ${c.nye} nye, ${c.endra} endra, ${c.sletta} sletta.\n\nDet som er nyast, vinn – her eller der.`, { title: 'Hente endringane?', ok: 'Hent', cancel: 'Avbryt' }))) return;
-      if (total) await plan.apply();
+      // Always applied: a file can carry deletions of things not here, colour choices or a PDF
+      // this device was waiting for, and fetching it is recorded either way. Safe with nothing to do.
+      await plan.apply();
       fetched = total ? `Henta frå ${plan.from}: ${c.nye} nye, ${c.endra} endra, ${c.sletta} sletta.` : `Ingenting nytt frå ${plan.from}.`;
       showStep2();
     } catch (e) { status.textContent = ''; await alertDialog('Ingenting vart endra.\n\n' + errText(e)); }
@@ -157,7 +163,7 @@ async function syncSheet(onDone) {
     h('div', { class: 'choose-list' },
       h('button', { type: 'button', class: 'choose-option', onclick: () => fileIn.click() }, h('strong', {}, 'Vel synk-fila'), h('span', { class: 'small muted' }, 'Frå iCloud Drive › Atelier')),
       h('button', { type: 'button', class: 'choose-option', onclick: () => { fetched = null; showStep2(); } }, h('strong', {}, 'Hopp over'), h('span', { class: 'small muted' }, 'Første gong, eller ingen ny fil frå den andre'))),
-    h('label', { class: 'check-field small' }, allPdfs, h('span', {}, 'Ta med alle mønster-PDF-ane, også dei som er lagra tidlegare')),
+    h('label', { class: 'check-field small' }, allPdfs, h('span', {}, 'Ta med alle mønster-PDF-ane, òg dei som er lagra tidlegare')),
     status);
   const dlg = h('dialog', { class: 'sheet' }, h('div', { class: 'form' },
     h('h2', {}, 'Synkroniser'),
