@@ -337,3 +337,9 @@ Kvart funn vart stadfesta i koden før det vart retta; `s24` sjekkar dei (A2 ber
 - C14 `phone-test.md`: lukk og opne appen etter gjenoppretting og sjekk bilete og PDF-ar; kva som er retta om kamerabiletet gjev «NotReadableError».
 - D Nynorsk: «Raud», «Opne lenka», «éin verdi», «éi oppskrift», «Éi rad», «éin blome», «for eitt stk.», «6-tråda», «òg».
 - Ikkje funne: «Henri Purnell-mønstrene» står ikkje i `calc.js` (der står «Mønstera»). Standardutstyret med «6-trådet» som alt er lagra i appen, beheld teksten sin; berre nye får «6-tråda».
+
+## Ikon: brei gullramme – 6.12
+- På telefonen hennar (iOS 26) og på testtelefonen (iOS 27) synte ikkje gullramma. Hovudårsaka: ikona i repoet (og på nettstaden) var versjonen utan ramme – dei innramma ikona frå 30.11 kom aldri over til Mac-en/repoet. I tillegg var den ramma berre 2,5 % brei, omtrent 1 pt på heimeskjermen heilt ytst, der iOS 26 sjølv teiknar ein glasskant.
+- Ny ramme: 6,5 % brei (om lag 4 pt), etter iPhone-forma, i metallisk gull med lys øvst til venstre, og ei mørk hårline mot den grøne flata, så ho les som ei ramme. Motivet er skalert ned innanfor. Alt utanfor motivet er gull, så kvar iOS enn skjer, skjer det i gull.
+- Laga med `scripts/make-icon.py` frå `docs/design/app-icon-1024.png` (utan ramme) → `app-icon-framed-1024.png` → `icon-180/192/512.png`. Android-ikonet (`maskable`, utan ramme) og fane-ikonet er uendra.
+- Adressa til apple-touch-icon har fått `?v=2`, så eit nytt «Legg til på Heim-skjerm» ikkje hentar det gamle frå mellomlageret. iPhone hentar ikonet berre når appen blir lagd til; eit ikon som alt ligg på heimeskjermen, blir ikkje bytt.
