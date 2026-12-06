@@ -343,3 +343,4 @@ Kvart funn vart stadfesta i koden før det vart retta; `s24` sjekkar dei (A2 ber
 - Ny ramme: 6,5 % brei (om lag 4 pt), etter iPhone-forma, i metallisk gull med lys øvst til venstre, og ei mørk hårline mot den grøne flata, så ho les som ei ramme. Motivet er skalert ned innanfor. Alt utanfor motivet er gull, så kvar iOS enn skjer, skjer det i gull.
 - Laga med `scripts/make-icon.py` frå `docs/design/app-icon-1024.png` (utan ramme) → `app-icon-framed-1024.png` → `icon-180/192/512.png`. Android-ikonet (`maskable`, utan ramme) og fane-ikonet er uendra.
 - Adressa til apple-touch-icon har fått `?v=2`, så eit nytt «Legg til på Heim-skjerm» ikkje hentar det gamle frå mellomlageret. iPhone hentar ikonet berre når appen blir lagd til; eit ikon som alt ligg på heimeskjermen, blir ikkje bytt.
+- Etter test på telefonen hennar (ramma synte no): halvert til 3,25 % (om lag 2 pt) etter ønske frå Mathieu. Adressa er no `?v=3`.
