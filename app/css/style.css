@@ -1257,7 +1257,7 @@ html[data-atelier="strikk"] .journal-preview .thumb .caption {
   color: var(--muted); font-family: var(--mono); font-size: .86rem;
 }
 .actions-grid .tile.index-card[href="#/recipes"] {
-  --tile-art: url("../illustrations/bead-recipes.png");
+  --tile-art: url("../illustrations/bead-recipes.png?v=66");
 }
 .actions-grid .tile.index-card[href="#/plan"] {
   --tile-art: url("../illustrations/bead-projects.png");
@@ -1376,11 +1376,11 @@ html[data-atelier="strikk"] .actions-grid .tile.shelf { color: #79453D; }
 /* Collection pages inherit the visual language of the illustrated home,
    while their search fields, tabs and working controls keep their geometry. */
 :root {
-  --art-recipes: url("../illustrations/bead-recipes.png");
+  --art-recipes: url("../illustrations/bead-recipes.png?v=66");
   --art-projects: url("../illustrations/bead-projects.png");
   --art-library: url("../illustrations/bead-library.png?v=65");
-  --art-diary: url("../illustrations/bead-recipes.png");
-  --art-inspiration: url("../illustrations/bead-inspiration.png");
+  --art-diary: url("../illustrations/bead-recipes.png?v=66");
+  --art-inspiration: url("../illustrations/bead-inspiration.png?v=66");
   --art-shopping: url("../illustrations/bead-shopping.png");
   --section-ink: #31543B;
 }
