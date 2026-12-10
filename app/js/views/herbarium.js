@@ -12,29 +12,29 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 const longDate = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString(['nn-NO', 'nb-NO'], { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
 // A neutral sprig for the cover (fixed colours, so it also works in the saved file).
-const SPRIG = `<svg class="sprig" viewBox="0 0 120 160" aria-hidden="true"><g fill="none" stroke="#7A5C3A" stroke-width="1.3">
+const SPRIG = `<svg class="sprig" viewBox="0 0 120 160" aria-hidden="true"><g fill="none" stroke="#52644C" stroke-width="1.3">
 <path d="M60 156 C60 118 58 80 62 30"/>
-<path d="M60 128 C46 122 38 112 36 100 C48 104 56 114 60 128Z" fill="#E8E1C9"/>
-<path d="M60 128 C74 122 82 112 84 100 C72 104 64 114 60 128Z" fill="#E8E1C9"/>
-<path d="M60 98 C47 92 40 82 39 71 C50 75 57 85 60 98Z" fill="#E8E1C9"/>
-<path d="M61 98 C74 92 81 82 82 71 C71 75 64 85 61 98Z" fill="#E8E1C9"/>
-<path d="M61 68 C50 62 45 54 45 45 C54 49 59 57 61 68Z" fill="#E8E1C9"/>
-<path d="M62 68 C73 62 78 54 78 45 C69 49 64 57 62 68Z" fill="#E8E1C9"/>
+<path d="M60 128 C46 122 38 112 36 100 C48 104 56 114 60 128Z" fill="#E7EBDD"/>
+<path d="M60 128 C74 122 82 112 84 100 C72 104 64 114 60 128Z" fill="#E7EBDD"/>
+<path d="M60 98 C47 92 40 82 39 71 C50 75 57 85 60 98Z" fill="#E7EBDD"/>
+<path d="M61 98 C74 92 81 82 82 71 C71 75 64 85 61 98Z" fill="#E7EBDD"/>
+<path d="M61 68 C50 62 45 54 45 45 C54 49 59 57 61 68Z" fill="#E7EBDD"/>
+<path d="M62 68 C73 62 78 54 78 45 C69 49 64 57 62 68Z" fill="#E7EBDD"/>
 <circle cx="62" cy="24" r="6" fill="#C9A9A0"/></g></svg>`;
 
 const BOOK_CSS = `
-.book { --ink:#2B2A26; --muted:#5A4C3A; --sepia:#7A5C3A; --line:#C9B793; --paper:#F6F0E1; --card:#FFFDF6;
-  font-family: "Courier Prime", "Courier New", monospace; color: var(--ink); }
+.book { --ink:#303A32; --muted:#585F52; --sepia:#52644C; --line:#C7CCBE; --paper:#F5F2E9; --card:#FFFEFA;
+  font-family: "Alegreya Sans", Arial, sans-serif; color: var(--ink); }
 .book .page { width:210mm; height:297mm; box-sizing:border-box; padding:16mm 18mm 14mm; background:var(--paper);
-  position:relative; overflow:hidden; display:flex; flex-direction:column; break-after:page; page-break-after:always; }
+  position:relative; overflow:hidden; display:flex; flex-direction:column; border:0; border-radius:0; outline:none; break-after:page; page-break-after:always; }
 .book .page:last-child { break-after:auto; page-break-after:auto; }
-.book .serif { font-family: "IM Fell English", Georgia, serif; }
+.book .serif { font-family: "Alegreya", Georgia, serif; }
 .book .running { display:flex; justify-content:space-between; font-size:8pt; letter-spacing:.14em; color:var(--muted);
   border-bottom:.3mm solid var(--line); padding-bottom:2mm; margin-bottom:8mm; }
 .book .mount { background:var(--card); padding:6mm; box-shadow:0 .4mm 1.2mm rgba(80,60,30,.18); position:relative;
-  align-self:center; max-width:100%; display:flex; justify-content:center; }
+  align-self:center; max-width:100%; display:flex; justify-content:center; border:.25mm solid var(--line); border-radius:2mm; }
 .book .mount img { display:block; max-width:100%; max-height:var(--ph,165mm); width:auto; height:auto; }
-.book .corner { position:absolute; width:0; height:0; }
+.book .corner { display:none; }
 .book .c1 { left:3mm; top:3mm; border-top:5mm solid var(--sepia); border-right:5mm solid transparent; }
 .book .c2 { right:3mm; top:3mm; border-top:5mm solid var(--sepia); border-left:5mm solid transparent; }
 .book .c3 { left:3mm; bottom:3mm; border-bottom:5mm solid var(--sepia); border-right:5mm solid transparent; }
@@ -42,53 +42,53 @@ const BOOK_CSS = `
 .book .extra { display:flex; gap:4mm; justify-content:center; margin-top:4mm; }
 .book .extra img { height:28mm; width:auto; border:2mm solid var(--card); box-shadow:0 .3mm 1mm rgba(80,60,30,.18); }
 .book .label { align-self:flex-end; margin-top:8mm; background:var(--card); border:.3mm solid var(--line); padding:3mm 4mm;
-  min-width:88mm; max-width:120mm; transform:rotate(-.8deg); }
+  min-width:88mm; max-width:120mm; transform:none; border-radius:2mm; }
 .book .label .head span { white-space:nowrap; }
 .book .label .head { display:flex; justify-content:space-between; gap:4mm; font-size:8.5pt; border-bottom:.3mm solid var(--line); padding-bottom:1mm; margin-bottom:1.5mm; }
-.book .label .name { font-family:"IM Fell English", Georgia, serif; font-style:italic; font-size:19pt; line-height:1.1; }
+.book .label .name { font-family:"Alegreya", Georgia, serif; font-style:italic; font-size:19pt; line-height:1.1; }
 .book .label .sub { font-size:8pt; color:var(--muted); margin-top:1mm; }
-.book .notes { font-family:"IM Fell English", Georgia, serif; font-size:11.5pt; line-height:1.45; margin-top:7mm; white-space:pre-wrap; overflow:hidden; }
+.book .notes { font-family:"Alegreya", Georgia, serif; font-size:11.5pt; line-height:1.45; margin-top:7mm; white-space:pre-wrap; overflow:hidden; }
 .book .text-only .label { align-self:flex-start; margin-top:20mm; transform:none; }
 .book .foot { margin-top:auto; padding-top:4mm; font-size:7.5pt; color:var(--muted); letter-spacing:.12em; text-align:center; }
 .book .cover { justify-content:center; align-items:center; text-align:center; }
 .book .cover .kicker { font-size:9pt; letter-spacing:.3em; color:var(--muted); }
-.book .cover h1 { font-family:"IM Fell English", Georgia, serif; font-style:italic; font-weight:400; font-size:44pt; margin:6mm 0 2mm; }
-.book .cover .subtitle { font-family:"IM Fell English", Georgia, serif; font-size:18pt; color:#4E5B3D; }
+.book .cover h1 { font-family:"Alegreya", Georgia, serif; font-style:italic; font-weight:400; font-size:44pt; margin:6mm 0 2mm; }
+.book .cover .subtitle { font-family:"Alegreya", Georgia, serif; font-size:18pt; color:#52694F; }
 .book .cover .rule { width:70mm; border-top:.3mm solid var(--sepia); margin:8mm auto; }
 .book .cover .sprig { width:42mm; height:auto; margin:6mm auto; display:block; }
 .book .cover .range { font-size:10pt; }
-.book .toc h2, .book .exlibris h2 { font-family:"IM Fell English", Georgia, serif; font-weight:400; font-size:22pt; margin:0 0 6mm; }
+.book .toc h2, .book .exlibris h2 { font-family:"Alegreya", Georgia, serif; font-weight:400; font-size:22pt; margin:0 0 6mm; }
 .book .toc table { width:100%; border-collapse:collapse; font-size:9.5pt; }
 .book .toc td { padding:1.6mm 0; border-bottom:.2mm dotted var(--line); vertical-align:top; }
 .book .toc td.no { width:16mm; } .book .toc td.date { width:36mm; text-align:right; }
-.book .toc td.name { font-family:"IM Fell English", Georgia, serif; font-size:11.5pt; }
+.book .toc td.name { font-family:"Alegreya", Georgia, serif; font-size:11.5pt; }
 .book .exlibris { justify-content:center; align-items:center; }
 .book .plate-ex { border:.4mm solid var(--sepia); outline:.2mm solid var(--sepia); outline-offset:1.6mm; padding:12mm 14mm; text-align:center; max-width:120mm; background:var(--card); }
 .book .plate-ex .h { font-size:9pt; letter-spacing:.35em; }
-.book .plate-ex .t { font-family:"IM Fell English", Georgia, serif; font-style:italic; font-size:22pt; margin:4mm 0 6mm; }
-.book .plate-ex .l { font-family:"IM Fell English", Georgia, serif; font-size:13pt; margin:1mm 0; }
+.book .plate-ex .t { font-family:"Alegreya", Georgia, serif; font-style:italic; font-size:22pt; margin:4mm 0 6mm; }
+.book .plate-ex .l { font-family:"Alegreya", Georgia, serif; font-size:13pt; margin:1mm 0; }
 .book .plate-ex .s { font-size:9pt; margin-top:6mm; letter-spacing:.12em; }
 @page { size: A4; margin: 0; }
-@media print { html, body { background:#F6F0E1 !important; } .book .page { box-shadow:none !important; margin:0 !important; } }
+@media print { html, body { background:#F5F2E9 !important; } .book .page { box-shadow:none !important; margin:0 !important; } }
 `;
 
 
 // ---------- Strikkeboka: the knitting room's journal as a cabin book («hyttebok») ----------
-// Linen-coloured pages, photos held by strips of tape, notes on ruled lines, Selbu rose and
+// Linen-coloured pages, softly framed photos, notes on ruled lines, Selbu rose and
 // knitted border bands. Same page size and print logic as the herbarium.
 const KNIT_CSS = `
-.book.knit { --ink:#2E2723; --muted:#6B5A4B; --red:#893E36; --line:#D6C7AE; --paper:#F3ECDD; --card:#FFFCF4; --tape:rgba(214,196,160,.78);
+.book.knit { --ink:#3C342E; --muted:#62554C; --red:#884E46; --line:#D4C6B9; --paper:#F6F0E7; --card:#FFFEFA; --tape:rgba(214,196,160,.78);
   font-family: "Alegreya Sans", "Helvetica Neue", Arial, sans-serif; }
 .book.knit .page { background:var(--paper); padding:14mm 17mm 12mm; }
 .book.knit .serif, .book.knit h1, .book.knit h2 { font-family:"Alegreya", Georgia, serif; }
 .book.knit .band { height:5mm; background-size:auto 5mm; background-repeat:repeat-x; margin:0 -3mm; }
 .book.knit .running { border-bottom:none; margin-bottom:4mm; color:var(--muted); font-size:8pt; letter-spacing:.18em; }
 .book.knit .snap { align-self:center; background:var(--card); padding:4mm 4mm 9mm; box-shadow:0 .5mm 1.6mm rgba(60,40,20,.2);
-  position:relative; transform:rotate(-1deg); max-width:100%; margin-top:6mm; }
+  position:relative; transform:none; max-width:100%; margin-top:6mm; border:.25mm solid var(--line); border-radius:2mm; }
 .book.knit .snap img { display:block; max-width:100%; max-height:var(--ph,160mm); width:auto; height:auto; }
-.book.knit .tape { position:absolute; width:30mm; height:8mm; background:var(--tape); top:-4mm; }
+.book.knit .tape { display:none; }
 .book.knit .tape.l { left:-6mm; transform:rotate(-28deg); } .book.knit .tape.r { right:-6mm; transform:rotate(26deg); }
-.book.knit .extra { margin-top:6mm; } .book.knit .extra img { border:2mm solid var(--card); transform:rotate(1.2deg); }
+.book.knit .extra { margin-top:6mm; } .book.knit .extra img { border:2mm solid var(--card); transform:none; }
 .book.knit .entry-head { margin-top:8mm; display:flex; align-items:baseline; gap:4mm; border-bottom:.3mm solid var(--red); padding-bottom:1.5mm; }
 .book.knit .entry-head .no { font-family:"Alegreya SC", Georgia, serif; color:var(--red); font-size:11pt; letter-spacing:.08em; }
 .book.knit .entry-head .name { font-family:"Alegreya", Georgia, serif; font-style:italic; font-size:21pt; line-height:1.1; flex:1; }
@@ -115,10 +115,10 @@ const KNIT_CSS = `
 .book.knit .plate-ex .s { font-family:"Alegreya SC", Georgia, serif; letter-spacing:.12em; margin-top:5mm; }
 .book.knit .plate-ex .motif { color:var(--red); width:30mm; height:auto; display:block; margin:5mm auto; }
 .book.knit .plate-ex .yarn { width:30mm; height:auto; display:block; margin:5mm auto 0; color:var(--ink); }
-@media print { html, body { background:#F3ECDD !important; } }
+@media print { html, body { background:#F6F0E7 !important; } }
 `;
 const svgOf = (el) => el.outerHTML;
-const bandDiv = (name) => `<div class="band" style='${bandStyle(name, '#893E36', 3).replace(/height:\d+px/, '')}'></div>`;
+const bandDiv = (name) => `<div class="band" style='${bandStyle(name, '#884E46', 3).replace(/height:\d+px/, '')}'></div>`;
 
 /** What the knitting project behind an entry was: pattern, size and yarn. */
 function knitSub(project, recipe) {
@@ -177,7 +177,7 @@ async function buildKnitBook(items, opts, imgSrc, recipesById, projectsById) {
 // Calm shared pages (photos first); each entry marked with its craft: a sprig and sepia for beads,
 // the Selbu rose and red for knitting. The cover and the ex libris page get a sampler border that
 // alternates beads and knitted stitches. Each entry keeps its own room's number (Pl. / Nr.).
-const SEPIA = '#7A5C3E', RED = '#893E36';
+const SEPIA = '#52644C', RED = '#884E46';
 const samplerSvg = (vertical = false) => {
   // one repeat: a bead (circle) and a knitted «V» stitch – side by side along the top and bottom, stacked down the sides
   const svg = vertical
@@ -186,7 +186,7 @@ const samplerSvg = (vertical = false) => {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 };
 const COMBINED_CSS = () => `
-.book.both { --ink:#2B2723; --muted:#6E6153; --line:#DCD2C0; --paper:#F7F2E7; font-family:"Alegreya Sans","Helvetica Neue",Arial,sans-serif; }
+.book.both { --ink:#303A32; --muted:#585F52; --line:#C7CCBE; --paper:#F5F2E9; font-family:"Alegreya Sans","Helvetica Neue",Arial,sans-serif; }
 .book.both .page { background:var(--paper); padding:14mm 17mm 12mm; }
 .book.both h1, .book.both h2, .book.both .serif { font-family:"Alegreya", Georgia, serif; }
 .book.both .sampler { position:absolute; inset:9mm; pointer-events:none; }
@@ -194,7 +194,7 @@ const COMBINED_CSS = () => `
 .book.both .sampler::before { top:0; } .book.both .sampler::after { bottom:0; }
 .book.both .sampler-side { position:absolute; top:9mm; bottom:9mm; width:4mm; background:${samplerSvg(true)} repeat-y center; background-size:4mm auto; }
 .book.both .sampler-side.l { left:9mm; } .book.both .sampler-side.r { right:9mm; }
-.book.both .linen { background-color:#EFE6D3; background-image:repeating-linear-gradient(0deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px); }
+.book.both .linen { background-color:#E7EBDD; background-image:repeating-linear-gradient(0deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px); }
 .book.both .cover { justify-content:center; align-items:center; text-align:center; position:relative; }
 .book.both .cover .kicker { font-family:"Alegreya SC", Georgia, serif; letter-spacing:.3em; color:var(--muted); font-size:10pt; }
 .book.both .cover h1 { font-weight:700; font-size:38pt; margin:5mm 0 2mm; }
@@ -205,7 +205,7 @@ const COMBINED_CSS = () => `
 .book.both .cover .range { font-size:10pt; }
 .book.both .exlibris { position:relative; justify-content:center; align-items:center; }
 .book.both .plates { display:flex; gap:8mm; align-items:stretch; justify-content:center; }
-.book.both .plate-ex { flex:1; max-width:78mm; background:#FFFCF4; padding:9mm 7mm; text-align:center; }
+.book.both .plate-ex { flex:1; max-width:78mm; background:#FFFEFA; padding:9mm 7mm; text-align:center; }
 .book.both .plate-ex.p { border:.4mm solid ${SEPIA}; outline:.2mm solid ${SEPIA}; outline-offset:1.5mm; }
 .book.both .plate-ex.k { border:.4mm solid ${RED}; outline:.2mm solid ${RED}; outline-offset:1.5mm; }
 .book.both .plate-ex .h { font-family:"Alegreya SC", Georgia, serif; letter-spacing:.3em; font-size:8pt; color:var(--muted); }
@@ -229,7 +229,7 @@ const COMBINED_CSS = () => `
   font-size:8pt; letter-spacing:.18em; color:var(--muted); }
 .book.both .running .mark svg { width:6mm; height:auto; vertical-align:middle; }
 .book.both .running .mark { color:${RED}; }
-.book.both .frame { align-self:center; background:#fff; padding:3mm; border:.25mm solid var(--line); box-shadow:0 .4mm 1.2mm rgba(60,40,20,.12); }
+.book.both .frame { align-self:center; background:#fff; padding:3mm; border:.25mm solid var(--line); border-radius:2mm; box-shadow:0 .4mm 1.2mm rgba(60,40,20,.12); }
 .book.both .frame img { display:block; max-width:100%; max-height:var(--ph,160mm); width:auto; height:auto; }
 .book.both .extra { display:flex; gap:3mm; justify-content:center; margin-top:4mm; } .book.both .extra img { height:30mm; border:2mm solid #fff; }
 .book.both .entry-head { margin-top:7mm; }
@@ -239,7 +239,7 @@ const COMBINED_CSS = () => `
 .book.both .sub { font-size:9pt; color:var(--muted); margin:1.5mm 0 0; }
 .book.both .notes { font-family:"Alegreya", Georgia, serif; font-size:11.5pt; line-height:1.5; margin-top:4mm; white-space:pre-wrap; overflow:hidden; }
 .book.both .foot { margin-top:auto; text-align:center; font-family:"Alegreya SC", Georgia, serif; letter-spacing:.3em; font-size:8pt; color:var(--muted); }
-@media print { html, body { background:#F7F2E7 !important; } }
+@media print { html, body { background:#F5F2E9 !important; } }
 `;
 const MARK = { perler: () => SPRIG, strikk: () => svgOf(motif('rose', { cell: 2 })) };
 const CRAFT = { perler: { name: 'Herbarium', no: 'Pl.', c: SEPIA }, strikk: { name: 'Strikkeboka', no: 'Nr.', c: RED } };
@@ -366,16 +366,14 @@ async function buildBook(items, opts, imgSrc, recipesById, projectsById) {
 const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
 
 async function fontFaces(mode) {
+  // All room variants now share Alegreya; mode is retained for the existing export contract.
   const files = [
-    ['IM Fell English', 'normal', 400, 'fonts/im-fell-english-latin-400-normal.woff2'],
-    ['IM Fell English', 'italic', 400, 'fonts/im-fell-english-latin-400-italic.woff2'],
-    ['Courier Prime', 'normal', 400, 'fonts/courier-prime-latin-400-normal.woff2'],
     ['Alegreya', 'normal', 400, 'fonts/alegreya-latin-400-normal.woff2'],
     ['Alegreya', 'italic', 400, 'fonts/alegreya-latin-400-italic.woff2'],
     ['Alegreya', 'normal', 700, 'fonts/alegreya-latin-700-normal.woff2'],
     ['Alegreya Sans', 'normal', 400, 'fonts/alegreya-sans-latin-400-normal.woff2'],
     ['Alegreya SC', 'normal', 400, 'fonts/alegreya-sc-latin-400-normal.woff2'],
-  ].filter(([fam]) => (mode === 'perler' ? /Fell|Courier/.test(fam) : !/Fell|Courier/.test(fam)));
+  ];
   let css = '';
   for (const [fam, style, weight, url] of files) {
     try {
@@ -442,7 +440,7 @@ export async function render(root) {
     const html = await paginate(await make(items, async (id) => (photos.get(id) ? blobToDataUrl(photos.get(id)) : null)));
     const doc = `<!DOCTYPE html><html lang="nn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${isBoth() ? 'Med hjarte og hender' : knit ? 'Britas strikkestove – strikkeboka' : "L'atelier de Bia – herbarium"}</title><style>${await fontFaces(mode())}${BOOK_CSS}${KNIT_CSS}${COMBINED_CSS()}${CONT_CSS}
-body{margin:0;background:#D9D0BC;} @media screen { .book .page { margin:8mm auto; box-shadow:0 1mm 4mm rgba(0,0,0,.2); } }</style></head>
+body{margin:0;background:#C7CCBE;} @media screen { .book .page { margin:8mm auto; box-shadow:0 1mm 4mm rgba(0,0,0,.2); } }</style></head>
 <body>${html}</body></html>`;
     download(new Blob([doc], { type: 'text/html' }), `${isBoth() ? 'med-hjarte-og-hender' : knit ? 'strikkeboka' : 'herbarium'}-${today()}.html`);
     status.textContent = 'Fila er lagra. Den kan opnast i kva som helst nettlesar og skrivast ut derifrå.';

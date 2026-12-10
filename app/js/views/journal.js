@@ -146,7 +146,7 @@ export async function render(root, arg) {
       e.text ? h('p', { class: 'clamp' }, e.text) : null));
   function draw() {
     jump.hidden = true;
-    if (!entries.length) { mount(list, h('p', { class: 'empty' }, getAtelier() === 'strikk' ? 'Ingen innlegg enno. Skriv om noko du har strikka, gjerne med bilete.' : 'Ingen innlegg enno. Skriv eit etter ei perleøkt, gjerne med bilete av resultatet.')); return; }
+    if (!entries.length) { mount(list, h('p', { class: 'empty empty-art', 'data-empty-art': 'diary' }, getAtelier() === 'strikk' ? 'Ingen innlegg enno. Skriv om noko du har strikka, gjerne med bilete.' : 'Ingen innlegg enno. Skriv eit etter ei perleøkt, gjerne med bilete av resultatet.')); return; }
     const f = fold(q.trim());
     const hits = entries.map((e, i) => [e, i]).filter(([, i]) => !f || hay[i].includes(f));
     // One section per month that has entries; its heading stays pinned while scrolling through it.

@@ -173,7 +173,7 @@ async function renderList(root, initialQuery = '') {
       mount(list,
         favs.length ? h('section', { class: 'recipe-group' }, h('h2', {}, '★ Favoritter'), favs.map((r) => card(r))) : null,
         recent.length ? h('p', { class: 'recent-row small' }, 'Sist opna: ', recent.map((r, i) => [i ? ' · ' : '', h('a', { href: recipeHref(r) }, r.name)])) : null,
-        regular.length ? grouped(regular) : h('p', { class: 'empty' }, 'Ingen oppskrifter enno. Trykk «+ Ny» → «Hent frå fil» for ei oppskriftspakke eller ei oppskrift du har fått laga om til JSON, eller «Skriv inn sjølv».'),
+        regular.length ? grouped(regular) : h('p', { class: 'empty empty-art', 'data-empty-art': 'recipes' }, 'Ingen oppskrifter enno. Trykk «+ Ny» → «Hent frå fil» for ei oppskriftspakke eller ei oppskrift du har fått laga om til JSON, eller «Skriv inn sjølv».'),
         techniqueBook());
       return;
     }

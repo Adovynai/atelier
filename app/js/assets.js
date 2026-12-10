@@ -2,6 +2,9 @@
 // "Last ned en kopi av appen". Classic script so both can load it.
 self.APP_ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'css/style.css', 'sw.js',
+  'illustrations/garden-bloom.png', 'illustrations/knitting-watercolor.png', 'illustrations/garden-flourish.png', 'illustrations/knitting-flourish.png',
+  'illustrations/bead-recipes.png', 'illustrations/bead-projects.png', 'illustrations/bead-library.png', 'illustrations/knit-patterns.png', 'illustrations/knit-projects.png', 'illustrations/knit-library.png',
+  'illustrations/bead-inspiration.png', 'illustrations/bead-shopping.png', 'illustrations/knit-inspiration.png', 'illustrations/knit-shopping.png',
   'fonts/im-fell-english-latin-400-normal.woff2', 'fonts/alegreya-latin-400-normal.woff2', 'fonts/alegreya-latin-400-italic.woff2', 'fonts/alegreya-latin-700-normal.woff2', 'fonts/alegreya-sans-latin-400-normal.woff2', 'fonts/alegreya-sans-latin-400-italic.woff2', 'fonts/alegreya-sans-latin-700-normal.woff2', 'fonts/alegreya-sc-latin-400-normal.woff2', 'fonts/im-fell-english-latin-400-italic.woff2',
   'fonts/courier-prime-latin-400-normal.woff2', 'fonts/courier-prime-latin-400-italic.woff2', 'fonts/courier-prime-latin-700-normal.woff2',
   'fonts/LICENSE-IM-Fell-English.txt', 'fonts/LICENSE-Courier-Prime.txt', 'fonts/LICENSE-Alegreya.txt',

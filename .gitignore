@@ -11,3 +11,6 @@ atelier-sikkerhetskopi-*.zip
 testkopi*.zip
 atelier-synk-*.zip
 .venv/
+
+# Full-size illustration generation sources; optimized assets live in app/illustrations/
+generated_images/

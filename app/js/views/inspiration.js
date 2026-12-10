@@ -79,7 +79,7 @@ export async function inspirationList() {
             h('div', { class: 'plate-photo' }, pid ? photoImg(pid) : h('div', { class: 'nophoto' }, h('span', {}, i.title))),
             h('span', { class: 'caption' }, h('em', {}, i.title), i.note ? h('span', { class: 'inspo-note' }, i.note) : null));
         }))
-      : h('p', { class: 'empty' }, getAtelier() === 'strikk' ? 'Ingen inspirasjon enno. Legg til noko du har sett, eller «Lagre til inspirasjon» på eit mønster.' : 'Ingen inspirasjon enno. Legg til ein blome du har sett, eller «Lagre til inspirasjon» på ei oppskrift.'),
+      : h('p', { class: 'empty empty-art', 'data-empty-art': 'inspiration' }, getAtelier() === 'strikk' ? 'Ingen inspirasjon enno. Legg til noko du har sett, eller «Lagre til inspirasjon» på eit mønster.' : 'Ingen inspirasjon enno. Legg til ein blome du har sett, eller «Lagre til inspirasjon» på ei oppskrift.'),
     h('button', { class: 'wide', onclick: add }, '+ Ny inspirasjon'),
   ];
 }

@@ -159,7 +159,7 @@ export async function renderSupplies(root, openNew = false) {
     mount(list, groups.length
       ? groups.map(([cat, g]) => h('section', { class: 'card supply-group' },
           h('h2', {}, CATEGORIES[cat]), g.map(row)))
-      : h('p', { class: 'empty' }, items.length ? 'Ingen treff.' : 'Registrer smykketråd, perletråd, floristtape, verktøy og anna utstyr her.'));
+      : h('p', { class: items.length ? 'empty' : 'empty empty-art', 'data-empty-art': items.length ? null : 'library' }, items.length ? 'Ingen treff.' : 'Registrer smykketråd, perletråd, floristtape, verktøy og anna utstyr her.'));
   }
 
   const low = items.filter((s) => s.category !== 'tool' && (s.level === 'low' || s.level === 'empty'));

@@ -246,7 +246,7 @@ function collectionView(projects) {
     rows.length ? h('ul', { class: 'collection-list' }, rows.map((g) => h('li', {},
       h('a', { href: projectHref(g.projects[0]) }, h('strong', {}, g.name)),
       h('span', { class: 'small' }, [g.available ? `${g.available} ledige` : null, g.inBouquet ? `${g.inBouquet} i bukett` : null, g.given ? `${g.given} gitt bort` : null].filter(Boolean).join(' · ') || 'ingen ledige'))))
-      : h('p', { class: 'empty' }, 'Ingen blomar registrert enno. Opne eit ferdig prosjekt og vel «Hald oversikt».'),
+      : h('p', { class: 'empty empty-art', 'data-empty-art': 'inspiration' }, 'Ingen blomar registrert enno. Opne eit ferdig prosjekt og vel «Hald oversikt».'),
     untracked ? h('p', { class: 'muted small' }, `${untracked} ferdige prosjekt er ikkje med i oversikten.`) : null,
     h('button', { class: 'wide', onclick: async () => { const id = await addFlowers(); if (id) location.hash = `#/plan/${id}`; } }, '+ Legg til blomar'),
   ];
@@ -345,7 +345,7 @@ async function renderList(root, tab, sub) {
           pr.next ? h('span', { class: 'small' }, `Neste: ${pr.next.name} (${pr.next.done}/${pr.next.total})`)
             : pr.nextItem ? h('span', { class: 'small' }, `Neste: ${pr.nextItem.text}`) : null,
           h('span', { class: 'small muted' }, deler(pr))));
-    }) : h('p', { class: 'empty' }, 'Ingen prosjekt pågår. Opne ei oppskrift og trykk «Byrj å lage».');
+    }) : h('p', { class: 'empty empty-art', 'data-empty-art': 'projects' }, 'Ingen prosjekt pågår. Opne ei oppskrift og trykk «Byrj å lage».');
   } else {
     const shown = projects.filter((p) => p.status === 'done').sort((a, b) => (b.finishedAt || b.updatedAt || 0) - (a.finishedAt || a.updatedAt || 0));
     body = [
@@ -359,7 +359,7 @@ async function renderList(root, tab, sub) {
               cover ? mountedPhoto(cover, false) : h('div', { class: 'plate-photo' }, h('div', { class: 'nophoto' }, h('span', {}, p.name || ''))),
               h('span', { class: 'caption' }, h('strong', {}, p.name || 'Utan namn'), h('br'), p.finishedAt ? new Date(p.finishedAt).toLocaleDateString(['nn-NO', 'nb-NO']) : ''));
           }))
-          : h('p', { class: 'empty' }, 'Ferdige prosjekt hamnar her, med biletet frå dagboka.'),
+          : h('p', { class: 'empty empty-art', 'data-empty-art': 'projects' }, 'Ferdige prosjekt hamnar her, med biletet frå dagboka.'),
     ];
   }
 

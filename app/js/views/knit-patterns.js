@@ -79,7 +79,7 @@ async function renderList(root, initialQuery = '') {
     const groups = Object.keys(CATEGORIES).map((c) => [c, shown.filter((p) => (CATEGORIES[p.category] ? p.category : 'anna') === c)]).filter(([, g]) => g.length);
     mount(list, groups.length
       ? groups.map(([c, g]) => h('section', {}, h('h2', { class: 'group-title' }, CATEGORIES[c]), g.map(row)))
-      : h('p', { class: 'empty' }, patterns.length ? 'Ingen treff.' : 'Ingen mønster enno. Trykk «+ Nytt mønster» → «Hent frå fil» for å legge inn eit mønster du har fått laga om til JSON, eller «Skriv inn sjølv».'));
+      : h('p', { class: patterns.length ? 'empty' : 'empty empty-art', 'data-empty-art': patterns.length ? null : 'recipes' }, patterns.length ? 'Ingen treff.' : 'Ingen mønster enno. Trykk «+ Nytt mønster» → «Hent frå fil» for å legge inn eit mønster du har fått laga om til JSON, eller «Skriv inn sjølv».'));
   }
 
   const search = h('input', { type: 'search', placeholder: 'Søk i mønster, garn og notat …', 'aria-label': 'Søk i mønstra', value: initialQuery, oninput: (e) => { q = fold(e.target.value.trim()); draw(); } });

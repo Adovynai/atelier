@@ -234,9 +234,12 @@ export function mount(root, ...children) {
 
 /** Sub-page header: back link to home, title, optional action button. */
 export function pageHeader(title, action = null, back = { href: '#/', label: 'Heim' }) {
+  // Visual accents on collection pages only; the work views retain their plain headers.
+  const art = { Oppskrifter: 'recipes', Mønster: 'recipes', Prosjekt: 'projects',
+    Bibliotek: 'library', 'Garn og pinnar': 'library', Dagbok: 'diary' }[title];
   return [
     h('a', { class: 'back', href: back.href }, '‹ ' + back.label),
-    h('div', { class: 'title-row' }, h('h1', {}, title), action),
+    h('div', { class: art ? 'title-row section-heading' : 'title-row', 'data-section-art': art }, h('h1', {}, title), action),
   ];
 }
 

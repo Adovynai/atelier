@@ -136,7 +136,7 @@ async function renderList(root, tab) {
   else {
     const list = projects.filter((p) => p.status === tab).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     body = list.length ? list.map(card)
-      : h('p', { class: 'empty' }, tab === 'active' ? 'Ingen prosjekt på pinnane. Opne eit mønster og trykk «Byrj å strikke», eller «+ Nytt».' : 'Ferdige prosjekt hamnar her.');
+      : h('p', { class: 'empty empty-art', 'data-empty-art': 'projects' }, tab === 'active' ? 'Ingen prosjekt på pinnane. Opne eit mønster og trykk «Byrj å strikke», eller «+ Nytt».' : 'Ferdige prosjekt hamnar her.');
   }
   mount(root,
     pageHeader('Prosjekt', h('button', { class: 'primary', onclick: add }, '+ Nytt')),

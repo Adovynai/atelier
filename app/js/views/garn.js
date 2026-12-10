@@ -197,7 +197,7 @@ async function renderShelf(root) {
         h('summary', {}, `Brukt opp (${used.length})`),
         used.map(card),
         h('button', { class: 'link small', onclick: () => removeEmptyYarns(used) }, `Fjern alle ${used.length} frå garnhylla`)) : null,
-      !shown.length ? h('p', { class: 'empty' }, yarns.length ? 'Ingen treff.' : 'Garnhylla er tom. Trykk «+ Nytt garn» og legg til garnet du har – typen først, så fargane.') : null);
+      !shown.length ? h('p', { class: yarns.length ? 'empty' : 'empty empty-art', 'data-empty-art': yarns.length ? null : 'library' }, yarns.length ? 'Ingen treff.' : 'Garnhylla er tom. Trykk «+ Nytt garn» og legg til garnet du har – typen først, så fargane.') : null);
   }
 
   mount(root,
@@ -345,7 +345,7 @@ async function renderNeedles(root) {
   const viewBtn = (key, label) => h('button', { class: 'chip-toggle', 'aria-pressed': String(needleView === key), onclick: () => { needleView = key; renderNeedles(root); } }, label);
   let body;
   if (!items.length) {
-    body = h('p', { class: 'empty' }, 'Ingen pinnar registrerte enno. Har du eit sett med utskiftbare tuppar, legg det inn som eitt sett – med tuppane og kablane det har.');
+    body = h('p', { class: 'empty empty-art', 'data-empty-art': 'library' }, 'Ingen pinnar registrerte enno. Har du eit sett med utskiftbare tuppar, legg det inn som eitt sett – med tuppane og kablane det har.');
   } else if (needleView === 'size') {
     const s = bySize(items);
     body = h('section', { class: 'card supply-group' }, h('h2', {}, 'Storleikar eg har'),
@@ -432,7 +432,7 @@ async function renderSupplies(root) {
   mount(root,
     libraryHeader('supplies', h('button', { class: 'primary', onclick: () => edit() }, '+ Ny')),
     groups.length ? groups.map(([c, g]) => h('section', { class: 'card supply-group' }, h('h2', {}, KNIT_CATEGORIES[c]), g.map(row)))
-      : h('p', { class: 'empty' }, 'Registrer markørar, verktøy, knappar og anna strikkeutstyr her.'),
+      : h('p', { class: 'empty empty-art', 'data-empty-art': 'library' }, 'Registrer markørar, verktøy, knappar og anna strikkeutstyr her.'),
     items.length ? h('p', { class: 'muted small' }, 'Trykk på merket til høgre for å skifte mellom «Har» og «Manglar».') : null,
     missing.length ? h('button', { class: 'link starter', onclick: async () => {
       for (const s of missing) await db.put('supplies', { ...s, updatedAt: Date.now() });

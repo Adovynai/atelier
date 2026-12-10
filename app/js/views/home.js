@@ -165,9 +165,9 @@ export async function render(root) {
     tiles,
 
     h('p', { class: 'quick-links' },
-      h('a', { href: '#/plan/inspirasjon' }, w.inspiration),
-      ' · ',
-      h('a', { href: shoppingHref() }, w.shopping)),
+      h('a', { href: '#/plan/inspirasjon', class: 'inspiration-link' }, w.inspiration),
+      h('span', { class: 'quick-link-separator', 'aria-hidden': 'true' }, ' · '),
+      h('a', { href: shoppingHref(), class: 'shopping-link' }, w.shopping)),
 
     h('footer', { class: 'home-footer' },
       h('a', { href: '#/settings' }, w.settings),
