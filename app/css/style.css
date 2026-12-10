@@ -1263,7 +1263,7 @@ html[data-atelier="strikk"] .journal-preview .thumb .caption {
   --tile-art: url("../illustrations/bead-projects.png");
 }
 .actions-grid .tile.drawer {
-  --tile-art: url("../illustrations/bead-library.png");
+  --tile-art: url("../illustrations/bead-library.png?v=65");
 }
 .actions-grid .tile.cloth[href="#/recipes"] {
   --tile-art: url("../illustrations/knit-patterns.png");
@@ -1378,7 +1378,7 @@ html[data-atelier="strikk"] .actions-grid .tile.shelf { color: #79453D; }
 :root {
   --art-recipes: url("../illustrations/bead-recipes.png");
   --art-projects: url("../illustrations/bead-projects.png");
-  --art-library: url("../illustrations/bead-library.png");
+  --art-library: url("../illustrations/bead-library.png?v=65");
   --art-diary: url("../illustrations/bead-recipes.png");
   --art-inspiration: url("../illustrations/bead-inspiration.png");
   --art-shopping: url("../illustrations/bead-shopping.png");
